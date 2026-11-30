@@ -1,4 +1,5 @@
 #include "Interop/PostProcess.hlsli"
+#include "External/ml.hlsli"
 
 ConstantBuffer<HistogramRootConstants> g_root : register(b0);
 
@@ -6,7 +7,7 @@ groupshared uint gs_bins[HISTOGRAM_BIN_COUNT];
 
 uint LuminanceToBin(float3 color)
 {
-	const float logLum = log2(max(dot(color, float3(0.2126, 0.7152, 0.0722)), 1e-10));
+	const float logLum = log2(max(Color::Luminance(color), 1e-10));
 	if (logLum < g_root.MinLogLuminance)
 		return 0;
 

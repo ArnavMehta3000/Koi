@@ -1,6 +1,7 @@
 #ifndef KOI_TONEMAPPING_HLSL
 #define KOI_TONEMAPPING_HLSL
 #include "Interop/PostProcess.hlsli"
+#include "External/ml.hlsli"
 
 // Narkowicz ACES approximation.
 // Maps HDR luminance [0, inf) -> [0, 1] with a filmic S-curve.
@@ -74,7 +75,7 @@ float3 Hable(float3 color)
 // On luminance, so saturated highlights keep their hue
 float3 Reinhard(float3 color)
 {
-	const float lum = dot(color, float3(0.2126, 0.7152, 0.0722));
+	const float lum = Color::Luminance(color);
 	return saturate(color / (1.0 + lum));
 }
 

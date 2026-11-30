@@ -1,7 +1,10 @@
 #include "Interop/Lighting.hlsli"
-#include "BRDF.hlsl"
+#include "External/ml.hlsli"
 
 ConstantBuffer<LightingRootConstants> g_root : register(b0);
+
+static const float kMinRoughness = 0.089;  // Keeps the GGX peak in half-float range
+static const float kMaxRadiance  = 32000.0;
 
 // 1 = fully lit, 0 = fully shadowed
 float SampleShadow(GPULight light, float3 worldPos, float3 N, float ndotl)
@@ -81,14 +84,13 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 
 	float2 material  = materialTex.Load(texel).rg;
 	float roughness  = max(material.r, kMinRoughness);
-	float a          = roughness * roughness;
 	float metallic   = material.g;
 	float3 V         = normalize(g_root.CameraPosition - worldPos);
 
 	float ndotv = max(dot(N, V), 1e-4);
 
-	float3 F0            = lerp(kDielectricF0, albedo, metallic);
-	float3 diffuseAlbedo = albedo * (1.0 - metallic);
+	float3 diffuseAlbedo, F0;
+	BRDF::ConvertBaseColorMetalnessToAlbedoRf0(albedo, metallic, diffuseAlbedo, F0);
 
 	// TODO: Maybe this is not needed?
 	// Small ambient so unlit areas aren't pure black; modulated by baked AO
@@ -105,7 +107,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		{
 			L = normalize(-light.Direction);
 		}
-		else                  // point: attenuate toward Range
+		else                                       // point: attenuate toward Range
 		{
 			float3 toLight = light.Position - worldPos;
 			float distSq   = dot(toLight, toLight);
@@ -118,9 +120,11 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		float ndoth = saturate(dot(N, H));
 		float vdoth = saturate(dot(V, H));
 
-		float3 F        = F_Schlick(vdoth, F0);
-		float3 diffuse  = (1.0 - F) * diffuseAlbedo / kPi;
-		float3 specular = D_GGX(ndoth, a) * V_SmithGGX(ndotl, ndotv, a) * F;
+		float3 F        = BRDF::FresnelTerm_Schlick(F0, vdoth);
+		float  D        = BRDF::DistributionTerm_GGX(roughness, ndoth);
+		float  G        = BRDF::GeometryTermMod_SmithCorrelated(roughness, ndotl, ndotv, vdoth, ndoth);
+		float3 diffuse  = (1.0 - F) * diffuseAlbedo * BRDF::DiffuseTerm_Lambert(roughness, ndotl, ndotv, vdoth);
+		float3 specular = F * D * G;
 
 		float3 radiance = light.Color * light.Intensity * atten;
 		color += (diffuse + specular) * ndotl * radiance * SampleShadow(light, worldPos, N, ndotl);

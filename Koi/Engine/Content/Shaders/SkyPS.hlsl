@@ -1,6 +1,6 @@
 #include "Interop/Sky.hlsli"
 
-static const float kPi = 3.14159265;
+#include "External/ml.hlsli"
 
 ConstantBuffer<SkyRootConstants> g_root : register(b0);
 
@@ -9,7 +9,7 @@ float2 DirectionToLatLong(float3 dir, float rotation)
 {
 	float longitude = atan2(dir.x, -dir.z) - rotation;
 	float latitude = acos(clamp(dir.y, -1.0, 1.0));
-	return float2(longitude / (2.0 * kPi) + 0.5, latitude / kPi);
+	return float2(longitude / Math::Pi(2.0) + 0.5, latitude / Math::Pi(1.0));
 }
 
 float4 PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0) : SV_Target
