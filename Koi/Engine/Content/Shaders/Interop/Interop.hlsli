@@ -14,7 +14,7 @@
 	#define KOI_INTEROP_END
 	#define KOI_CHECK_SIZE(type, size)
 
-	#define Matrix row_major float4x4
+	typedef row_major float4x4 Matrix;
 	typedef float4 Vector4;
 	typedef float3 Vector3;
 	typedef float2 Vector2;
