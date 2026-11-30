@@ -40,7 +40,7 @@ namespace koi
 		u8              WriteMask     = D3D12_COLOR_WRITE_ENABLE_ALL;
 
 		[[nodiscard]] static constexpr BlendTargetDesc Opaque()     { return {}; }
-		[[nodiscard]] static constexpr BlendTargetDesc AlphaBlend() { return { .BlendEnable = true, .SrcBlend = D3D12_BLEND_SRC_ALPHA, .DstBlend = D3D12_BLEND_INV_SRC_ALPHA }; }
+		[[nodiscard]] static constexpr BlendTargetDesc AlphaBlend() { return { .BlendEnable = true, .SrcBlend = D3D12_BLEND_SRC_ALPHA, .DstBlend = D3D12_BLEND_INV_SRC_ALPHA, .DstBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA }; }
 		[[nodiscard]] static constexpr BlendTargetDesc Additive()   { return { .BlendEnable = true, .SrcBlend = D3D12_BLEND_ONE, .DstBlend = D3D12_BLEND_ONE }; }
 
 		bool operator==(const BlendTargetDesc&) const = default;
