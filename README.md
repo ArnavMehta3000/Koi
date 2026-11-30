@@ -160,6 +160,7 @@ Kept in `External/` and built from source:
 | `ImGui` (docking) + `ImGuizmo` | Editor UI and gizmos |
 | `IconFontCppHeaders` | Font Awesome icons in the editor |
 | `KoiProfiler` | The editor's in-app profiler |
+| `ml.hlsli` (NVIDIA MathLib) | HLSL helpers and BRDF terms, in `Koi/Engine/Content/Shaders/External/` |
 
 ## License
 
