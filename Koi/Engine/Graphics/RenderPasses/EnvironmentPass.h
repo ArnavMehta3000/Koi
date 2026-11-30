@@ -1,0 +1,42 @@
+#pragma once
+#include "Koi/Engine/Assets/AssetHandles.h"
+#include "Koi/Engine/Graphics/RenderFeature.h"
+#include <optional>
+
+namespace koi
+{
+	class  GfxDevice;
+	struct RendererResources;
+
+	// Bake sky into env cube
+	class EnvironmentPass : NonCopyable
+	{
+	public:
+		static constexpr std::string_view kName = "Environment";
+
+		struct Config
+		{
+			GfxDevice*               Device    = nullptr;
+			const RendererResources* Resources = nullptr;
+		};
+
+		explicit EnvironmentPass(const Config& config) : m_config(config) {}
+		~EnvironmentPass();
+
+		void Record(RenderGraph& graph, const RenderView& view, const RenderScene& scene);
+
+	private:
+		struct BakeKey
+		{
+			GPUTextureHandle Image;
+			bool             Loaded   = false;  // the white fallback bakes until the image streams in
+			f32              Rotation = 0.0f;
+
+			bool operator==(const BakeKey&) const = default;
+		};
+
+		Config                 m_config;
+		TextureHandle          m_cube;
+		std::optional<BakeKey> m_baked;
+	};
+}

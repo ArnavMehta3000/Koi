@@ -3,6 +3,7 @@
 #include "Koi/Engine/Graphics/RenderPasses/AutoExposurePass.h"
 #include "Koi/Engine/Graphics/RenderPasses/BlitPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/DebugDrawPass.h"
+#include "Koi/Engine/Graphics/RenderPasses/EnvironmentPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/GBufferPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/LightingPass.h"
@@ -37,6 +38,12 @@ namespace koi
 		});
 
 		features.Add<LightingPass>(LightingPass::Config
+		{
+			.Device    = device,
+			.Resources = defResources,
+		});
+
+		features.Add<EnvironmentPass>(EnvironmentPass::Config
 		{
 			.Device    = device,
 			.Resources = defResources,

@@ -230,6 +230,9 @@ namespace koi
 		const bool isDepth        = desc.Usage.Has(TextureUsage::DepthStencil);
 		const bool isRenderTarget = desc.Usage.Has(TextureUsage::RenderTarget);
 		const bool isShaderRead   = desc.Usage.Has(TextureUsage::ShaderRead);
+		const bool isArray        = desc.DepthOrArray > 1;
+		KOI_ASSERT(!desc.Cube || (desc.DepthOrArray == 6 && desc.Width == desc.Height), "Cube textures need 6 square slices");
+		KOI_ASSERT(!isArray || (!isDepth && !isRenderTarget), "Array depth and render targets aren't supported");
 
 		const DepthFormats depthFmts     = MapDepthFormats(desc.Format);
 		const DXGI_FORMAT resourceFormat = (isDepth && isShaderRead)
@@ -307,10 +310,20 @@ namespace koi
 				.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
 				.Texture2D               = { .MostDetailedMip = 0, .MipLevels = desc.MipLevels },
 			};
+			if (desc.Cube)
+			{
+				srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURECUBE;
+				srvDesc.TextureCube   = { .MostDetailedMip = 0, .MipLevels = desc.MipLevels };
+			}
+			else if (isArray)
+			{
+				srvDesc.ViewDimension  = D3D12_SRV_DIMENSION_TEXTURE2DARRAY;
+				srvDesc.Texture2DArray = { .MostDetailedMip = 0, .MipLevels = desc.MipLevels, .FirstArraySlice = 0, .ArraySize = desc.DepthOrArray };
+			}
 			m_device->CreateShaderResourceView(tex.Resource.Get(), &srvDesc, m_resourceHeap.CpuHandle(tex.SRVIndex));
 		}
 
-		// Writable from compute as RWTexture2D via ResourceDescriptorHeap[], mip 0 only
+		// Writable from compute as RWTexture2D (RWTexture2DArray for arrays and cubes), mip 0 only
 		if (desc.Usage.Has(TextureUsage::ShaderWrite))
 		{
 			KOI_ASSERT(!isDepth && desc.SampleCount == 1, "Depth and MSAA textures can't have a UAV");
@@ -322,6 +335,11 @@ namespace koi
 				.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D,
 				.Texture2D     = { .MipSlice = 0, .PlaneSlice = 0 },
 			};
+			if (isArray)
+			{
+				uavDesc.ViewDimension  = D3D12_UAV_DIMENSION_TEXTURE2DARRAY;
+				uavDesc.Texture2DArray = { .MipSlice = 0, .FirstArraySlice = 0, .ArraySize = desc.DepthOrArray, .PlaneSlice = 0 };
+			}
 			m_device->CreateUnorderedAccessView(tex.Resource.Get(), nullptr, &uavDesc, m_resourceHeap.CpuHandle(tex.UAVIndex));
 		}
 

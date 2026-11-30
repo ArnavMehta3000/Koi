@@ -2,11 +2,8 @@
 #include "Koi/Engine/Content/Shaders/Interop/Sky.hlsli"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/Camera.h"
-#include "Koi/Engine/Graphics/GPUTexture.h"
 #include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/Graphics/RenderScene.h"
-#include "Koi/Engine/Resources/AssetRegistry.h"
-#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
@@ -28,32 +25,33 @@ namespace koi
 		ZoneScoped;
 		RGBlackboard& bb = graph.GetBlackboard();
 
-		SceneColor* color = bb.TryGet<SceneColor>();
-		SceneDepth* depth = bb.TryGet<SceneDepth>();
-		if (!scene.GetSky() || !color || !depth || !m_config.Resources) return;
+		SceneColor*           color = bb.TryGet<SceneColor>();
+		SceneDepth*           depth = bb.TryGet<SceneDepth>();
+		const EnvironmentMap* env   = bb.TryGet<EnvironmentMap>();
+		if (!scene.GetSky() || !color || !depth || !env || !m_config.Resources) return;
 
 		const RenderSky sky    = *scene.GetSky();
+		const RGTexture cube   = env->Cube;
 		const Camera&   camera = *view.Camera;
 
 		graph.AddPass<RasterPass>("Sky",
 			[&](RGBuilder& b)
 			{
+				b.Read(cube);
 				color->Color = b.ColorTarget(color->Color);
 				depth->Depth = b.DepthTarget(depth->Depth);
 			},
-			[this, sky, &camera](RasterContext& ctx)
+			[this, sky, cube, &camera](RasterContext& ctx)
 			{
-				const GPUTexture* image = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUTexture>().Get(sky.Image);
 				if (!ctx.SetPipeline(kSky)) return;
 
 				ctx.SetRootConstants(SkyRootConstants
 				{
 					.InvViewProjection = camera.ViewProjection.Invert(),
 					.CameraPosition    = camera.Position,
-					.Rotation          = sky.Data.Rotation,
+					.CubeIndex         = ctx.SRV(cube),
 					.Radiance          = sky.Data.Color * sky.Data.Intensity,
-					.ImageIndex        = image ? image->SRVIndex : m_config.Resources->WhiteTextureSRV,
-					.SamplerIndex      = m_config.Resources->LatLongSampler,
+					.SamplerIndex      = m_config.Resources->LinearClampSampler,
 				});
 				ctx.Draw(3);
 			});

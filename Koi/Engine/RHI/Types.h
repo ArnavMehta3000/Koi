@@ -88,6 +88,7 @@ namespace koi
 		u32 SampleCount        = 1;
 		Format Format          = Format::R8G8B8A8_UNORM;
 		TextureUsageFlag Usage = TextureUsage::ShaderRead;
+		bool Cube              = false;  // DepthOrArray = 6, SRV is a TextureCube
 		std::string_view DebugName;
 	};
 

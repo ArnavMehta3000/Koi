@@ -21,7 +21,8 @@ namespace koi
 				&& a.MipLevels    == b.MipLevels
 				&& a.SampleCount  == b.SampleCount
 				&& a.Format       == b.Format
-				&& a.Usage        == b.Usage;
+				&& a.Usage        == b.Usage
+			    && a.Cube         == b.Cube;
 		}
 
 		bool Matches(const BufferDesc& a, const BufferDesc& b) noexcept

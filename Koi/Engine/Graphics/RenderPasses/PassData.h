@@ -29,6 +29,11 @@ namespace koi
 		RGTexture Color;
 	};
 
+	struct EnvironmentMap  // absent without a Sky
+	{
+		RGTexture Cube;  // radiance, sky rotation baked in, color and intensity not
+	};
+
 	struct ExposureData
 	{
 		RGBuffer Exposure;  // one float the tonemapper scales SceneColor by
