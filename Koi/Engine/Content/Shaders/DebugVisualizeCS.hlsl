@@ -15,7 +15,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 	float4 value = source.Load(int3(id.xy, 0));
 
-	if (g_root.Mode == 1)
+	if (g_root.Mode == CaptureMode::LinearDepth)
 	{
 		// Undo the perspective depth curve, then spread [Near, Far] over [0, 1]
 		const float nearZ = g_root.Near;

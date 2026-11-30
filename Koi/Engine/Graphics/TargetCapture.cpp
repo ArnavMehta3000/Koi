@@ -83,7 +83,7 @@ namespace koi
 				{
 					.SourceIndex  = ctx.SRV(written),
 					.PreviewIndex = ctx.UAV(preview),
-					.Mode         = static_cast<u32>(settings.Mode),
+					.Mode         = settings.Mode,
 					.ChannelMask  = settings.Channels,
 					.RangeMin     = settings.RangeMin,
 					.RangeMax     = settings.RangeMax,

@@ -4,15 +4,21 @@
 
 KOI_INTEROP_BEGIN
 
+enum class LightType : u32
+{
+	Directional,
+	Point,
+};
+
 // StructuredBuffer element, one per light. Rebuilt every frame
 struct GPULight
 {
-	Vector3 Position;   // world position (point lights)
-	u32     Type;       // LightType: 0 = directional, 1 = point
-	Vector3 Direction;  // world forward (directional lights)
-	f32     Range;      // point-light attenuation cutoff
-	Vector3 Color;      // linear RGB
-	f32     Intensity;
+	Vector3   Position;   // world position (point lights)
+	LightType Type;
+	Vector3   Direction;  // world forward (directional lights)
+	f32       Range;      // point-light attenuation cutoff
+	Vector3   Color;      // linear RGB
+	f32       Intensity;
 
 	Matrix          ShadowMatrix;    // world -> shadow clip
 	DescriptorIndex ShadowMapIndex;  // INVALID_DESCRIPTOR when this light casts no shadow

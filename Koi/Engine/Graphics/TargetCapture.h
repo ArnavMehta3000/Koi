@@ -1,12 +1,11 @@
 #pragma once
+#include "Koi/Engine/Content/Shaders/Interop/PostProcess.hlsli"
 #include "Koi/Engine/RHI/RenderGraph/RenderGraph.h"
 #include <optional>
 #include <string>
 
 namespace koi
 {
-	enum class CaptureMode : u32 { Color, LinearDepth };
-
 	struct CaptureSettings
 	{
 		CaptureMode Mode     = CaptureMode::Color;

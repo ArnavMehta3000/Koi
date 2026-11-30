@@ -1,5 +1,7 @@
 #pragma once
 #include "Koi/Engine/Assets/AssetHandles.h"
+#include "Koi/Engine/Content/Shaders/Interop/Lighting.hlsli"
+#include "Koi/Engine/Content/Shaders/Interop/PostProcess.hlsli"
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Core/UUID.h"
 #include "Koi/Engine/Math/MathTypes.h"
@@ -59,17 +61,6 @@ namespace koi
 		KOI_REFLECT(AutoExposureSettings, Enabled, MinLogLuminance, MaxLogLuminance, KeyValue, ExposureCompensation);
 	};
 
-	// Values match the TONEMAPPER_* constants in Shaders/Interop/PostProcess.hlsli
-	enum class Tonemapper : u8
-	{
-		ACES,
-		AgX,
-		PBRNeutral,
-		Hable,
-		Reinhard,
-		None,  // clamped, for checking exposure on its own
-	};
-
 	struct TonemapSettings
 	{
 		Tonemapper Operator = Tonemapper::ACES;
@@ -101,12 +92,6 @@ namespace koi
 		f32     Rotation  = 0.0f;  // around world up, radians
 
 		KOI_REFLECT(Sky, Image, Color, Intensity, Rotation);
-	};
-
-	enum class LightType : u8
-	{
-		Directional,
-		Point,
 	};
 
 	struct Light

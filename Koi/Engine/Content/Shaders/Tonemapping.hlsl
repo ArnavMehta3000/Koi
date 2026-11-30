@@ -78,15 +78,15 @@ float3 Reinhard(float3 color)
 	return saturate(color / (1.0 + lum));
 }
 
-float3 Tonemap(float3 color, uint op)
+float3 Tonemap(float3 color, Tonemapper op)
 {
 	switch (op)
 	{
-		case TONEMAPPER_AGX:         return AgX(color);
-		case TONEMAPPER_PBR_NEUTRAL: return saturate(PBRNeutral(color));
-		case TONEMAPPER_HABLE:       return Hable(color);
-		case TONEMAPPER_REINHARD:    return Reinhard(color);
-		case TONEMAPPER_NONE:        return saturate(color);
+		case Tonemapper::AgX:        return AgX(color);
+		case Tonemapper::PBRNeutral: return saturate(PBRNeutral(color));
+		case Tonemapper::Hable:      return Hable(color);
+		case Tonemapper::Reinhard:   return Reinhard(color);
+		case Tonemapper::None:       return saturate(color);
 		default:                     return ACES(color);
 	}
 }

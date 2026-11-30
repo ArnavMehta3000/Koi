@@ -12,13 +12,6 @@ namespace koi
 		{
 			.ComputeShader = "engine://Content/Shaders/TonemapCS",
 		};
-
-		static_assert(static_cast<u32>(Tonemapper::ACES)       == TONEMAPPER_ACES);
-		static_assert(static_cast<u32>(Tonemapper::AgX)        == TONEMAPPER_AGX);
-		static_assert(static_cast<u32>(Tonemapper::PBRNeutral) == TONEMAPPER_PBR_NEUTRAL);
-		static_assert(static_cast<u32>(Tonemapper::Hable)      == TONEMAPPER_HABLE);
-		static_assert(static_cast<u32>(Tonemapper::Reinhard)   == TONEMAPPER_REINHARD);
-		static_assert(static_cast<u32>(Tonemapper::None)       == TONEMAPPER_NONE);
 	}
 
 	void TonemapPass::Record(RenderGraph& graph, const RenderView&, const RenderScene& renderScene)
@@ -30,7 +23,7 @@ namespace koi
 		if (!scene) return;
 
 		const PostProcess& post = renderScene.GetPostProcess();
-		const u32 op = static_cast<u32>(post.Tonemap.Operator);
+		const Tonemapper op = post.Tonemap.Operator;
 
 		const RGTexture   hdr  = scene->Color;
 		const TextureDesc desc = graph.GetDesc(hdr);

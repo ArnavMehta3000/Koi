@@ -101,7 +101,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 
 		float3 L     = float3(0.0, 0.0, 0.0);
 		float  atten = 1.0;
-		if (light.Type == 0)  // directional: points along the entity's forward
+		if (light.Type == LightType::Directional)  // points along the entity's forward
 		{
 			L = normalize(-light.Direction);
 		}

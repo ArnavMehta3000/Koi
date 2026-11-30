@@ -106,7 +106,7 @@ namespace koi
 			m_lights.push_back(GPULight
 			{
 				.Position       = entry.Position,
-				.Type           = static_cast<u32>(light.Type),
+				.Type           = light.Type,
 				.Direction      = entry.Direction,
 				.Range          = light.Range,
 				.Color          = light.Color,
