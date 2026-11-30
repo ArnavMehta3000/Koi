@@ -72,7 +72,7 @@ namespace koi
 				ctx.SetRootConstants(LightingRootConstants
 				{
 					.InvViewProjection  = camera.ViewProjection.Invert(),
-					.CameraPosition     = Vector4(camera.Position.x, camera.Position.y, camera.Position.z, 0.0f),
+					.CameraPosition     = camera.Position,
 					.AlbedoIndex        = ctx.SRV(gbuffer.Albedo),
 					.NormalIndex        = ctx.SRV(gbuffer.Normals),
 					.MaterialIndex      = ctx.SRV(gbuffer.Material),

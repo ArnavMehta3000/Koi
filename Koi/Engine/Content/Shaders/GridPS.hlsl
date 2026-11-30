@@ -28,7 +28,7 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 
 	// Unproject the far plane to get a ray through this pixel
 	float4 farPoint = mul(float4(ndc, 1.0, 1.0), c.InvViewProjection);
-	float3 rayDir   = normalize(farPoint.xyz / farPoint.w - c.CameraPosition.xyz);
+	float3 rayDir   = normalize(farPoint.xyz / farPoint.w - c.CameraPosition);
 
 	PSOutput output;
 
@@ -50,7 +50,7 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 		return output;
 	}
 
-	float3 hit = c.CameraPosition.xyz + rayDir * t;
+	float3 hit = c.CameraPosition + rayDir * t;
 
 	// Screen-space footprint of the hit point, for the antialiasing width
 	float2 footprint = float2(
@@ -72,7 +72,7 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 	color = lerp(color, float4(c.AxisZColor.rgb, c.AxisZColor.a), axisZ);
 
 	// Fade with distance from the camera so the horizon dissolves instead of aliasing
-	float fade = 1.0 - saturate((distance(hit, c.CameraPosition.xyz) - c.FadeStart) / max(c.FadeEnd - c.FadeStart, 1e-6));
+	float fade = 1.0 - saturate((distance(hit, c.CameraPosition) - c.FadeStart) / max(c.FadeEnd - c.FadeStart, 1e-6));
 	color.a *= fade;
 
 	if (color.a <= 0.001)

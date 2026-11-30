@@ -13,7 +13,6 @@
 	#define KOI_INTEROP_BEGIN
 	#define KOI_INTEROP_END
 	#define KOI_CHECK_SIZE(type, size)
-	#define alignas(x)
 
 	#define Matrix row_major float4x4
 	typedef float4 Vector4;

@@ -18,16 +18,13 @@ KOI_CHECK_SIZE(Vertex, 48);
 struct FrameConstants
 {
 	Matrix          ViewProjection;
-	Vector4         CameraPosition;       // .xyz used, .w unused
+	Vector3         CameraPosition;
 	DescriptorIndex MaterialBufferIndex;  // the one material table, StructuredBuffer<GPUMaterialData>
-	u32             _Pad0;
-	u32             _Pad1;
-	u32             _Pad2;
 };
-KOI_CHECK_SIZE(FrameConstants, 96);
+KOI_CHECK_SIZE(FrameConstants, 80);
 
 // StructuredBuffer element, one per drawn entity. Rebuilt every frame
-struct alignas(16) PerObjectData
+struct PerObjectData
 {
 	Matrix World;
 	Matrix NormalMatrix;  // transpose(inverse(World)); shader uses the upper 3x3
@@ -35,10 +32,10 @@ struct alignas(16) PerObjectData
 KOI_CHECK_SIZE(PerObjectData, 128);
 
 // StructuredBuffer element, one per material
-struct alignas(16) GPUMaterialData
+struct GPUMaterialData
 {
 	Vector4         BaseColorFactor;
-	Vector4         EmissiveFactor;  // .xyz used, .w unused
+	Vector3         EmissiveFactor;
 	f32             MetallicFactor;
 	f32             RoughnessFactor;
 	f32             NormalScale;
@@ -49,10 +46,8 @@ struct alignas(16) GPUMaterialData
 	DescriptorIndex NormalIndex;
 	DescriptorIndex OcclusionIndex;
 	DescriptorIndex EmissiveIndex;
-	u32             _Pad0;
-	u32             _Pad1;
 };
-KOI_CHECK_SIZE(GPUMaterialData, 80);
+KOI_CHECK_SIZE(GPUMaterialData, 68);
 
 // Root constants for every mesh draw (GBuffer, Shadow)
 struct DrawRootConstants

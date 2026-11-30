@@ -16,11 +16,8 @@ struct DebugDrawRootConstants
 {
 	Matrix          ViewProjection;
 	DescriptorIndex VertexBufferIndex;  // StructuredBuffer<DebugVertex>
-	u32             _Pad0;
-	u32             _Pad1;
-	u32             _Pad2;
 };
-KOI_CHECK_SIZE(DebugDrawRootConstants, 80);
+KOI_CHECK_SIZE(DebugDrawRootConstants, 68);
 
 KOI_INTEROP_END
 

@@ -5,7 +5,7 @@
 KOI_INTEROP_BEGIN
 
 // StructuredBuffer element, one per light. Rebuilt every frame
-struct alignas(16) GPULight
+struct GPULight
 {
 	Vector3 Position;   // world position (point lights)
 	u32     Type;       // LightType: 0 = directional, 1 = point
@@ -17,16 +17,14 @@ struct alignas(16) GPULight
 	Matrix          ShadowMatrix;    // world -> shadow clip
 	DescriptorIndex ShadowMapIndex;  // INVALID_DESCRIPTOR when this light casts no shadow
 	f32             ShadowBias;
-	u32             _Pad0;
-	u32             _Pad1;
 };
-KOI_CHECK_SIZE(GPULight, 128);
+KOI_CHECK_SIZE(GPULight, 120);
 
 // Root constants for the full-screen deferred lighting pass
 struct LightingRootConstants
 {
 	Matrix          InvViewProjection;   // reconstructs world pos from depth
-	Vector4         CameraPosition;      // .xyz used
+	Vector3         CameraPosition;
 	DescriptorIndex AlbedoIndex;         // G-buffer SRVs, in the global heap
 	DescriptorIndex NormalIndex;
 	DescriptorIndex MaterialIndex;
@@ -34,9 +32,8 @@ struct LightingRootConstants
 	DescriptorIndex LightBufferIndex;    // StructuredBuffer<GPULight>
 	u32             LightCount;
 	DescriptorIndex ShadowSamplerIndex;  // comparison sampler, in the global sampler heap
-	u32             _Pad;
 };
-KOI_CHECK_SIZE(LightingRootConstants, 112);
+KOI_CHECK_SIZE(LightingRootConstants, 104);
 
 KOI_INTEROP_END
 

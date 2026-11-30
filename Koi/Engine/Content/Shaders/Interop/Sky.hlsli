@@ -12,11 +12,8 @@ struct SkyRootConstants
 	Vector3         Radiance;           // color * intensity, multiplies the image
 	DescriptorIndex ImageIndex;         // equirectangular Texture2D, white without an image
 	DescriptorIndex SamplerIndex;       // wraps U, clamps V
-	u32             _Pad0;
-	u32             _Pad1;
-	u32             _Pad2;
 };
-KOI_CHECK_SIZE(SkyRootConstants, 112);
+KOI_CHECK_SIZE(SkyRootConstants, 100);
 
 KOI_INTEROP_END
 

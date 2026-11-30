@@ -22,7 +22,7 @@ namespace koi
 			return GPUMaterialData
 			{
 				.BaseColorFactor        = Vector4::One,
-				.EmissiveFactor         = Vector4::Zero,
+				.EmissiveFactor         = Vector3::Zero,
 				.MetallicFactor         = 0.0f,
 				.RoughnessFactor        = 1.0f,
 				.NormalScale            = 1.0f,

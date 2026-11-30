@@ -146,7 +146,7 @@ namespace koi
 		const DescriptorIndex frameConstantsIndex = m_frameConstants.Upload(frameSlot, FrameConstants
 		{
 			.ViewProjection      = m_lightViewProjection,
-			.CameraPosition      = Vector4::Zero,
+			.CameraPosition      = Vector3::Zero,
 			.MaterialBufferIndex = m_config.Materials ? m_config.Materials->Upload(frameSlot) : INVALID_DESCRIPTOR,
 		});
 

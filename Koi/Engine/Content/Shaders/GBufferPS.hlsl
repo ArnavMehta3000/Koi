@@ -60,7 +60,7 @@ PSOutput PSMain(PSInput input)
 		ao = 1.0f + mat.OcclusionStrength * (sampledAO - 1.0f);
 	}
 
-	float3 emissive = mat.EmissiveFactor.rgb;
+	float3 emissive = mat.EmissiveFactor;
 	if (mat.EmissiveIndex != INVALID_DESCRIPTOR)
 	{
 		Texture2D emissiveTex = ResourceDescriptorHeap[mat.EmissiveIndex];

@@ -36,7 +36,7 @@ namespace koi
 		renderer.GetMaterialTable().Set(TableSlot, GPUMaterialData
 		{
 			.BaseColorFactor        = Constants.BaseColorFactor,
-			.EmissiveFactor         = Vector4(Constants.EmissiveFactor.x, Constants.EmissiveFactor.y, Constants.EmissiveFactor.z, 0.0f),
+			.EmissiveFactor         = Constants.EmissiveFactor,
 			.MetallicFactor         = Constants.MetallicFactor,
 			.RoughnessFactor        = Constants.RoughnessFactor,
 			.NormalScale            = Constants.NormalScale,

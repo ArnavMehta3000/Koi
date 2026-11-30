@@ -83,7 +83,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	float roughness  = max(material.r, kMinRoughness);
 	float a          = roughness * roughness;
 	float metallic   = material.g;
-	float3 V         = normalize(g_root.CameraPosition.xyz - worldPos);
+	float3 V         = normalize(g_root.CameraPosition - worldPos);
 
 	float ndotv = max(dot(N, V), 1e-4);
 
