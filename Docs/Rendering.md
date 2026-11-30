@@ -122,7 +122,9 @@ Render target formats come from the pass that binds the pipeline, so one descrip
 Shaders go in your project's `Content/Shaders/Shaders.json` (see [Shaders](Shaders.md)). A few rules:
 
 - A shader's `b0` is `ConstantBuffer<XRootConstants> g_root : register(b0)`. Everything else is reached through `ResourceDescriptorHeap[index]`.
-- Put structs shared with C++ in an `Interop/*.hlsli` file written with C++ names (`Matrix`, `Vector4`, `u32`), and include the engine's `Interop.hlsli`. Pad with scalars, never arrays, and add a `KOI_CHECK_SIZE`.
+- Put structs shared with C++ in an `Interop/*.hlsli` file written with C++ names (`Matrix`, `Vector4`, `u32`), and include the engine's `Interop.hlsli`. Fill the slot after a `Vector3` with a scalar, and pad (with scalars, never arrays) only where a cbuffer vector would cross 16 bytes, never at the end. Add a `KOI_CHECK_SIZE`.
+- An enum the shader switches on is declared once there too, as `enum class X : u32`. C++ and HLSL both use it (see `Tonemapper` in `Interop/PostProcess.hlsli`).
+- `Content/Shaders/External/ml.hlsli` (vendored [NVIDIA MathLib](https://github.com/NVIDIA-RTX/MathLib)) has the common helpers: `Math::`, `Color::`, `Packing::`, `Sequence::`, `BRDF::`, `ImportanceSampling::`, `SphericalHarmonics::`. Its `Geometry::` matrix functions assume column vectors; Koi's are row vectors (`mul(v, M)`).
 - Root constants are capped at 32 `u32`s. For anything bigger, upload a constant buffer (`GpuFrameBuffer<T>`, see `GridPass`) and pass its index.
 
 F5 in the editor recompiles changed shaders and rebuilds their pipelines, so you don't need to restart.
