@@ -1,5 +1,6 @@
 .xmake
 .cache
+.clice
 .vs
 build
 compile_commands.json

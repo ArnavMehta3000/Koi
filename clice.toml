@@ -1,0 +1,24 @@
+#:schema https://docs.clice.io/clice-config.schema.json
+
+[diagnostics]
+slow_clang_tidy_checks = false
+suppress = ["typename_nested_not_found", "default_member_initializer_not_yet_parsed"]
+
+[[rules]]
+compile_commands = ["${workspace}"]
+remove = ["/W*", "/w*", "/MD*", "/MT*", "/FS", "/nologo", "/Fd*", "/Fo*", "/Zi", "/Yu*", "/Yc*", "/Fp*", "/FI*"]
+append = [
+	"-clang:-std=c++23",
+	"-fms-extensions",
+	"-fms-compatibility",
+	"-fms-compatibility-version=19.30",
+	"-fexceptions",
+	"-fcxx-exceptions",
+	"-Wno-missing-field-initializers",
+]
+
+[[rules]]
+patterns = ["External/**", "**/.xmake/packages/**"]
+skip_function_body = true
+lint = false
+format = false
