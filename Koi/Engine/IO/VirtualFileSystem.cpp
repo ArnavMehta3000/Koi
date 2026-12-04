@@ -36,7 +36,7 @@ namespace koi
 
 	std::optional<fs::path> FilesystemMount::TryResolveToDisk(std::string_view relativePath)
 	{
-		KOI_ZONE_UNMUTED;  // Texture decode can arrive here from a parallel-for loop
+		ZoneScoped;
 
 		// Return the first root that actually contains the file
 		for (const fs::path& root : m_roots)

@@ -11,7 +11,7 @@ namespace koi
 
 	Result<std::unique_ptr<ImageAsset>> AssetTraits<GPUTexture>::Load(const std::string& vfsPath)
 	{
-		KOI_ZONE_UNMUTED;  // Texture decode can arrive here from a parallel-for loop
+		ZoneScoped;
 
 		if (AssetFile::TypeForPath(vfsPath) != AssetFileType::Texture)
 		{

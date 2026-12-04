@@ -297,7 +297,7 @@ namespace koi
 	void Logger::Log(u16 category, LogLevel level, u16 source, u32 line, std::string_view message)
 	{
 		if (!s_logger) return;
-		KOI_ZONE_UNMUTED;
+		ZoneScoped;
 
 		const LogSourceInfo   file = GetSource(source);
 		const LogCategoryInfo cat  = GetCategory(category);
