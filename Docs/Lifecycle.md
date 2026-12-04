@@ -1,7 +1,7 @@
 # Lifecycle
 
 How an exe gets from `main` to the main loop, what one frame does, and how it shuts down.
-Four layers: **Launcher** (`Launcher/*Main.cpp`), **Engine** (`Koi/Engine`), **Editor** (`Koi/Editor`, `editor-*` modes only)
+Four layers: **Launcher** (`Koi/Launcher/*Main.cpp`), **Engine** (`Koi/Engine`), **Editor** (`Koi/Editor`, `editor-*` modes only)
 and **Game** (the project's `AppBase` subclass + its `World`). In `game-*` modes the Editor column doesn't exist and the
 Engine calls the game's `AppBase` directly; steps `EditorApp` does itself don't happen.
 

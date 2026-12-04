@@ -6,7 +6,7 @@ rule("KoiGame")
 	on_load(function(target)
 		local with_editor = is_mode("editor-.*")
 		local root        = target:scriptdir()
-		local launcher    = path.join(os.projectdir(), "Launcher")
+		local launcher    = path.join(os.projectdir(), "Koi", "Launcher")
 
 		target:set("kind", "binary")
 		target:set("installdir", path.join(root, "Packaged"))
