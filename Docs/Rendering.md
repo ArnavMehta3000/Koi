@@ -2,7 +2,7 @@
 
 A `SceneRenderer` renders one view with a **pipeline**: an ordered list of **features**. Every frame, each feature records passes into that view's **render graph**. The graph creates temporary textures, inserts barriers, binds render targets and then executes the passes.
 
-The engine's default is `DeferredPipeline::Build`: Shadow → GBuffer → Lighting → AutoExposure → Tonemap → Grid → DebugDraw → Blit. Grid is only in `editor-*` modes, and DebugDraw is left out of `game-release`. The source for each one is in `Koi/Engine/Graphics/RenderPasses/`.
+The engine's default is `DeferredPipeline::Build`: Shadow → GBuffer → Environment → Lighting → Sky → AutoExposure → Tonemap → Grid → DebugDraw → Blit. Environment bakes the `Sky` component into a cubemap and its SH9 irradiance, which Lighting uses for ambient light and Sky draws behind the scene. Grid is only in `editor-*` modes, and DebugDraw is left out of `game-release`. The source for each one is in `Koi/Engine/Graphics/RenderPasses/`.
 
 ## Swapping the pipeline
 
