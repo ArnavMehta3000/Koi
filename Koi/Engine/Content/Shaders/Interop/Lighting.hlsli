@@ -36,10 +36,12 @@ struct LightingRootConstants
 	DescriptorIndex MaterialIndex;
 	DescriptorIndex DepthIndex;
 	DescriptorIndex LightBufferIndex;    // StructuredBuffer<GPULight>
+	Vector3         SkyRadiance;         // sky color * intensity, scales the SH
+	DescriptorIndex IrradianceSHIndex;   // StructuredBuffer<float4>, INVALID_DESCRIPTOR without a sky
 	u32             LightCount;
 	DescriptorIndex ShadowSamplerIndex;  // comparison sampler, in the global sampler heap
 };
-KOI_CHECK_SIZE(LightingRootConstants, 104);
+KOI_CHECK_SIZE(LightingRootConstants, 120);
 
 KOI_INTEROP_END
 

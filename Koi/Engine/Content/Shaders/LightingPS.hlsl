@@ -1,4 +1,5 @@
 #include "Interop/Lighting.hlsli"
+#include "SH9.hlsli"
 #include "External/ml.hlsli"
 
 ConstantBuffer<LightingRootConstants> g_root : register(b0);
@@ -47,6 +48,21 @@ float SampleShadow(GPULight light, float3 worldPos, float3 N, float ndotl)
 	return sum / 9.0;
 }
 
+// The buffer already holds irradiance (cosine lobe applied); L2 can ring negative around a bright sun
+float3 EvaluateIrradianceSH(StructuredBuffer<float4> sh, float3 N)
+{
+	float basis[SH9_COEFFICIENT_COUNT];
+	SH9Basis(N, basis);
+
+	float3 irradiance = 0.0;
+	[unroll]
+	for (uint k = 0; k < SH9_COEFFICIENT_COUNT; ++k)
+	{
+		irradiance += sh[k].rgb * basis[k];
+	}
+	return max(irradiance, 0.0);
+}
+
 // Inverse square, windowed to reach zero at range
 float PointAttenuation(float distSq, float range)
 {
@@ -92,9 +108,15 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	float3 diffuseAlbedo, F0;
 	BRDF::ConvertBaseColorMetalnessToAlbedoRf0(albedo, metallic, diffuseAlbedo, F0);
 
-	// TODO: Maybe this is not needed?
-	// Small ambient so unlit areas aren't pure black; modulated by baked AO
-	float3 color = albedo * 0.03 * ao;
+	float3 color = 0.0;
+	if (g_root.IrradianceSHIndex != INVALID_DESCRIPTOR)
+	{
+		StructuredBuffer<float4> sh = ResourceDescriptorHeap[g_root.IrradianceSHIndex];
+		float3 irradiance = EvaluateIrradianceSH(sh, N) * g_root.SkyRadiance;
+
+		// Same Lambert 1/pi as the direct lights
+		color += diffuseAlbedo * irradiance / Math::Pi(1.0) * ao;
+	}
 
 	StructuredBuffer<GPULight> lights = ResourceDescriptorHeap[g_root.LightBufferIndex];
 	for (uint i = 0; i < g_root.LightCount; ++i)

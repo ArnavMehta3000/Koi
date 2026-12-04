@@ -37,13 +37,14 @@ namespace koi
 			.DefaultPipeline = &renderer.GetMaterialTemplates().Default()->PipelineFor(false, false),
 		});
 
-		features.Add<LightingPass>(LightingPass::Config
+		// Before Lighting, which reads its irradiance
+		features.Add<EnvironmentPass>(EnvironmentPass::Config
 		{
 			.Device    = device,
 			.Resources = defResources,
 		});
 
-		features.Add<EnvironmentPass>(EnvironmentPass::Config
+		features.Add<LightingPass>(LightingPass::Config
 		{
 			.Device    = device,
 			.Resources = defResources,

@@ -49,6 +49,8 @@ namespace koi
 		if (!sceneColor) return;
 		RGTexture hdr = sceneColor->Color;  // From GBuffer
 
+		const EnvironmentMap env = bb.Has<EnvironmentMap>() ? bb.Get<EnvironmentMap>() : EnvironmentMap{};
+
 		graph.AddPass<RasterPass>("Lighting",
 			[&](RGBuilder& b)
 			{
@@ -57,15 +59,17 @@ namespace koi
 				b.Read(gbuffer.Material);
 				b.Read(depth);
 				b.Read(shadow.ShadowMap);
+				b.Read(env.IrradianceSH);
 				hdr = b.ColorTarget(hdr);
 			},
-			[this, &scene, &camera, gbuffer, depth, shadow](RasterContext& ctx)
+			[this, &scene, &camera, gbuffer, depth, shadow, env](RasterContext& ctx)
 			{
 				GfxDevice& device   = *m_config.Device;
 				const u32 frameSlot = device.GetFrameSlot();
 
 				GatherLights(scene, shadow.LightViewProjection, ctx.SRV(shadow.ShadowMap));
-				if (m_lights.empty() || !m_config.Resources || !ctx.SetPipeline(kLighting)) return;
+				const DescriptorIndex shIndex = ctx.SRV(env.IrradianceSH);
+				if ((m_lights.empty() && shIndex == INVALID_DESCRIPTOR) || !m_config.Resources || !ctx.SetPipeline(kLighting)) return;
 
 				const DescriptorIndex lightBufferIndex = m_lightBuffer.Upload(frameSlot, std::span<const GPULight>(m_lights));
 
@@ -78,6 +82,8 @@ namespace koi
 					.MaterialIndex      = ctx.SRV(gbuffer.Material),
 					.DepthIndex         = ctx.SRV(depth),
 					.LightBufferIndex   = lightBufferIndex,
+					.SkyRadiance        = env.Radiance,
+					.IrradianceSHIndex  = shIndex,
 					.LightCount         = static_cast<u32>(m_lights.size()),
 					.ShadowSamplerIndex = m_config.Resources->ShadowSampler,
 				});
