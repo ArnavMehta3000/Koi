@@ -17,8 +17,9 @@ rule("KoiGame")
 			path.join(root, "Content/**.toml"),
 			path.join(root, "Content/**.hlsl"))
 
-		local shaders = path.join(root, "Content", "Shaders", "Shaders.json")
+		local shaders = path.join(root, "Content", "Shaders", "Shaders.toml")
 		if os.isfile(shaders) then
+			target:add("deps", "ksc", { inherit = false })
 			target:add("files", shaders, { rule = "KoiShaders", koi_scheme = "project" })
 		end
 

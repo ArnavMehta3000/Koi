@@ -77,9 +77,12 @@ target("Koi.RHI")
 	add_options("LogLevel")
 
 	add_deps("Koi.Core", { public = true })
-	add_packages("dxc", "directx-headers", "winpixevent", { public = true })
+	add_packages("directx-headers", "winpixevent", { public = true })
 
-	-- pix3.h only turns itself on in _DEBUG builds; shipping builds drop the markers
+	if is_mode("editor-.*") then
+		add_deps("Koi.ShaderCompiler", { public = true })
+	end
+
 	if not is_mode("game-release") then
 		add_defines("USE_PIX", { public = true })
 	end
@@ -89,7 +92,7 @@ target("Koi.RHI")
 	set_pcxxheader("Pch.h")
 
 	if is_plat("windows") then
-		add_syslinks("d3d12", "dxgi", "dxguid", "d3dcompiler", { public = true })
+		add_syslinks("d3d12", "dxgi", "dxguid", { public = true })
 	end
 target_end()
 
@@ -127,6 +130,7 @@ target("Koi.Engine")
 
 	add_deps("Koi.Core", "Koi.Platform", "Koi.RHI", "Koi.Assets", "Koi.ECS", { public = true })
 	add_deps("ScreenGrab")
+	add_deps("ksc", { inherit = false })  -- only runs to build Content/Shaders, nothing of it is linked
 	add_packages("cli11", { public = true })
 
 	add_includedirs("$(projectdir)", { public = true })
@@ -138,5 +142,5 @@ target("Koi.Engine")
 	end
 
 	add_extrafiles("Content/Shaders/**.hlsl", "Content/Shaders/**.hlsli")
-	add_files("Content/Shaders/Shaders.json", { rule = "KoiShaders", koi_scheme = "engine" })
+	add_files("Content/Shaders/Shaders.toml", { rule = "KoiShaders", koi_scheme = "engine" })
 target_end()

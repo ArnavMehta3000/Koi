@@ -1,16 +1,44 @@
 #include "Koi/Engine/RHI/ShaderCache.h"
 #include "Koi/Engine/Core/Hash.h"
-#include "Koi/Engine/RHI/ShaderCompiler.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
-#include "Koi/Engine/Text/StringUtils.h"
 #include <algorithm>
 #include <chrono>
 #include <toml++/toml.hpp>
 
+#if KOI_WITH_EDITOR
+#include "Koi/Tools/ShaderCompiler/ShaderCompiler.h"
+#endif
+
 namespace koi
 {
+	namespace
+	{
+		bool ReadInfo(const std::string& virtualPath, ShaderInfo& outInfo)
+		{
+			const Result<std::vector<byte>> bytes = VirtualFileSystem::Get().Read(virtualPath);
+			if (!bytes) return false;
+
+			toml::table root;
+			try
+			{
+				root = toml::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), virtualPath);
+			}
+			catch (const toml::parse_error&)
+			{
+				return false;
+			}
+
+			if (const toml::array* threads = root["numthreads"].as_array(); threads && threads->size() == 3)
+			{
+				for (size_t i = 0; i < 3; ++i)
+					outInfo.ThreadGroup[i] = static_cast<u32>((*threads)[i].value_or(i64(0)));
+			}
+			return true;
+		}
+	}
+
 	size_t ShaderKey::Hash::operator()(const ShaderKey& key) const noexcept
 	{
 		u64 seed = utils::Fnv1a(key.Path);
@@ -21,7 +49,7 @@ namespace koi
 
 	ShaderType ShaderCache::InferType(std::string_view path)
 	{
-		// Strip directory + (optional) extension to get the stem.
+		// Strip directory + (optional) extension to get the stem
 		auto slash = path.find_last_of("/\\");
 		std::string_view stem = slash == std::string_view::npos ? path : path.substr(slash + 1);
 		auto dot = stem.find_last_of('.');
@@ -107,7 +135,6 @@ namespace koi
 
 	std::vector<std::string> ShaderCache::InvalidateStale()
 	{
-		// xmake may have rebuilt while we were running, so read the manifests again next time
 		m_built.clear();
 		m_manifestsLoaded = false;
 
@@ -181,7 +208,7 @@ namespace koi
 			const Result<std::vector<byte>> bytes = VirtualFileSystem::Get().Read(manifestPath);
 			if (!bytes)
 			{
-				// Projects without a Shaders.json simply have nothing here
+				// Projects without a Shaders.toml simply have nothing here
 				if (scheme == "engine")
 				{
 					KOI_LOG(Shaders, Warn, "No prebuilt engine shaders ({} is missing). Build with xmake, until then they compile on first use", manifestPath);
@@ -275,6 +302,14 @@ namespace koi
 
 	bool ShaderCache::LoadBytecode(const ShaderKey& key, std::span<const ShaderDefine> defines, Entry& outEntry) const
 	{
+#if !KOI_WITH_EDITOR
+		(void)defines;
+		if (const auto it = m_built.find(key); it != m_built.end())
+			return LoadBuilt(it->second, false, outEntry);
+
+		KOI_LOG(Shaders, Error, "{} isn't among the built shaders. Is it missing from Shaders.toml?", key.Path);
+		return false;
+#else
 		// Only the editor has sources on disk, which is what lets it recompile
 		const auto source    = VirtualFileSystem::Get().TryResolveToDisk(key.Path + ".hlsl");
 		const bool hasSource = source && fs::exists(*source);
@@ -288,54 +323,52 @@ namespace koi
 		}
 		else if (hasSource)
 		{
-			KOI_LOG(Shaders, Warn, "{} isn't built by any Shaders.json, compiling it now. List it there so the build catches its errors", key.Path);
+			KOI_LOG(Shaders, Warn, "{} isn't built by any Shaders.toml, compiling it now. List it there so the build catches its errors", key.Path);
 		}
 
 		if (!hasSource)
 		{
-			KOI_LOG(Shaders, Error, "{} wasn't built and there's no source to compile it from. Is it missing from Shaders.json?", key.Path);
+			KOI_LOG(Shaders, Error, "{} wasn't built and there's no source to compile it from. Is it missing from Shaders.toml?", key.Path);
 			return false;
 		}
 
 		return Compile(key, defines, *source, outEntry);
+#endif
 	}
 
+#if KOI_WITH_EDITOR
 	bool ShaderCache::Compile(const ShaderKey& key, std::span<const ShaderDefine> defines, const fs::path& source, Entry& outEntry) const
 	{
 		ZoneScoped;
 
-		// DxcDefine only holds pointers, so the wide strings have to outlive the compile call
-		std::vector<std::wstring> wide;
-		wide.reserve(defines.size() * 2);
+		ShaderCompileRequest request{ .Source = source };
 		for (const ShaderDefine& define : defines)
 		{
-			wide.push_back(utils::ToWide(define.Name));
-			wide.push_back(utils::ToWide(define.Value));
+			request.Defines.push_back(define.Name + "=" + define.Value);
 		}
-
-		// OutDir intentionally left empty - the editor compiles in-memory only
-		ShaderCompiler::Args args{ .Type = key.Type };
-		args.Defines.reserve(defines.size());
-		for (size_t i = 0; i < defines.size(); ++i)
+		VirtualFileSystem::Get().ForEachDiskRoot([&](std::string_view scheme, const fs::path& root)
 		{
-			args.Defines.push_back(DxcDefine{ wide[i * 2].c_str(), wide[i * 2 + 1].c_str() });
-		}
+			if (scheme == "project" || scheme == "engine")
+				request.IncludeDirs.push_back(root);
+		});
+
+		// In memory only, the build owns Built/Shaders
+		static ShaderCompiler s_compiler;
 
 		const auto start = std::chrono::steady_clock::now();
-		std::vector<fs::path> includes;
-		auto blob = ShaderCompiler::Get().CompileFromFile(source, args, &includes, &outEntry.Info);
-		if (!blob || blob->GetBufferSize() == 0)
+		Result<CompiledShader> shader = s_compiler.Compile(request);
+		if (!shader)
 		{
-			KOI_LOG(Shaders, Error, "{} didn't compile, the errors are just above", key.Path);
+			KOI_LOG(Shaders, Error, "{} didn't compile:\n{}", key.Path, shader.error().Message);
 			return false;
 		}
 
-		const auto* first = static_cast<const byte*>(blob->GetBufferPointer());
-		outEntry.Bytecode.assign(first, first + blob->GetBufferSize());
+		outEntry.Bytecode         = std::move(shader->Bytecode);
+		outEntry.Info.ThreadGroup = shader->Reflection.NumThreads;
 
-		outEntry.Dependencies.reserve(includes.size() + 1);
+		outEntry.Dependencies.reserve(shader->Includes.size() + 1);
 		AddDependency(outEntry, source);
-		for (const fs::path& include : includes)
+		for (const fs::path& include : shader->Includes)
 		{
 			AddDependency(outEntry, include);
 		}
@@ -344,6 +377,7 @@ namespace koi
 		KOI_LOG(Shaders, Debug, "Compiled {} in {:.1f} ms", key.Path, ms);
 		return true;
 	}
+#endif
 
 	bool ShaderCache::LoadBuilt(const BuiltShader& built, bool trackDependencies, Entry& outEntry) const
 	{
@@ -358,11 +392,7 @@ namespace koi
 
 		outEntry.Bytecode = std::move(*data);
 
-		if (const auto reflection = VirtualFileSystem::Get().Read(built.Reflection))
-		{
-			outEntry.Info = ShaderCompiler::Get().Reflect(*reflection);
-		}
-		else
+		if (!ReadInfo(built.Reflection, outEntry.Info))
 		{
 			KOI_LOG(Shaders, Warn, "Couldn't read {}, so {} has no reflection data", built.Reflection, built.Bytecode);
 		}

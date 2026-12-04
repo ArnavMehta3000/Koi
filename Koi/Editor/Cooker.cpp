@@ -24,7 +24,7 @@ namespace koi::editor
 		constexpr std::string_view kSourceFiles[] =
 		{
 			".gltf", ".glb", ".bin", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".gif", ".dds", ".hdr",
-			".hlsl", ".hlsli", "shaders.json",
+			".hlsl", ".hlsli", "shaders.toml",
 		};
 
 		std::string Lower(std::string text)
@@ -104,7 +104,7 @@ namespace koi::editor
 				switch (cache.GetBuildState(virtualPath))
 				{
 					case ShaderBuildState::Missing:
-						KOI_LOG(Cook, Error, "Cook: {} isn't in any Shaders.json, so the cooked game won't have it", virtualPath);
+						KOI_LOG(Cook, Error, "Cook: {} isn't in any Shaders.toml, so the cooked game won't have it", virtualPath);
 						break;
 					case ShaderBuildState::Stale:
 						KOI_LOG(Cook, Warn, "Cook: {} changed since the last build. Run xmake before cooking or the game ships the old version", virtualPath);

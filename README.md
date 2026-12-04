@@ -108,7 +108,7 @@ Then call `koi::editor::EditorModules<MyGameApp::Modules>::Register(ctx)` from y
 - [Editor extensions](Docs/EditorExtensions.md): inspectors, panels, commands and ImGui widgets
 - [Customization](Docs/Customization.md): everything a game can change
 - [Assets](Docs/Assets.md): formats, UUIDs, importing and reimporting
-- [Shaders](Docs/Shaders.md): `Shaders.json`, what the build makes, and F5
+- [Shaders](Docs/Shaders.md): `Shaders.toml`, what the build makes, and F5
 - [Rendering](Docs/Rendering.md): custom pipelines, features and render graph passes
 - [Logging](Docs/Logging.md): categories, levels and where logs go
 - [Input](Docs/Input.md): actions, every binding name, and the focus rule
@@ -119,7 +119,7 @@ Then call `koi::editor::EditorModules<MyGameApp::Modules>::Register(ctx)` from y
 
 ## Assets and shaders
 
-At runtime Koi only reads its own `.kmesh`, `.kmat` and `.ktex` files. You get them by dragging glTFs and images onto the editor, and files refer to each other by UUID. Shaders are HLSL listed in a `Shaders.json`, compiled by the build, and reloaded with F5. See [Assets](Docs/Assets.md) and [Shaders](Docs/Shaders.md).
+At runtime Koi only reads its own `.kmesh`, `.kmat` and `.ktex` files. You get them by dragging glTFs and images onto the editor, and files refer to each other by UUID. Shaders are HLSL listed in a `Shaders.toml`, compiled by the build, and reloaded with F5. See [Assets](Docs/Assets.md) and [Shaders](Docs/Shaders.md).
 
 ## Xmake rules and plugins
 
@@ -127,7 +127,7 @@ At runtime Koi only reads its own `.kmesh`, `.kmat` and `.ktex` files. You get t
 |---|---|
 | `KoiGame` | Turns a target into a game: adds the right launcher main, links `Koi.Editor` in editor modes, bakes the source paths into the exe, and handles `xmake install` |
 | `KoiModule` | Turns a target into a module: a static lib on `Koi.Engine`, plus `Koi.Editor` and its `Editor/` folder in editor modes |
-| `KoiShaders` | Compiles a `Shaders.json` with dxc into `<autogendir>/Built/Shaders`, writing a `Manifest.toml` and a `.refl` per variant. Only rebuilds what changed |
+| `KoiShaders` | Runs `ksc` on a `Shaders.toml` into `<autogendir>/Built/Shaders`: a `.cso` + `.refl.toml` per variant and a `Manifest.toml`. Only rebuilds what changed |
 | `KoiMode` | Applies the mode table in `Xmake/Modes.lua` |
 | `Natvis` | Adds packages' `.natvis` files to the VS solution |
 | `xmake koi` | `new`, `list`, `tracy`, `check` (`Xmake/Plugins/Koi`) |

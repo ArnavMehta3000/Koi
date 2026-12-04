@@ -1,4 +1,5 @@
 #pragma once
+#include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/RHI/Types.h"
 #include <filesystem>
 #include <span>
@@ -31,14 +32,12 @@ namespace koi
 
 	enum class ShaderBuildState : u8
 	{
-		Missing,   // not in any Shaders.json
+		Missing,   // not in any Shaders.toml
 		Stale,     // a source or include changed since xmake last built it
 		UpToDate,
 	};
 
 	// Owns the bytecode of every shader variant loaded, keyed by source path, stage and defines
-	// Prebuilt variants come from <scheme>://Shaders/Manifest.toml (written by the KoiShaders xmake rule)
-	// Where the .hlsl is on disk too (the editor), a stale or unlisted shader is compiled on the spot
 	class ShaderCache : public NonCopyable
 	{
 	public:
@@ -101,7 +100,9 @@ namespace koi
 
 		[[nodiscard]] bool LoadBytecode(const ShaderKey& key, std::span<const ShaderDefine> defines, Entry& outEntry) const;
 		[[nodiscard]] bool LoadBuilt(const BuiltShader& built, bool trackDependencies, Entry& outEntry) const;
+#if KOI_WITH_EDITOR
 		[[nodiscard]] bool Compile(const ShaderKey& key, std::span<const ShaderDefine> defines, const fs::path& source, Entry& outEntry) const;
+#endif
 
 		[[nodiscard]] static bool IsStale(const BuiltShader& built);
 

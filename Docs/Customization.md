@@ -15,7 +15,7 @@ Everything below is done from your project. You never need to edit the engine.
 | Event reactions | `Observer<Event, Components...>` | [Components](Components.md) |
 | Command-line flags | Subclass `CommandLine` and register it with `CommandLineRegistrar` | [Command line](CommandLine.md) |
 | Inspectors, panels, editor commands | An `EditorExtension` in `Editor/` | [Editor extensions](EditorExtensions.md) |
-| Shaders | `Content/Shaders/Shaders.json` | [Shaders](Shaders.md) |
+| Shaders | `Content/Shaders/Shaders.toml` | [Shaders](Shaders.md) |
 | Input actions | `[input.actions]` in the project TOML | [Input](Input.md) |
 | Begin/end play behavior | `OnBeginPlay`, `OnEndPlay` | [Play mode](PlayMode.md) |
 | Render pipeline and passes | `Renderer::RegisterPipeline` + `SceneRenderer::SetPipeline` | [Rendering](Rendering.md) |

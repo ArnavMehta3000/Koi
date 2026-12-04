@@ -34,6 +34,7 @@ end
 add_defines("NOMINMAX", "UNICODE", "_UNICODE", "NOMCX", "NOSERVICE", "NOHELP", "WIN32_LEAN_AND_MEAN")
 add_rules("KoiMode", "Natvis")
 
+includes("Koi/Tools/ShaderCompiler")
 includes("Koi/Engine")
 includes("Koi/Editor")
 for _, file in ipairs(os.files("Koi/Modules/*/xmake.lua")) do

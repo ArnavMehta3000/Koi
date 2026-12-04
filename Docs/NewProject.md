@@ -89,4 +89,4 @@ Modules register after the game's own systems, so your fixed-step systems run be
 
 ## Shaders
 
-To add your own shaders, create `Content/Shaders/Shaders.json` and list your `.hlsl` files in it. See [Shaders](Shaders.md).
+To add your own shaders, create `Content/Shaders/Shaders.toml` and list your `.hlsl` files in it. See [Shaders](Shaders.md).
