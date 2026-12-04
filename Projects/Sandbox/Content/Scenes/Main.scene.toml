@@ -23,7 +23,7 @@ name = 'Sky'
 
     [entity.Sky]
     color = [ 1.0, 1.0, 1.0 ]
-    image = 'f028d4b5-d562-49c7-ab85-266c6b801a36'
+    image = '91523469-8fe4-4fc1-aa81-ef5737403313'
     intensity = 1.0
     rotation = 0.0
 
