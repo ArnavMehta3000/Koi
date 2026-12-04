@@ -15,7 +15,7 @@ A plain `xmake` builds every project. `Sandbox` is where engine features are tri
 
 ## What you get
 
-The scaffold comes from `Plugins/Koi/Template`, with `{{Name}}` replaced by your project name:
+The scaffold comes from `Xmake/Plugins/Koi/Template`, with `{{Name}}` replaced by your project name:
 
 ```
 Projects/MyGame/

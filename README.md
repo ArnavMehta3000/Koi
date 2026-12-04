@@ -63,7 +63,7 @@ No exe needs arguments. The optional flags are `-p <project.toml>`, `--d3ddebug`
 A project is any folder `Projects/<Name>/` that holds a `<Name>.koi.toml`. Xmake finds it from that file. `Sandbox` is the testbed for engine features, one scene per feature; `Surf` is a small Subway Surfers style game.
 
 ```sh
-xmake koi new MyGame     # scaffold Projects/MyGame from Plugins/Koi/Template
+xmake koi new MyGame     # scaffold Projects/MyGame from Xmake/Plugins/Koi/Template
 xmake run MyGame         # build and open the editor
 ```
 
@@ -130,7 +130,7 @@ At runtime Koi only reads its own `.kmesh`, `.kmat` and `.ktex` files. You get t
 | `KoiShaders` | Compiles a `Shaders.json` with dxc into `<autogendir>/Built/Shaders`, writing a `Manifest.toml` and a `.refl` per variant. Only rebuilds what changed |
 | `KoiMode` | Applies the mode table in `Xmake/Modes.lua` |
 | `Natvis` | Adds packages' `.natvis` files to the VS solution |
-| `xmake koi` | `new`, `list`, `tracy`, `check` (`Plugins/Koi`) |
+| `xmake koi` | `new`, `list`, `tracy`, `check` (`Xmake/Plugins/Koi`) |
 
 ## Dependencies
 

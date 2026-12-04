@@ -5,7 +5,7 @@ set_policy("generator.compile_commands", true)
 set_project("Koi")
 set_version("0.0.1", { build = "%Y%m%d%H%M" })
 
-add_plugindirs("./Plugins")
+add_plugindirs("Xmake/Plugins")
 
 set_languages("c17", "cxx23")
 set_toolchains("msvc", { vs = "2026", vs_toolset = "14.52" })
