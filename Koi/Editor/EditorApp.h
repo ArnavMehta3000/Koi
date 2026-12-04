@@ -17,7 +17,6 @@ namespace toml { inline namespace v3 { class table; } }
 
 namespace koi
 {
-	class Engine;
 	class CommandList;
 }
 

@@ -11,8 +11,6 @@
 
 namespace koi
 {
-	class Renderer;
-
 	// Holds one AssetCache per asset type
 	template<AssetType... Ts>
 	class AssetRegistryFor : public NonCopyable
