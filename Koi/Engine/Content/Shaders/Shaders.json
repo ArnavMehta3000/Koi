@@ -16,6 +16,7 @@
 		{ "source": "SkyVS.hlsl" },
 		{ "source": "SkyPS.hlsl" },
 		{ "source": "EquirectToCubeCS.hlsl" },
+		{ "source": "SHProjectCS.hlsl" },
 		{ "source": "FullscreenVS.hlsl" },
 		{ "source": "TonemapCS.hlsl" },
 		{ "source": "HistogramClearCS.hlsl" },

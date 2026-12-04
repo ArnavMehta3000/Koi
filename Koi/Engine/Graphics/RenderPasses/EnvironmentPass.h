@@ -37,6 +37,8 @@ namespace koi
 
 		Config                 m_config;
 		TextureHandle          m_cube;
+		BufferHandle           m_irradianceSH;
 		std::optional<BakeKey> m_baked;
+		std::optional<BakeKey> m_projected;  // what m_irradianceSH was projected from
 	};
 }

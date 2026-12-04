@@ -1,5 +1,6 @@
 #include "Interop/Environment.hlsli"
 
+#include "CubeMap.hlsli"
 #include "External/ml.hlsli"
 
 ConstantBuffer<EquirectToCubeRootConstants> g_root : register(b0);
@@ -10,20 +11,6 @@ float2 DirectionToLatLong(float3 dir, float rotation)
 	float longitude = atan2(dir.x, -dir.z) - rotation;
 	float latitude  = acos(clamp(dir.y, -1.0, 1.0));
 	return float2(longitude / Math::Pi(2.0) + 0.5, latitude / Math::Pi(1.0));
-}
-
-// D3D cube face order +X -X +Y -Y +Z -Z; uv in [-1, 1] with v pointing down the face
-float3 CubeFaceDirection(uint face, float2 uv)
-{
-	switch (face)
-	{
-	case 0:  return float3( 1.0,  -uv.y, -uv.x);
-	case 1:  return float3(-1.0,  -uv.y,  uv.x);
-	case 2:  return float3( uv.x,  1.0,   uv.y);
-	case 3:  return float3( uv.x, -1.0,  -uv.y);
-	case 4:  return float3( uv.x, -uv.y,  1.0);
-	default: return float3(-uv.x, -uv.y, -1.0);
-	}
 }
 
 [numthreads(8, 8, 1)]

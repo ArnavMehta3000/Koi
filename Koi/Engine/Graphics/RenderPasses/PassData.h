@@ -31,7 +31,9 @@ namespace koi
 
 	struct EnvironmentMap  // absent without a Sky
 	{
-		RGTexture Cube;  // radiance, sky rotation baked in, color and intensity not
+		RGTexture Cube;          // radiance, sky rotation baked in, color and intensity not
+		RGBuffer  IrradianceSH;  // SH9_COEFFICIENT_COUNT float4s projected from Cube
+		Vector3   Radiance;      // sky color * intensity, multiplies both
 	};
 
 	struct ExposureData

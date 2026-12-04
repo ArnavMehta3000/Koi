@@ -15,16 +15,24 @@ namespace koi
 	namespace
 	{
 		constexpr ComputePipeline kEquirectToCube{ .ComputeShader = "engine://Content/Shaders/EquirectToCubeCS" };
+		constexpr ComputePipeline kSHProject     { .ComputeShader = "engine://Content/Shaders/SHProjectCS" };
 
-		constexpr u32 kMinFaceSize = 32;
-		constexpr u32 kMaxFaceSize = 1024;  // 48 MB at RGBA16F
+		constexpr u32 kMinFaceSize      = 32;
+		constexpr u32 kMaxFaceSize      = 1024;  // 48 MB at RGBA16F
+		constexpr u32 kSHSamplesPerEdge = 256;   // dense enough not to skip a small HDR sun
 	}
 
 	EnvironmentPass::~EnvironmentPass()
 	{
-		if (m_config.Device && m_cube)
+		if (!m_config.Device) return;
+
+		if (m_cube)
 		{
 			m_config.Device->Destroy(m_cube);
+		}
+		if (m_irradianceSH)
+		{
+			m_config.Device->Destroy(m_irradianceSH);
 		}
 	}
 
@@ -57,9 +65,22 @@ namespace koi
 				.DebugName    = "Environment Cube",
 			});
 			m_baked.reset();
+			m_projected.reset();
+		}
+
+		if (!m_irradianceSH)
+		{
+			m_irradianceSH = m_config.Device->CreateBuffer(BufferDesc
+			{
+				.Size      = SH9_COEFFICIENT_COUNT * sizeof(Vector4),
+				.Stride    = sizeof(Vector4),
+				.Usage     = BufferUsage::Storage,
+				.DebugName = "Irradiance SH",
+			});
 		}
 
 		RGTexture cube = graph.ImportTexture(m_cube, "EnvironmentCube");
+		RGBuffer  sh   = graph.ImportBuffer(m_irradianceSH, "IrradianceSH");
 
 		const BakeKey key{ .Image = sky.Image, .Loaded = image != nullptr, .Rotation = sky.Data.Rotation };
 		if (m_baked != key)
@@ -86,6 +107,34 @@ namespace koi
 				});
 		}
 
-		graph.GetBlackboard().Add(EnvironmentMap{ .Cube = cube });
+		if (m_projected != key)
+		{
+			graph.AddPass<ComputePass>("Project Irradiance SH",
+				[&](RGBuilder& b)
+				{
+					b.Read(cube);
+					sh = b.Write(sh);
+				},
+				[this, key, cube, sh, samples = std::min(faceSize, kSHSamplesPerEdge)](ComputeContext& ctx)
+				{
+					if (m_baked != key || !ctx.SetPipeline(kSHProject)) return;
+					ctx.SetRootConstants(SHProjectRootConstants
+					{
+						.CubeIndex    = ctx.SRV(cube),
+						.SamplerIndex = m_config.Resources->LinearClampSampler,
+						.OutputIndex  = ctx.UAV(sh),
+						.SampleSize   = samples,
+					});
+					ctx.Dispatch(1);
+					m_projected = key;
+				});
+		}
+
+		graph.GetBlackboard().Add(EnvironmentMap
+		{
+			.Cube         = cube,
+			.IrradianceSH = sh,
+			.Radiance     = sky.Data.Color * sky.Data.Intensity,
+		});
 	}
 }
