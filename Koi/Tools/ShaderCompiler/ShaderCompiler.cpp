@@ -147,9 +147,19 @@ namespace koi
 		return std::nullopt;
 	}
 
+	ShaderSettings ShaderSettings::ForMode()
+	{
+		return ShaderSettings
+		{
+			.Optimize = KOI_DEBUG ? u8(0) : u8(3),
+			.Debug    = KOI_RELEASE ? ShaderDebugInfo::None : ShaderDebugInfo::Embed,
+		};
+	}
+
 	std::vector<std::wstring> ShaderCompiler::BuildArgs(const ShaderCompileRequest& request, ShaderStage stage)
 	{
 		const StageInfo& info = kStages[static_cast<size_t>(stage)];
+		const ShaderSettings& settings = request.Settings;
 
 		// The bare file name keeps includes relative, so the handler resolves them against the search dirs
 		std::vector<std::wstring> args
@@ -159,22 +169,33 @@ namespace koi
 			L"-T", std::wstring(info.Profile),
 			L"-WX",
 			L"-all_resources_bound",
-#if KOI_DEBUG
-			L"-D", L"KOI_DEBUG=1",
-#else
-			L"-D", L"KOI_DEBUG=0",
-			L"-O3",
-#endif
-#if !KOI_RELEASE
-			L"-Zi", L"-Qembed_debug",  // PIX resolves embedded debug info in place
-#endif
+			L"-D", KOI_DEBUG ? L"KOI_DEBUG=1" : L"KOI_DEBUG=0",
+			settings.Optimize == 0 ? std::wstring(L"-Od") : std::format(L"-O{}", settings.Optimize),
 			L"-Qstrip_reflect",
 		};
+
+		// -Zss hashes the source too, so a PDB never matches a different source with the same DXIL
+		switch (settings.Debug)
+		{
+			case ShaderDebugInfo::None:
+				break;
+			case ShaderDebugInfo::Embed:
+				args.insert(args.end(), { L"-Zi", L"-Zss", L"-Qembed_debug" });
+				break;
+			case ShaderDebugInfo::Pdb:
+				// A trailing slash makes dxc name the PDB <hash>.pdb, which is what PIX searches for
+				args.insert(args.end(), { L"-Zi", L"-Zss", L"-Fd", (request.PdbDir / L"").wstring() });
+				break;
+		}
 
 		for (const std::string& define : request.Defines)
 		{
 			args.push_back(L"-D");
 			args.push_back(utils::ToWide(define));
+		}
+		for (const std::string& arg : settings.Args)
+		{
+			args.push_back(utils::ToWide(arg));
 		}
 		return args;
 	}
@@ -263,6 +284,22 @@ namespace koi
 		{
 			const auto* digest = static_cast<const DxcShaderHash*>(hash->GetBufferPointer());
 			shader.Reflection.Hash = ToHex(digest->HashDigest);
+		}
+
+		if (request.Settings.Debug == ShaderDebugInfo::Pdb)
+		{
+			ComPtr<IDxcBlob> pdb;
+			ComPtr<IDxcBlobWide> pdbName;
+			if (SUCCEEDED(result->GetOutput(DXC_OUT_PDB, IID_PPV_ARGS(&pdb), &pdbName)) && pdb && pdb->GetBufferSize() != 0)
+			{
+				const auto* bytes = static_cast<const byte*>(pdb->GetBufferPointer());
+				shader.Pdb.assign(bytes, bytes + pdb->GetBufferSize());
+
+				const fs::path name = pdbName && pdbName->GetStringLength() != 0
+					? fs::path(std::wstring_view(pdbName->GetStringPointer(), pdbName->GetStringLength())).filename()
+					: fs::path(shader.Reflection.Hash + ".pdb");
+				shader.PdbName = name.string();
+			}
 		}
 
 		ComPtr<IDxcBlob> reflection;

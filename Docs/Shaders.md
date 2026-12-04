@@ -19,9 +19,33 @@ shaders = [
 - **`defines`** apply to that one shader.
 - **`permutations`** build one variant for every combination of values. The example above makes 2 × 2 = 4 variants of `BlurCS`. Booleans become `0`/`1`.
 - **Includes** are searched in the shader's own folder, the project root and `Koi/Engine`, so `#include "Content/Shaders/Interop/Interop.hlsli"` works from any project.
-- **Flags follow the build mode.** Every mode but `game-release` embeds debug info (`-Zi -Qembed_debug`) for PIX. Modes other than `*-debug` pass `-O3`. Warnings are errors in every mode.
+- Warnings are errors in every mode.
 
-Planned keys, **not implemented yet**: file/shader/variant-level `optimize`, `debug` and `args`; `entry`, `model`, `exclude`, file-wide `defines`/`includes`.
+Planned keys, **not implemented yet**: `entry`, `model`, `exclude`, file-wide `defines`/`includes`.
+
+## Build settings
+
+Three keys control how dxc compiles. Each can go at the top of the file (every shader), on a shader, or on a `variants` entry (only the permutations its `when` matches):
+
+| Key | Values | Default |
+|---|---|---|
+| `optimize` | `0` (off, `-Od`) to `3` (`-O3`) | `0` in `*-debug`, `3` otherwise |
+| `debug` | `"none"`, `"embed"` (inside the `.cso`), `"pdb"` (a separate `PDB/<hash>.pdb`) | `"embed"`, `"none"` in `game-release` |
+| `args` | a list of extra dxc arguments, e.g. `["-enable-16bit-types"]` | none |
+
+```toml
+optimize = 3
+shaders = [
+	"GBufferVS.hlsl",
+	{ source = "BlurCS.hlsl", debug = "pdb",
+	  permutations = { HORIZONTAL = [false, true], TAPS = [5, 9] },
+	  variants = [ { when = { TAPS = 9 }, optimize = 0 } ] },
+]
+```
+
+Top-level keys must come before `shaders`. A shader's settings override the file's, and each matching `variants` entry overrides those in order. `args` add up instead of replacing. An unknown key is an error, so typos don't go unnoticed.
+
+The keys work in every mode, so `debug = "embed"` in `game-release` ships debug info inside that shader. `"pdb"` is the safe way to debug a release build: Cook never copies `.pdb` files. PIX finds a PDB by the shader's hash, so point its PDB search path at `Built/Shaders/PDB`. Hashes include the source (`-Zss`), so a PDB never matches a shader built from different code.
 
 ## What the build makes
 
@@ -29,6 +53,7 @@ The `KoiShaders` rule runs `ksc` (`Koi/Tools/ShaderCompiler`) during the normal 
 
 - a `.cso` per variant
 - a `.refl.toml` per variant: stage, entry, model, the dxc shader hash and, for compute, `numthreads`
+- `PDB/<hash>.pdb` for variants built with `debug = "pdb"`
 - `Manifest.toml`, listing each variant's source, defines, outputs, hash, every file it includes and a hash of its compile arguments
 
 It only recompiles a variant when its source, an included file, its arguments or the dxc version changed. `xmake -r` recompiles everything. Outputs for shaders you remove from `Shaders.toml` are deleted, so they don't end up in a cooked build by mistake.

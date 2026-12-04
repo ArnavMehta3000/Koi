@@ -32,6 +32,7 @@ namespace koi
 			std::string              ArgsHash;
 
 			std::string              Hash;
+			std::string              Pdb;           // under OutDir, empty without one
 			std::vector<std::string> Dependencies;  // virtual: the source, then its includes
 		};
 
@@ -40,8 +41,12 @@ namespace koi
 		{
 			std::string              ArgsHash;
 			std::string              Hash;
+			std::string              Pdb;
 			std::vector<std::string> Dependencies;
 		};
+
+		// One permutation value of a variant, e.g. TAPS = "9"
+		using Combo = std::vector<std::pair<std::string, std::string>>;
 
 		class Mounts
 		{
@@ -114,6 +119,68 @@ namespace koi
 			return std::format("{:016x}", hash);
 		}
 
+		// Reads optimize / debug / args from a file, shader or variant table on top of what's already set
+		Result<void> ApplySettings(const toml::table& table, ShaderSettings& settings, std::string_view where, std::initializer_list<std::string_view> otherKeys)
+		{
+			for (const auto& [key, value] : table)
+			{
+				const std::string_view name = key.str();
+				if (name != "optimize" && name != "debug" && name != "args" && std::ranges::find(otherKeys, name) == otherKeys.end())
+					return Error::Make("{}: unknown key `{}`", where, name);
+			}
+
+			if (const toml::node* node = table.get("optimize"))
+			{
+				const std::optional<i64> level = node->value_exact<i64>();
+				if (!level || *level < 0 || *level > 3)
+					return Error::Make("{}: `optimize` is 0 (off) to 3", where);
+				settings.Optimize = static_cast<u8>(*level);
+			}
+
+			if (const toml::node* node = table.get("debug"))
+			{
+				const std::string mode = node->value_or(""s);
+				if      (mode == "none")  settings.Debug = ShaderDebugInfo::None;
+				else if (mode == "embed") settings.Debug = ShaderDebugInfo::Embed;
+				else if (mode == "pdb")   settings.Debug = ShaderDebugInfo::Pdb;
+				else return Error::Make("{}: `debug` is \"none\", \"embed\" or \"pdb\"", where);
+			}
+
+			if (const toml::node* node = table.get("args"))
+			{
+				const toml::array* args = node->as_array();
+				if (!args)
+					return Error::Make("{}: `args` is a list of strings", where);
+
+				for (const toml::node& arg : *args)
+				{
+					const std::optional<std::string> text = arg.value_exact<std::string>();
+					if (!text)
+						return Error::Make("{}: `args` is a list of strings", where);
+					settings.Args.push_back(*text);
+				}
+			}
+			return {};
+		}
+
+		// Whether every `when` value matches this variant's permutation values
+		Result<bool> Matches(const toml::table& when, const Combo& combo, std::string_view where)
+		{
+			for (const auto& [key, value] : when)
+			{
+				const auto it = std::ranges::find(combo, key.str(), &Combo::value_type::first);
+				if (it == combo.end())
+					return Error::Make("{}: `when` names {}, which isn't one of its permutations", where, key.str());
+
+				Result<std::string> wanted = DefineValue(value);
+				if (!wanted)
+					return Error::Make("{}: {}", where, wanted.error().Message);
+				if (*wanted != it->second)
+					return false;
+			}
+			return true;
+		}
+
 		Result<std::vector<Variant>> Expand(const ShaderBuildDesc& desc, const toml::table& root, std::string_view version)
 		{
 			const std::string file   = desc.ShadersToml.filename().string();
@@ -122,6 +189,10 @@ namespace koi
 			const toml::array* list = root["shaders"].as_array();
 			if (!list)
 				return Error::Make("{} has no `shaders = [...]` list", file);
+
+			ShaderSettings fileSettings = ShaderSettings::ForMode();
+			if (Result<void> applied = ApplySettings(root, fileSettings, file, { "shaders" }); !applied)
+				return std::unexpected(applied.error());
 
 			std::vector<fs::path> includeDirs{ desc.Root };
 			if (desc.EngineDir.lexically_normal() != desc.Root.lexically_normal())
@@ -135,11 +206,19 @@ namespace koi
 				if (name.empty())
 					return Error::Make("{}: every shader is a file name or a table with a `source`", file);
 
+				const std::string where = std::format("{}: {}", file, name);
 				const fs::path src = (shaderDir / name).lexically_normal();
 				if (!fs::exists(src))
 					return Error::Make("{} lists {}, but there's no such file", file, name);
 				if (!ShaderCompiler::StageFromName(src))
-					return Error::Make("{}: can't tell what stage {} is. End its name in VS, PS, CS, HS, DS or GS", file, name);
+					return Error::Make("{}: can't tell the stage. End its name in VS, PS, CS, HS, DS or GS", where);
+
+				ShaderSettings shaderSettings = fileSettings;
+				if (entry)
+				{
+					if (Result<void> applied = ApplySettings(*entry, shaderSettings, where, { "source", "defines", "permutations", "variants" }); !applied)
+						return std::unexpected(applied.error());
+				}
 
 				std::vector<std::string> defines;
 				if (const toml::array* defineList = entry ? (*entry)["defines"].as_array() : nullptr)
@@ -151,26 +230,26 @@ namespace koi
 				}
 
 				// One combo per mix of permutation values. toml::table iterates in key order, so names never shuffle
-				std::vector<std::vector<std::string>> combos{ {} };
+				std::vector<Combo> combos{ {} };
 				if (const toml::table* permutations = entry ? (*entry)["permutations"].as_table() : nullptr)
 				{
 					for (const auto& [key, values] : *permutations)
 					{
 						const toml::array* options = values.as_array();
 						if (!options || options->empty())
-							return Error::Make("{}: {} permutation {} needs a list of values", file, name, key.str());
+							return Error::Make("{}: permutation {} needs a list of values", where, key.str());
 
-						std::vector<std::vector<std::string>> grown;
-						for (const std::vector<std::string>& combo : combos)
+						std::vector<Combo> grown;
+						for (const Combo& combo : combos)
 						{
 							for (const toml::node& option : *options)
 							{
 								Result<std::string> value = DefineValue(option);
 								if (!value)
-									return Error::Make("{}: {} permutation {}: {}", file, name, key.str(), value.error().Message);
+									return Error::Make("{}: permutation {}: {}", where, key.str(), value.error().Message);
 
-								std::vector<std::string> next = combo;
-								next.push_back(std::format("{}={}", key.str(), *value));
+								Combo next = combo;
+								next.emplace_back(std::string(key.str()), std::move(*value));
 								grown.push_back(std::move(next));
 							}
 						}
@@ -178,29 +257,58 @@ namespace koi
 					}
 				}
 
+				const toml::array* overrides = entry ? (*entry)["variants"].as_array() : nullptr;
+
 				const std::string relative = src.lexically_relative(desc.Root).generic_string();
 				const std::string virtualPath = desc.Scheme + "://" + fs::path(relative).replace_extension().generic_string();
 
 				std::string folder = src.parent_path().lexically_relative(shaderDir).generic_string();
 				if (folder == ".") folder.clear();
 
-				for (std::vector<std::string>& combo : combos)
+				for (const Combo& combo : combos)
 				{
-					std::string suffix = combo.empty() ? "" : "_" + Join(combo, "_");
+					std::vector<std::string> comboDefines;
+					for (const auto& [key, value] : combo)
+					{
+						comboDefines.push_back(std::format("{}={}", key, value));
+					}
+
+					ShaderSettings settings = shaderSettings;
+					for (size_t i = 0; overrides && i < overrides->size(); ++i)
+					{
+						const std::string at = std::format("{} variants[{}]", where, i);
+						const toml::table* variantTable = (*overrides)[i].as_table();
+						const toml::table* when         = variantTable ? (*variantTable)["when"].as_table() : nullptr;
+						if (!when)
+							return Error::Make("{}: needs a `when = {{ ... }}` table", at);
+
+						Result<bool> matches = Matches(*when, combo, at);
+						if (!matches)
+							return std::unexpected(matches.error());
+						if (!*matches)
+							continue;
+
+						if (Result<void> applied = ApplySettings(*variantTable, settings, at, { "when" }); !applied)
+							return std::unexpected(applied.error());
+					}
+
+					std::string suffix = comboDefines.empty() ? "" : "_" + Join(comboDefines, "_");
 					std::ranges::replace_if(suffix, [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }, '_');
 
 					Variant variant
 					{
 						.Source = virtualPath,
-						.Name   = combo.empty() ? relative : std::format("{} [{}]", relative, Join(combo, " ")),
+						.Name   = comboDefines.empty() ? relative : std::format("{} [{}]", relative, Join(comboDefines, " ")),
 						.Base   = (folder.empty() ? "" : folder + "/") + src.stem().string() + suffix,
 					};
 					variant.Request.Source      = src;
 					variant.Request.IncludeDirs = includeDirs;
 					variant.Request.Defines     = defines;
-					variant.Request.Defines.insert(variant.Request.Defines.end(), combo.begin(), combo.end());
+					variant.Request.Defines.insert(variant.Request.Defines.end(), comboDefines.begin(), comboDefines.end());
+					variant.Request.Settings    = std::move(settings);
+					variant.Request.PdbDir      = desc.OutDir / "PDB";
 					variant.ArgsHash            = HashArgs(variant.Request, *ShaderCompiler::StageFromName(src), version);
-					variant.Combo               = std::move(combo);
+					variant.Combo               = std::move(comboDefines);
 					variants.push_back(std::move(variant));
 				}
 			}
@@ -233,6 +341,7 @@ namespace koi
 					{
 						.ArgsHash = (*shader)["args_hash"].value_or(""s),
 						.Hash     = (*shader)["hash"].value_or(""s),
+						.Pdb      = (*shader)["pdb"].value_or(""s),
 					};
 					if (const toml::array* list = (*shader)["dependencies"].as_array())
 					{
@@ -251,6 +360,7 @@ namespace koi
 		{
 			if (!record || record->ArgsHash != variant.ArgsHash) return false;
 			if (!fs::exists(outDir / (variant.Base + std::string(kReflectionExt)))) return false;
+			if (!record->Pdb.empty() && !fs::exists(outDir / record->Pdb)) return false;
 
 			std::error_code ec;
 			const auto builtAt = fs::last_write_time(outDir / (variant.Base + ".cso"), ec);
@@ -302,13 +412,16 @@ namespace koi
 			return text.str();
 		}
 
-		// Outputs of variants no longer listed would otherwise linger and get cooked
+		// Outputs of variants no longer listed, or of old compiles, would otherwise linger and get cooked
 		void RemoveOrphans(const fs::path& outDir, const std::vector<Variant>& variants)
 		{
 			std::unordered_set<std::string> keep;
 			for (const Variant& variant : variants)
 			{
-				keep.insert(variant.Base);
+				keep.insert(variant.Base + ".cso");
+				keep.insert(variant.Base + std::string(kReflectionExt));
+				if (!variant.Pdb.empty())
+					keep.insert(variant.Pdb);
 			}
 
 			std::error_code ec;
@@ -317,24 +430,10 @@ namespace koi
 			{
 				if (!entry.is_regular_file()) continue;
 
-				std::string name = entry.path().lexically_relative(outDir).generic_string();
-				if (name.ends_with(kReflectionExt))
-				{
-					name.resize(name.size() - kReflectionExt.size());
-				}
-				else
-				{
-					const std::string ext = entry.path().extension().string();
-					if (ext == ".refl" || ext == ".tmp")
-					{
-						orphans.push_back(entry.path());
-						continue;
-					}
-					if (ext != ".cso" && ext != ".pdb") continue;
-					name.resize(name.size() - ext.size());
-				}
-
-				if (!keep.contains(name))
+				const std::string name = entry.path().lexically_relative(outDir).generic_string();
+				const std::string ext  = entry.path().extension().string();
+				const bool output = ext == ".cso" || ext == ".pdb" || ext == ".refl" || ext == ".tmp" || name.ends_with(kReflectionExt);
+				if (output && !keep.contains(name))
 					orphans.push_back(entry.path());
 			}
 
@@ -378,6 +477,7 @@ namespace koi
 			if (!desc.Force && IsUpToDate(variant, record, desc.OutDir, mounts))
 			{
 				variant.Hash         = record->Hash;
+				variant.Pdb          = record->Pdb;
 				variant.Dependencies = record->Dependencies;
 			}
 			else
@@ -414,8 +514,11 @@ namespace koi
 					toml::table reflection = shader->Reflection.ToToml();
 					reflection.insert("source", variant.Source);
 
+					variant.Pdb = shader->PdbName.empty() ? "" : "PDB/" + shader->PdbName;
+
 					const bool written = WriteFile(cso, shader->Bytecode.data(), shader->Bytecode.size())
-						&& WriteText(desc.OutDir / (variant.Base + std::string(kReflectionExt)), ToText(reflection));
+						&& WriteText(desc.OutDir / (variant.Base + std::string(kReflectionExt)), ToText(reflection))
+						&& (variant.Pdb.empty() || WriteFile(desc.OutDir / variant.Pdb, shader->Pdb.data(), shader->Pdb.size()));
 
 					std::scoped_lock lock(mutex);
 					if (written)
@@ -451,7 +554,7 @@ namespace koi
 		toml::array shaders;
 		for (const Variant& variant : variants)
 		{
-			shaders.push_back(toml::table
+			toml::table record
 			{
 				{ "source",       variant.Source },
 				{ "defines",      ToArray(variant.Combo) },
@@ -459,8 +562,13 @@ namespace koi
 				{ "reflection",   variant.Base + std::string(kReflectionExt) },
 				{ "hash",         variant.Hash },
 				{ "args_hash",    variant.ArgsHash },
-				{ "dependencies", ToArray(variant.Dependeencies) },
-			});
+				{ "dependencies", ToArray(variant.Dependencies) },
+			};
+			if (!variant.Pdb.empty())
+			{
+				record.insert("pdb", variant.Pdb);
+			}
+			shaders.push_back(std::move(record));
 		}
 
 		const std::string text = std::format("# Written by ksc from {}, so edits here get overwritten\n\n{}",

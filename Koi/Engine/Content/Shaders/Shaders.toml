@@ -1,3 +1,18 @@
+# Settings for every shader below. A shader or a `variants` entry can override them
+args = ["-HV", "2021"]  # pin the HLSL version
+
+# Other options, for reference:
+# optimize = 3                       # 0 (-Od) to 3; default 0 in *-debug, 3 otherwise
+# debug    = "pdb"                   # "none" | "embed" | "pdb" (PDB/<hash>.pdb, for PIX)
+# args     = ["-enable-16bit-types"] # native half/int16 (SM 6.2+)
+# args     = ["-Gis"]                # strict IEEE float math
+# args     = ["-denorm", "ftz"]      # flush 32-bit denormals to zero
+#
+# Per shader and per permutation:
+# { source = "BlurCS.hlsl", debug = "pdb",
+#   permutations = { TAPS = [5, 9] },
+#   variants = [ { when = { TAPS = 9 }, optimize = 0, args = ["-Gis"] } ] },
+
 shaders = [
 	"DebugLineVS.hlsl",
 	"DebugLinePS.hlsl",
