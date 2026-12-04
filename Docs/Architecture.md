@@ -21,7 +21,7 @@ Koi is split into the engine, the editor, optional modules, and your game. Every
 
 ## Boot
 
-1. `Launcher/{Editor,Runtime}Main.cpp` calls `RunApplication`.
+1. `Koi/Launcher/{Editor,Runtime}Main.cpp` calls `RunApplication`.
 2. The project TOML is loaded and logging is configured. Then the VFS mounts `engine://` and `project://`. The editor mounts the source trees plus the compiled shaders. A standalone build mounts the cooked content.
 3. The `Engine` singleton is created, then your `AppBase::Create` runs. The app gets the settings from step 2.
 4. In the editor, your app is wrapped in an `EditorApp`. Standalone, it runs directly.
@@ -78,12 +78,12 @@ A game hooks into the editor from its `Editor/` folder with an `EditorExtension`
 ## Where things live
 
 ```
-Launcher/           the two main() files
+Koi/Launcher/       the two main() files
 Koi/Engine/         engine code, plus Content/ (engine shaders and meshes)
 Koi/Editor/         editor code
 Koi/Modules/        optional engine features
 Xmake/              modes, options, rules, package recipes
-Plugins/Koi/        the `xmake koi` plugin and the project template
+Xmake/Plugins/Koi/  the `xmake koi` plugin and the project template
 External/           vendored libraries
 Projects/           games
 ```
