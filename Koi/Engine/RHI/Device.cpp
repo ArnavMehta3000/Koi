@@ -26,14 +26,94 @@ namespace koi
 			return hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET || hr == DXGI_ERROR_DEVICE_HUNG;
 		}
 
+		std::string BreadcrumbOpName(D3D12_AUTO_BREADCRUMB_OP op)
+		{
+			switch (op)
+			{
+			case D3D12_AUTO_BREADCRUMB_OP_SETMARKER:                return "SetMarker";
+			case D3D12_AUTO_BREADCRUMB_OP_BEGINEVENT:               return "BeginEvent";
+			case D3D12_AUTO_BREADCRUMB_OP_ENDEVENT:                 return "EndEvent";
+			case D3D12_AUTO_BREADCRUMB_OP_DRAWINSTANCED:            return "DrawInstanced";
+			case D3D12_AUTO_BREADCRUMB_OP_DRAWINDEXEDINSTANCED:     return "DrawIndexedInstanced";
+			case D3D12_AUTO_BREADCRUMB_OP_DISPATCH:                 return "Dispatch";
+			case D3D12_AUTO_BREADCRUMB_OP_COPYBUFFERREGION:         return "CopyBufferRegion";
+			case D3D12_AUTO_BREADCRUMB_OP_COPYTEXTUREREGION:        return "CopyTextureRegion";
+			case D3D12_AUTO_BREADCRUMB_OP_COPYRESOURCE:             return "CopyResource";
+			case D3D12_AUTO_BREADCRUMB_OP_CLEARRENDERTARGETVIEW:    return "ClearRenderTargetView";
+			case D3D12_AUTO_BREADCRUMB_OP_CLEARUNORDEREDACCESSVIEW: return "ClearUnorderedAccessView";
+			case D3D12_AUTO_BREADCRUMB_OP_CLEARDEPTHSTENCILVIEW:    return "ClearDepthStencilView";
+			case D3D12_AUTO_BREADCRUMB_OP_RESOURCEBARRIER:          return "ResourceBarrier";
+			case D3D12_AUTO_BREADCRUMB_OP_PRESENT:                  return "Present";
+			case D3D12_AUTO_BREADCRUMB_OP_RESOLVEQUERYDATA:         return "ResolveQueryData";
+			case D3D12_AUTO_BREADCRUMB_OP_BEGINSUBMISSION:          return "BeginSubmission";
+			case D3D12_AUTO_BREADCRUMB_OP_ENDSUBMISSION:            return "EndSubmission";
+			case D3D12_AUTO_BREADCRUMB_OP_BEGIN_COMMAND_LIST:       return "BeginCommandList";
+			default:                                                return std::format("op {}", static_cast<i32>(op));
+			}
+		}
+
+		std::string DredName(const char* a, const wchar_t* w)
+		{
+			if (a) return a;
+			if (w) return utils::FromWide(w);
+			return "<unnamed>";
+		}
+
+		void ReportBreadcrumbs(ID3D12DeviceRemovedExtendedData1& dred)
+		{
+			D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1 output{};
+			if (FAILED(dred.GetAutoBreadcrumbsOutput1(&output))) return;
+
+			for (const D3D12_AUTO_BREADCRUMB_NODE1* node = output.pHeadAutoBreadcrumbNode; node; node = node->pNext)
+			{
+				const u32 done = node->pLastBreadcrumbValue ? *node->pLastBreadcrumbValue : 0;
+				if (done >= node->BreadcrumbCount) continue;  // finished lists aren't the culprit
+
+				// PIX events land here as contexts, so the last one at or before the failure names the pass
+				std::string pass = "<no event>";
+				for (u32 i = 0; i < node->BreadcrumbContextsCount; ++i)
+				{
+					const D3D12_DRED_BREADCRUMB_CONTEXT& ctx = node->pBreadcrumbContexts[i];
+					if (ctx.BreadcrumbIndex <= done && ctx.pContextString)
+					{
+						pass = utils::FromWide(ctx.pContextString);
+					}
+				}
+
+				KOI_LOG(RHI, Critical, "DRED: list '{}' on queue '{}' stopped at op {}/{} ({}), inside '{}'",
+					DredName(node->pCommandListDebugNameA, node->pCommandListDebugNameW),
+					DredName(node->pCommandQueueDebugNameA, node->pCommandQueueDebugNameW),
+					done, node->BreadcrumbCount, BreadcrumbOpName(node->pCommandHistory[done]), pass);
+			}
+		}
+
+		void ReportPageFault(ID3D12DeviceRemovedExtendedData1& dred)
+		{
+			D3D12_DRED_PAGE_FAULT_OUTPUT1 output{};
+			if (FAILED(dred.GetPageFaultAllocationOutput1(&output)) || output.PageFaultVA == 0) return;
+
+			KOI_LOG(RHI, Critical, "DRED: page fault at GPU VA 0x{:016X}", output.PageFaultVA);
+			for (const D3D12_DRED_ALLOCATION_NODE1* n = output.pHeadExistingAllocationNode; n; n = n->pNext)
+			{
+				KOI_LOG(RHI, Critical, "DRED:   live allocation there: '{}'", DredName(n->ObjectNameA, n->ObjectNameW));
+			}
+			for (const D3D12_DRED_ALLOCATION_NODE1* n = output.pHeadRecentFreedAllocationNode; n; n = n->pNext)
+			{
+				KOI_LOG(RHI, Critical, "DRED:   recently freed there: '{}'", DredName(n->ObjectNameA, n->ObjectNameW));
+			}
+		}
+
 		// No recovery: every handle would dangle, so this logs what DRED knows and the throw ends the app
 		void ReportDeviceRemoved()
 		{
 			const HRESULT reason = g_device->GetDeviceRemovedReason();
 			KOI_LOG(RHI, Critical, "D3D12 device removed, reason 0x{:08X} ({})", static_cast<u32>(reason), utils::FromWide(_com_error(reason).ErrorMessage()));
 
-			// TODO(device-lost): read ID3D12DeviceRemovedExtendedData1 from g_device and log the auto-breadcrumbs
-			// (last completed op per command list) and the page-fault address with its allocations
+			Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedData1> dred;
+			if (FAILED(g_device->QueryInterface(IID_PPV_ARGS(&dred)))) return;
+
+			ReportBreadcrumbs(*dred.Get());
+			ReportPageFault(*dred.Get());
 		}
 
 		D3D12_RESOURCE_FLAGS ToD3DFlags(TextureUsageFlag flag)
@@ -965,6 +1045,7 @@ namespace koi
 		{
 			dredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
 			dredSettings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+			dredSettings->SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
 		}
 		else
 		{
