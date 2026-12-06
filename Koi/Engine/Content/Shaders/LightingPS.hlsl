@@ -74,7 +74,7 @@ float PointAttenuation(float distSq, float range)
 float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
 	Texture2D<float4> albedoTex   = ResourceDescriptorHeap[g_root.AlbedoIndex];
-	Texture2D<float4> normalTex   = ResourceDescriptorHeap[g_root.NormalIndex];
+	Texture2D<float2> normalTex   = ResourceDescriptorHeap[g_root.NormalIndex];
 	Texture2D<float4> materialTex = ResourceDescriptorHeap[g_root.MaterialIndex];
 	Texture2D<float>  depthTex    = ResourceDescriptorHeap[g_root.DepthIndex];
 
@@ -95,8 +95,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	float3 albedo       = albedoSample.rgb;
 	float  ao           = albedoSample.a;
 
-	// Decode normals to [-1, 1]
-	float3 N = normalize(normalTex.Load(texel).xyz * 2.0 - 1.0);
+	float3 N = Packing::DecodeUnitVector(normalTex.Load(texel));
 
 	float2 material  = materialTex.Load(texel).rg;
 	float roughness  = max(material.r, kMinRoughness);

@@ -3,6 +3,7 @@
 
 #include "MeshShaderCommon.hlsl"
 #include "NormalMapping.hlsl"
+#include "External/ml.hlsli"
 
 struct PSInput
 {
@@ -16,7 +17,7 @@ struct PSInput
 struct PSOutput
 {
 	float4 Color    : SV_Target0;  // Albedo.rgb + AO
-	float4 Normal   : SV_Target1;  // Normals [0, 1] range
+	float2 Normal   : SV_Target1;  // Octahedral world normal, [0, 1]
 	float4 Material : SV_Target2;  // Roughness/Metallic/Specular
 	float4 Emissive : SV_Target3;  // HDR scene color, lighting adds to it
 };
@@ -76,12 +77,9 @@ PSOutput PSMain(PSInput input)
 
 	N = normalize(N) * (input.FrontFace ? 1.0f : -1.0f);
 
-	// Encode world normal from [-1, 1] to [0, 1] for the UNORM target
-	const float3 mappedNormal = N * 0.5f + 0.5f;
-
 	PSOutput output;
 	output.Color    = float4(albedo, ao);
-	output.Normal   = float4(mappedNormal, 1.0f);
+	output.Normal   = Packing::EncodeUnitVector(N);
 	output.Material = float4(roughness, metallic, 0.0f, 1.0f);
 	output.Emissive = float4(emissive, 1.0f);
 
