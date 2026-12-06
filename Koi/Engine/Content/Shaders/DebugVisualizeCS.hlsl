@@ -1,5 +1,6 @@
 #include "Common.hlsli"
 #include "Interop/PostProcess.hlsli"
+#include "External/ml.hlsli"
 
 ConstantBuffer<CaptureRootConstants> g_root : register(b0);
 
@@ -23,6 +24,10 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 		const float farZ  = g_view.FarZ;
 		const float viewZ = nearZ * farZ / (farZ - value.r * (farZ - nearZ));
 		value = (viewZ - nearZ) / (farZ - nearZ);
+	}
+	else if (g_root.Mode == CaptureMode::OctahedralNormal)
+	{
+		value = float4(Packing::DecodeUnitVector(value.rg) * 0.5 + 0.5, 1.0);
 	}
 
 	value = saturate((value - g_root.RangeMin) / max(g_root.RangeMax - g_root.RangeMin, 1e-5));

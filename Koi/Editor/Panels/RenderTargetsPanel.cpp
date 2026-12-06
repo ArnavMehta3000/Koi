@@ -19,12 +19,12 @@ namespace koi::editor
 			return format == Format::D32_FLOAT || format == Format::D32_FLOAT_S8X24_UINT;
 		}
 
-		// What a fresh pick should look like: depth as distance, everything else as plain color
+		// What a fresh pick should look like: depth as distance, RG16 as the G-buffer's normals, the rest as color
 		CaptureSettings DefaultsFor(Format format)
 		{
-			return IsDepth(format)
-				? CaptureSettings{ .Mode = CaptureMode::LinearDepth, .Channels = 0b0001 }
-				: CaptureSettings{};
+			if (IsDepth(format)) return CaptureSettings{ .Mode = CaptureMode::LinearDepth, .Channels = 0b0001 };
+			if (format == Format::R16G16_UNORM) return CaptureSettings{ .Mode = CaptureMode::OctahedralNormal };
+			return CaptureSettings{};
 		}
 
 		const RGInspection::Output* FindWatched(const RGInspection& inspection, const TargetCapture::Target& target)
@@ -107,8 +107,8 @@ namespace koi::editor
 		CaptureSettings& s = capture.GetSettings();
 
 		int mode = static_cast<int>(s.Mode);
-		ImGui::SetNextItemWidth(120.0f);
-		if (ImGui::Combo("##Mode", &mode, "Color\0Linear Depth\0"))
+		ImGui::SetNextItemWidth(140.0f);
+		if (ImGui::Combo("##Mode", &mode, "Color\0Linear Depth\0Octahedral Normal\0"))
 			s.Mode = static_cast<CaptureMode>(mode);
 
 		static constexpr const char* kChannels[] = { "R", "G", "B", "A" };

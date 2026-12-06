@@ -53,7 +53,7 @@ struct BlitRootConstants
 };
 KOI_CHECK_SIZE(BlitRootConstants, 4);
 
-enum class CaptureMode : u32 { Color, LinearDepth };
+enum class CaptureMode : u32 { Color, LinearDepth, OctahedralNormal };
 
 // Root constants for the target capture pass
 struct CaptureRootConstants
