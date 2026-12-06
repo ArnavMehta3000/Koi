@@ -51,13 +51,12 @@ namespace koi::editor
 			f32* field = FloatFieldFor(param.Name, constants);
 			if (!field) return false;
 
-			ui::PropertyLabel(DisplayName(param.Name).c_str());
-			const std::string id = "##" + std::string(param.Name);
+			const std::string label = DisplayName(param.Name);
 			switch (param.Type)
 			{
-			case MaterialParamType::Float:  return ImGui::DragFloat (id.c_str(), field, 0.01f, 0.0f, 1.0f);
-			case MaterialParamType::Float3: return ImGui::ColorEdit3(id.c_str(), field);
-			case MaterialParamType::Float4: return ImGui::ColorEdit4(id.c_str(), field);
+			case MaterialParamType::Float:  return ui::Property(label.c_str(), *field, { .Min = 0.0f, .Max = 1.0f });
+			case MaterialParamType::Float3: return ui::ColorProperty(label.c_str(), *reinterpret_cast<Vector3*>(field));
+			case MaterialParamType::Float4: return ui::ColorProperty(label.c_str(), *reinterpret_cast<Vector4*>(field));
 			default:                        return false;
 			}
 		}
@@ -85,16 +84,8 @@ namespace koi::editor
 			ImGui::TextDisabled("%s", target->Name.c_str());
 
 			// Blend has no pass of its own yet and draws as opaque
-			ui::PropertyLabel("Alpha Mode");
-			int mode = static_cast<int>(m_source.Mode);
-			if (ImGui::Combo("##alpha_mode", &mode, "Opaque\0Mask\0Blend\0"))
-			{
-				m_source.Mode = static_cast<ImportMaterial::AlphaMode>(mode);
-				m_dirty       = true;
-			}
-
-			ui::PropertyLabel("Double Sided");
-			if (ImGui::Checkbox("##double_sided", &m_source.DoubleSided)) m_dirty = true;
+			if (ui::Property("Alpha Mode", m_source.Mode)) m_dirty = true;
+			if (ui::Property("Double Sided", m_source.DoubleSided)) m_dirty = true;
 
 			for (const MaterialParam& param : target->Parameters)
 			{

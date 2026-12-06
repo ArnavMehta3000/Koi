@@ -1,8 +1,11 @@
 #pragma once
 #include "Koi/Engine/Assets/AssetTypes.h"
+#include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Core/Types.h"
+#include "Koi/Engine/Math/MathTypes.h"
 #include <IconsFontAwesome6.h>
 #include <imgui.h>
+#include <array>
 #include <span>
 #include <string>
 #include <string_view>
@@ -35,6 +38,53 @@ namespace koi::editor::ui
 	bool BeginPropertyGrid(const char* id);
 	void EndPropertyGrid();
 	void PropertyLabel(const char* label, const char* tooltip = nullptr);
+
+	// Zero Speed and null Format keep the widget's defaults; Max <= Min leaves it unclamped
+	struct PropertyOptions
+	{
+		f32         Speed   = 0.0f;
+		f32         Min     = 0.0f;
+		f32         Max     = 0.0f;
+		const char* Format  = nullptr;
+		const char* Tooltip = nullptr;
+	};
+
+	// Each draws a whole property grid row
+	bool Property(const char* label, bool& value, const PropertyOptions& options = {});
+	bool Property(const char* label, f32& value, const PropertyOptions& options = {});
+	bool Property(const char* label, i32& value, const PropertyOptions& options = {});
+	bool Property(const char* label, u64& value, const PropertyOptions& options = {});
+	bool Property(const char* label, std::string& value, const PropertyOptions& options = {});
+	bool Property(const char* label, Vector3& value, const PropertyOptions& options = {});
+	bool ColorProperty(const char* label, Vector3& value, const PropertyOptions& options = {});
+	bool ColorProperty(const char* label, Vector4& value, const PropertyOptions& options = {});
+	bool ComboProperty(const char* label, i32& index, std::span<const char* const> items, const PropertyOptions& options = {});
+
+	template <typename E> requires std::is_enum_v<E>
+	bool Property(const char* label, E& value, const PropertyOptions& options = {})
+	{
+		static constexpr auto kNames = []
+		{
+			constexpr auto entries = refl::EnumEntries<E>();
+			std::array<const char*, entries.size()> names{};
+			for (size_t i = 0; i < entries.size(); ++i)
+			{
+				names[i] = entries[i].Name.data();
+			}
+			return names;
+		}();
+
+		constexpr auto entries = refl::EnumEntries<E>();
+		i32 index = 0;
+		for (size_t i = 0; i < entries.size(); ++i)
+		{
+			if (entries[i].Value == value) index = static_cast<i32>(i);
+		}
+
+		if (!ComboProperty(label, index, kNames, options)) return false;
+		value = entries[static_cast<size_t>(index)].Value;
+		return true;
+	}
 
 	bool SectionHeader(const char* label, bool hasMenu = false);
 	bool BeginSectionMenu();

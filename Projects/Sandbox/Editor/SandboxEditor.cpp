@@ -23,10 +23,8 @@ namespace
 
 			if (!koi::editor::ui::BeginPropertyGrid("##spin")) return;
 
-			koi::editor::ui::PropertyLabel("Axis");
-			koi::editor::ui::DragAxes("##Axis", &spin->Axis.x, 3, 0.01f);
-			koi::editor::ui::PropertyLabel("Speed");
-			ImGui::DragFloat("##Speed", &spin->Speed, 1.0f, -1440.0f, 1440.0f, "%.1f deg/s");
+			koi::editor::ui::Property("Axis", spin->Axis, { .Speed = 0.01f });
+			koi::editor::ui::Property("Speed", spin->Speed, { .Speed = 1.0f, .Min = -1440.0f, .Max = 1440.0f, .Format = "%.1f deg/s" });
 
 			koi::editor::ui::EndPropertyGrid();
 		}

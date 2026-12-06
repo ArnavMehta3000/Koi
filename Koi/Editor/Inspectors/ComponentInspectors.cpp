@@ -160,18 +160,14 @@ namespace koi::editor
 		if (!ui::BeginPropertyGrid("##camera")) return;
 
 		f32 fovDeg = cam->FovY * kRadToDeg;
-		ui::PropertyLabel("Field of View", "Vertical, in degrees");
-		if (ImGui::DragFloat("##FOV", &fovDeg, 0.5f, 1.0f, 179.0f, "%.1f"))
+		if (ui::Property("Field of View", fovDeg, { .Speed = 0.5f, .Min = 1.0f, .Max = 179.0f, .Format = "%.1f", .Tooltip = "Vertical, in degrees" }))
 		{
 			cam->FovY = fovDeg * kDegToRad;
 		}
 
-		ui::PropertyLabel("Near");
-		ImGui::DragFloat("##Near", &cam->Near, 0.01f, 0.001f, cam->Far);
-		ui::PropertyLabel("Far");
-		ImGui::DragFloat("##Far", &cam->Far, 1.0f, cam->Near, 100000.0f);
-		ui::PropertyLabel("Primary", "The camera the game renders from");
-		ImGui::Checkbox("##Primary", &cam->Primary);
+		ui::Property("Near", cam->Near, { .Speed = 0.01f, .Min = 0.001f, .Max = cam->Far });
+		ui::Property("Far", cam->Far, { .Speed = 1.0f, .Min = cam->Near, .Max = 100000.0f });
+		ui::Property("Primary", cam->Primary, { .Tooltip = "The camera the game renders from" });
 
 		ui::EndPropertyGrid();
 	}
@@ -183,34 +179,22 @@ namespace koi::editor
 
 		if (!ui::BeginPropertyGrid("##light")) return;
 
-		const char* types[] = { "Directional", "Point" };
-		int type = static_cast<int>(light->Type);
-		ui::PropertyLabel("Type");
-		if (ImGui::Combo("##Type", &type, types, IM_ARRAYSIZE(types)))
-		{
-			light->Type = static_cast<LightType>(type);
-		}
-
-		ui::PropertyLabel("Color");
-		ImGui::ColorEdit3("##Color", &light->Color.x);
-		ui::PropertyLabel("Intensity");
-		ImGui::DragFloat("##Intensity", &light->Intensity, 0.1f, 0.0f, 1000.0f);
+		ui::Property("Type", light->Type);
+		ui::ColorProperty("Color", light->Color);
+		ui::Property("Intensity", light->Intensity, { .Speed = 0.1f, .Min = 0.0f, .Max = 1000.0f });
 		if (light->Type == LightType::Point)
 		{
-			ui::PropertyLabel("Range");
-			ImGui::DragFloat("##Range", &light->Range, 0.1f, 0.0f, 1000.0f);
+			ui::Property("Range", light->Range, { .Speed = 0.1f, .Min = 0.0f, .Max = 1000.0f });
 		}
 
 		if (light->Type == LightType::Directional)
 		{
-			ui::PropertyLabel("Casts Shadows");
-			ImGui::Checkbox("##CastsShadows", &light->CastsShadows);
+			ui::Property("Casts Shadows", light->CastsShadows);
 			if (light->CastsShadows)
 			{
-				ui::PropertyLabel("Shadow Bias");
-				ImGui::DragFloat("##ShadowBias", &light->ShadowBias, 0.0001f, 0.0f, 0.05f, "%.4f");
-				ui::PropertyLabel("Shadow Extent", "Half-size of the shadow box around this entity. 0 fits the whole scene");
-				ImGui::DragFloat("##ShadowExtent", &light->ShadowExtent, 0.5f, 0.0f, 10000.0f, "%.1f");
+				ui::Property("Shadow Bias", light->ShadowBias, { .Speed = 0.0001f, .Min = 0.0f, .Max = 0.05f, .Format = "%.4f" });
+				ui::Property("Shadow Extent", light->ShadowExtent, { .Speed = 0.5f, .Min = 0.0f, .Max = 10000.0f, .Format = "%.1f",
+					.Tooltip = "Half-size of the shadow box around this entity. 0 fits the whole scene" });
 			}
 		}
 
@@ -248,14 +232,11 @@ namespace koi::editor
 			}
 		}
 
-		ui::PropertyLabel("Color", "Multiplies the image");
-		ImGui::ColorEdit3("##Color", &sky->Color.x);
-		ui::PropertyLabel("Intensity");
-		ImGui::DragFloat("##Intensity", &sky->Intensity, 0.01f, 0.0f, 1000.0f);
+		ui::ColorProperty("Color", sky->Color, { .Tooltip = "Multiplies the image" });
+		ui::Property("Intensity", sky->Intensity, { .Speed = 0.01f, .Min = 0.0f, .Max = 1000.0f });
 
 		f32 degrees = sky->Rotation * kRadToDeg;
-		ui::PropertyLabel("Rotation", "Around world up, in degrees");
-		if (ImGui::DragFloat("##Rotation", &degrees, 0.5f, -360.0f, 360.0f, "%.1f"))
+		if (ui::Property("Rotation", degrees, { .Speed = 0.5f, .Min = -360.0f, .Max = 360.0f, .Format = "%.1f", .Tooltip = "Around world up, in degrees" }))
 		{
 			sky->Rotation = degrees * kDegToRad;
 		}
@@ -272,18 +253,16 @@ namespace koi::editor
 		if (!ui::BeginPropertyGrid("##autoexposure")) return;
 
 		AutoExposureSettings& ae = post->AutoExposure;
-		ui::PropertyLabel("Enabled", "Off leaves the image at exposure 1");
-		ImGui::Checkbox("##Enabled", &ae.Enabled);
+		ui::Property("Enabled", ae.Enabled, { .Tooltip = "Off leaves the image at exposure 1" });
 
 		ImGui::BeginDisabled(!ae.Enabled);
-		ui::PropertyLabel("Min Log Luminance", "Darker pixels are left out of the average");
-		ImGui::DragFloat("##MinLog", &ae.MinLogLuminance, 0.05f, -20.0f, ae.MaxLogLuminance - 0.1f, "%.2f EV");
-		ui::PropertyLabel("Max Log Luminance", "Brighter pixels count as this bright");
-		ImGui::DragFloat("##MaxLog", &ae.MaxLogLuminance, 0.05f, ae.MinLogLuminance + 0.1f, 20.0f, "%.2f EV");
-		ui::PropertyLabel("Key Value", "The average luminance the frame is exposed to. 0.18 is middle grey");
-		ImGui::DragFloat("##Key", &ae.KeyValue, 0.005f, 0.01f, 1.0f, "%.3f");
-		ui::PropertyLabel("Compensation");
-		ImGui::DragFloat("##Compensation", &ae.ExposureCompensation, 0.05f, -10.0f, 10.0f, "%+.2f EV");
+		ui::Property("Min Log Luminance", ae.MinLogLuminance, { .Speed = 0.05f, .Min = -20.0f, .Max = ae.MaxLogLuminance - 0.1f, .Format = "%.2f EV",
+			.Tooltip = "Darker pixels are left out of the average" });
+		ui::Property("Max Log Luminance", ae.MaxLogLuminance, { .Speed = 0.05f, .Min = ae.MinLogLuminance + 0.1f, .Max = 20.0f, .Format = "%.2f EV",
+			.Tooltip = "Brighter pixels count as this bright" });
+		ui::Property("Key Value", ae.KeyValue, { .Speed = 0.005f, .Min = 0.01f, .Max = 1.0f, .Format = "%.3f",
+			.Tooltip = "The average luminance the frame is exposed to. 0.18 is middle grey" });
+		ui::Property("Compensation", ae.ExposureCompensation, { .Speed = 0.05f, .Min = -10.0f, .Max = 10.0f, .Format = "%+.2f EV" });
 		ImGui::EndDisabled();
 		ui::EndPropertyGrid();
 
@@ -306,8 +285,7 @@ namespace koi::editor
 		ImGui::SeparatorText("Tonemapping");
 		if (!ui::BeginPropertyGrid("##tonemap")) return;
 
-		ui::PropertyLabel("Operator", "None clamps, to judge exposure on its own");
-		utils::DrawReflectedEnum("##Operator", post->Tonemap.Operator);
+		ui::Property("Operator", post->Tonemap.Operator, { .Tooltip = "None clamps, to judge exposure on its own" });
 
 		ui::EndPropertyGrid();
 	}

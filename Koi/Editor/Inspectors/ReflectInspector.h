@@ -63,24 +63,6 @@ namespace koi::editor
 			return true;
 		}
 
-		template <typename E> requires std::is_enum_v<E>
-		bool DrawReflectedEnum(const char* label, E& value)
-		{
-			static constexpr auto entries = refl::EnumEntries<E>();
-			int index = 0;
-			for (size_t i = 0; i < entries.size(); ++i)
-			{
-				if (entries[i].Value == value) index = static_cast<int>(i);
-			}
-
-			const bool changed = ImGui::Combo(label, &index,
-				[](void*, int i) { return entries[static_cast<size_t>(i)].Name.data(); },
-				nullptr, static_cast<int>(entries.size()));
-
-			if (changed) value = entries[static_cast<size_t>(index)].Value;
-			return changed;
-		}
-
 		// One property-grid row per leaf; Transient<> and arrays recurse into rows of their own
 		template <typename T>
 		bool DrawReflectedField(const char* label, T& value)
@@ -102,24 +84,20 @@ namespace koi::editor
 				}
 				return changed;
 			}
+			else if constexpr (requires { ui::Property(label, value); })
+			{
+				return ui::Property(label, value);
+			}
+			else if constexpr (kIsPrefabRef<T>)
+			{
+				ui::PropertyLabel(label);
+				return DrawPrefabRef((std::string("##") + label).c_str(), value);
+			}
 			else
 			{
 				ui::PropertyLabel(label);
-				const std::string id = std::string("##") + label;
-
-				if constexpr (std::is_same_v<T, bool>)             return ImGui::Checkbox(id.c_str(), &value);
-				else if constexpr (std::is_same_v<T, f32>)         return ImGui::DragFloat(id.c_str(), &value, 0.01f);
-				else if constexpr (std::is_same_v<T, i32>)         return ImGui::DragInt(id.c_str(), &value);
-				else if constexpr (std::is_same_v<T, u64>)         return ImGui::InputScalar(id.c_str(), ImGuiDataType_U64, &value);
-				else if constexpr (std::is_same_v<T, std::string>) return ImGui::InputText(id.c_str(), &value);
-				else if constexpr (std::is_same_v<T, Vector3>)     return ui::DragAxes(id.c_str(), &value.x, 3);
-				else if constexpr (std::is_enum_v<T>)              return DrawReflectedEnum(id.c_str(), value);
-				else if constexpr (kIsPrefabRef<T>)                return DrawPrefabRef(id.c_str(), value);
-				else
-				{
-					ImGui::TextDisabled("(no widget)");
-					return false;
-				}
+				ImGui::TextDisabled("(no widget)");
+				return false;
 			}
 		}
 

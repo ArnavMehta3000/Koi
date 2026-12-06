@@ -8,6 +8,19 @@ namespace koi::editor::ui
 	namespace
 	{
 		ImFont* s_headingFont = nullptr;
+
+		f32         SpeedOr(const PropertyOptions& options, f32 fallback)          { return options.Speed > 0.0f ? options.Speed : fallback; }
+		const char* FormatOr(const PropertyOptions& options, const char* fallback) { return options.Format ? options.Format : fallback; }
+
+		template <typename Fn>
+		bool Row(const char* label, const PropertyOptions& options, Fn&& widget)
+		{
+			PropertyLabel(label, options.Tooltip);
+			ImGui::PushID(label);
+			const bool changed = widget();
+			ImGui::PopID();
+			return changed;
+		}
 	}
 
 	void SetHeadingFont(ImFont* font) { s_headingFont = font; }
@@ -182,6 +195,57 @@ namespace koi::editor::ui
 
 		ImGui::TableNextColumn();
 		ImGui::SetNextItemWidth(-FLT_MIN);
+	}
+
+	bool Property(const char* label, bool& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::Checkbox("##value", &value); });
+	}
+
+	bool Property(const char* label, f32& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&]
+		{
+			return ImGui::DragFloat("##value", &value, SpeedOr(options, 0.01f), options.Min, options.Max, FormatOr(options, "%.3f"));
+		});
+	}
+
+	bool Property(const char* label, i32& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&]
+		{
+			return ImGui::DragInt("##value", &value, SpeedOr(options, 1.0f), static_cast<i32>(options.Min), static_cast<i32>(options.Max), FormatOr(options, "%d"));
+		});
+	}
+
+	bool Property(const char* label, u64& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::InputScalar("##value", ImGuiDataType_U64, &value, nullptr, nullptr, options.Format); });
+	}
+
+	bool Property(const char* label, std::string& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::InputText("##value", &value); });
+	}
+
+	bool Property(const char* label, Vector3& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return DragAxes("##value", &value.x, 3, SpeedOr(options, 0.05f), FormatOr(options, "%.3f")); });
+	}
+
+	bool ColorProperty(const char* label, Vector3& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::ColorEdit3("##value", &value.x); });
+	}
+
+	bool ColorProperty(const char* label, Vector4& value, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::ColorEdit4("##value", &value.x); });
+	}
+
+	bool ComboProperty(const char* label, i32& index, std::span<const char* const> items, const PropertyOptions& options)
+	{
+		return Row(label, options, [&] { return ImGui::Combo("##value", &index, items.data(), static_cast<i32>(items.size())); });
 	}
 
 	bool SectionHeader(const char* label, bool hasMenu)
