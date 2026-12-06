@@ -152,6 +152,12 @@ name = 'Sun'
 id = 9
 name = 'Skinned'
 
+    [entity.Animator]
+    clip = '0f1098f0-f8ba-4391-9888-83014dcad705'
+    loop = true
+    playing = true
+    speed = 1.0
+
     [entity.Mesh]
     id = 'e8e4bd46-bd00-4272-8cd3-9377851b8342'
 
