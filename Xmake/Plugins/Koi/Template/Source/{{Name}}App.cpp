@@ -21,5 +21,5 @@ void {{Name}}App::OnTick(koi::f32 /*dt*/)
 {
 	koi::Engine& engine = *GetEngine();
 	if (engine.GetSubsystem<koi::InputManager>().IsActionPressed("Quit"))
-		engine.RequestExit();
+		engine.QuitGame();
 }
