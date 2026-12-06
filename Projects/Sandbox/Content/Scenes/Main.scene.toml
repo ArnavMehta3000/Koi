@@ -147,3 +147,15 @@ name = 'Sun'
     position = [ -0.813, 0.0, -1.111 ]
     rotation = [ -0.704015, 0.0, -0.0, 0.710185 ]
     scale = [ 1.0, 1.0, 1.0 ]
+
+[[entity]]
+id = 9
+name = 'Skinned'
+
+    [entity.Mesh]
+    id = 'e8e4bd46-bd00-4272-8cd3-9377851b8342'
+
+    [entity.Transform]
+    position = [ 0.4, 3.05, -0.35 ]
+    rotation = [ 0.0, 0.707107, 0.0, 0.707107 ]
+    scale = [ 1.0, 1.0, 1.0 ]
