@@ -30,7 +30,7 @@ add_requires("cli11 cbd58a3696887b34c70949aef21a71735a0c2ad5")           -- v2.7
 add_requires("directx-headers ee479f0bd5f7b884f202bcf0c3f076cc050dd256") -- v1.619.5
 add_requires("directxtex 32b2a8ef351ab08f822f6c0937fa37e07484714a")      -- jul2025, editor-only
 add_requires("dxc 1.9.2602")                                             -- release binaries
-add_requires("fastgltf 87cfbceeeda127ccc9092694279437b700046119")        -- v1.0.1
+add_requires("fastgltf b19b9b410bfe17be11cb64819b59ad1f6a9a18e2")        -- v1.0.2
 add_requires("spdlog 79524ddd08a4ec981b7fea76afd08ee05f83755d")          -- v1.17.0
 add_requires("stb 31c1ad37456438565541f4919958214b6e762fb4")
 add_requires("stduuid 3afe7193facd5d674de709fccc44d5055e144d7a")         -- v1.2.3
@@ -44,5 +44,5 @@ if is_mode(".*-profile") then
 end
 
 -- Dependencies of the packages above
-add_requireconfs("fastgltf.simdjson",  { override = true, version = "ec73615105bd405fc36ddcd1b4a6afb045aeffc1" })  -- v5.1.0
+add_requireconfs("fastgltf.simdjson",  { override = true, version = "34f8a72e512a4b3e1c88797d4152b474b6a26dc2" })  -- v5.3.0
 add_requireconfs("fastgltf.simdutf",   { override = true, version = "59589cd3df6823cbfdbd253cde3377e7c3e1fe9b" })  -- v9.3.3

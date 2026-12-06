@@ -14,6 +14,7 @@ package("fastgltf")
 			"-DFASTGLTF_USE_64BIT_FLOAT=OFF",
 			"-DFASTGLTF_DOWNLOAD_SIMDJSON=OFF",
 			"-DFASTGLTF_DOWNLOAD_SIMDUTF=OFF",
+			"-DFASTGLTF_WINDOWS_MEMORY_MAP=OFF",
 		}
 		table.insert(configs, "-DCMAKE_BUILD_TYPE=" .. (package:is_debug() and "Debug" or "Release"))
 		table.insert(configs, "-DBUILD_SHARED_LIBS=" .. (package:config("shared") and "ON" or "OFF"))
