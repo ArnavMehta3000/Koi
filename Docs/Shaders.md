@@ -52,7 +52,7 @@ The keys work in every mode, so `debug = "embed"` in `game-release` ships debug 
 The `KoiShaders` rule runs `ksc` (`Koi/Tools/ShaderCompiler`) during the normal build. It writes to `<target autogendir>/Built/Shaders/`:
 
 - a `.cso` per variant
-- a `.refl.toml` per variant: stage, entry, model, the dxc shader hash and, for compute, `numthreads`
+- a `.refl.toml` per variant: stage, entry, model, the dxc shader hash and `numthreads` (compute). Editor builds also write the required features, input/output signatures (plus `render_targets` and `depth_output` for pixel shaders), cbuffers with every variable and struct member offset, and bound resources
 - `PDB/<hash>.pdb` for variants built with `debug = "pdb"`
 - `Manifest.toml`, listing each variant's source, defines, outputs, hash, every file it includes and a hash of its compile arguments
 
