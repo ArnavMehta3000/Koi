@@ -9,6 +9,8 @@ namespace koi::editor::ui
 {
 	namespace
 	{
+		constexpr const char* kAssetDragDropType = "KOI_ASSET";
+
 		ImFont* s_headingFont = nullptr;
 
 		f32         SpeedOr(const PropertyOptions& options, f32 fallback)          { return options.Speed > 0.0f ? options.Speed : fallback; }
@@ -205,8 +207,8 @@ namespace koi::editor::ui
 		va_end(args);
 
 		const ImGuiStyle& style = ImGui::GetStyle();
-		const ImVec2 start = ImGui::GetCursorPos();
-		const ImVec2 avail = ImGui::GetContentRegionAvail();
+		const ImVec2 start      = ImGui::GetCursorPos();
+		const ImVec2 avail      = ImGui::GetContentRegionAvail();
 
 		ImGui::PushFont(nullptr, ImGui::GetFontSize() * 2.0f);
 		const ImVec2 iconSize = ImGui::CalcTextSize(icon);
@@ -248,6 +250,27 @@ namespace koi::editor::ui
 		if (entered || ImGui::IsItemDeactivatedAfterEdit()) return buffer.empty() ? RenameResult::Cancel : RenameResult::Commit;
 		if (ImGui::IsItemDeactivated()) return RenameResult::Cancel;
 		return RenameResult::None;
+	}
+
+	void AssetDragSource(const std::string& path, const char* preview)
+	{
+		if (!ImGui::BeginDragDropSource()) return;
+		ImGui::SetDragDropPayload(kAssetDragDropType, path.c_str(), path.size() + 1);
+		ImGui::TextUnformatted(preview);
+		ImGui::EndDragDropSource();
+	}
+
+	std::optional<std::string> AcceptAssetDrop()
+	{
+		if (!ImGui::BeginDragDropTarget()) return std::nullopt;
+
+		std::optional<std::string> path;
+		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetDragDropType))
+		{
+			path = static_cast<const char*>(payload->Data);
+		}
+		ImGui::EndDragDropTarget();
+		return path;
 	}
 
 	bool BeginPropertyGrid(const char* id)
@@ -387,14 +410,10 @@ namespace koi::editor::ui
 		ImGui::PopStyleColor(name.empty() ? 4 : 3);
 		ImGui::SetItemTooltip("%s", path.empty() ? "Drag an asset here from the Assets panel" : std::string(path).c_str());
 
-		if (ImGui::BeginDragDropTarget())
+		if (auto asset = AcceptAssetDrop())
 		{
-			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetDragDropType))
-			{
-				dropped = static_cast<const char*>(payload->Data);
-				changed = true;
-			}
-			ImGui::EndDragDropTarget();
+			dropped = std::move(*asset);
+			changed = true;
 		}
 
 		if (clearable)

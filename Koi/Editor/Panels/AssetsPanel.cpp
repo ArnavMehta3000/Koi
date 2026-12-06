@@ -154,19 +154,14 @@ namespace koi::editor
 			if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", folder.c_str());
 
 			// Dropping a row here moves the file. Only project folders can be written to
-			if (ImGui::BeginDragDropTarget())
+			if (const auto dropped = ui::AcceptAssetDrop())
 			{
-				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(ui::kAssetDragDropType))
+				if (const AssetEntry* entry = m_database->Find(*dropped); entry && entry->Writable)
 				{
-					const std::string dropped(static_cast<const char*>(payload->Data));
-					if (const AssetEntry* entry = m_database->Find(dropped); entry && entry->Writable)
-					{
-						m_pending     = Action::Move;
-						m_pendingPath = entry->VirtualPath;
-						m_pendingArg = folder;
-					}
+					m_pending     = Action::Move;
+					m_pendingPath = entry->VirtualPath;
+					m_pendingArg  = folder;
 				}
-				ImGui::EndDragDropTarget();
 			}
 
 			ImGui::Unindent(depth * 12.0f);
@@ -257,13 +252,7 @@ namespace koi::editor
 		}
 
 		// Payload is the virtual path; the receiving side resolves it back through the database
-		if (ImGui::BeginDragDropSource())
-		{
-			ImGui::SetDragDropPayload(ui::kAssetDragDropType, entry.VirtualPath.c_str(),
-				entry.VirtualPath.size() + 1);
-			ImGui::TextUnformatted(entry.Name.c_str());
-			ImGui::EndDragDropSource();
-		}
+		ui::AssetDragSource(entry.VirtualPath, entry.Name.c_str());
 
 		DrawContextMenu(entry);
 	}

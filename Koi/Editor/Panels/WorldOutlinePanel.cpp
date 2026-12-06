@@ -143,13 +143,7 @@ namespace koi::editor
 					m_focusRename  = true;
 				}
 
-				if (ImGui::BeginDragDropSource())
-				{
-					EntityID id = entity.GetId();
-					ImGui::SetDragDropPayload(kDragDropPayloadType, &id, sizeof(id));
-					ImGui::TextUnformatted(label);
-					ImGui::EndDragDropSource();
-				}
+				ui::DragSource(kDragDropPayloadType, entity.GetId(), label);
 
 				if (ImGui::BeginDragDropTarget())
 				{
@@ -165,9 +159,9 @@ namespace koi::editor
 						ImGui::GetWindowDrawList()->AddLine(ImVec2(min.x, y), ImVec2(max.x, y), ImGui::GetColorU32(ImGuiCol_DragDropTarget), 2.0f);
 					}
 
-					if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kDragDropPayloadType, where != PendingDrop::Into ? ImGuiDragDropFlags_AcceptNoDrawDefaultRect : 0))
+					if (const EntityID* id = ui::AcceptPayload<EntityID>(kDragDropPayloadType, where != PendingDrop::Into ? ImGuiDragDropFlags_AcceptNoDrawDefaultRect : 0))
 					{
-						const Entity dragged = ecs.FromId(*static_cast<const EntityID*>(payload->Data));
+						const Entity dragged = ecs.FromId(*id);
 						if (dragged.IsAlive() && dragged != entity)
 							pendingDrop = PendingDrop{ dragged, entity, where };
 					}

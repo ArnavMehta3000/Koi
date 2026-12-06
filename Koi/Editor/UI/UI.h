@@ -6,14 +6,13 @@
 #include <IconsFontAwesome6.h>
 #include <imgui.h>
 #include <array>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 
 namespace koi::editor::ui
 {
-	inline constexpr const char* kAssetDragDropType = "KOI_ASSET";
-
 	void SetHeadingFont(ImFont* font);
 	void PushHeadingFont();
 	void PopHeadingFont();
@@ -45,6 +44,29 @@ namespace koi::editor::ui
 
 	// Fills the row and takes keyboard focus while focus is set. Commit never leaves buffer empty
 	RenameResult InlineRename(const char* id, std::string& buffer, bool& focus);
+
+	// Drag-drop on the last item. Payloads are copied bytes; AcceptPayload goes inside Begin/EndDragDropTarget
+	template <typename T> requires std::is_trivially_copyable_v<T>
+	void DragSource(const char* type, const T& value, const char* preview)
+	{
+		if (!ImGui::BeginDragDropSource()) return;
+		ImGui::SetDragDropPayload(type, &value, sizeof(T));
+		ImGui::TextUnformatted(preview);
+		ImGui::EndDragDropSource();
+	}
+
+	template <typename T> requires std::is_trivially_copyable_v<T>
+	[[nodiscard]] const T* AcceptPayload(const char* type, ImGuiDragDropFlags flags = 0)
+	{
+		const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(type, flags);
+		if (!payload) return nullptr;
+		IM_ASSERT(payload->DataSize == sizeof(T));
+		return static_cast<const T*>(payload->Data);
+	}
+
+	// Asset drags carry the virtual path
+	void AssetDragSource(const std::string& path, const char* preview);
+	[[nodiscard]] std::optional<std::string> AcceptAssetDrop();
 
 	// PropertyLabel, then one "##" widget that fills the value column
 	bool BeginPropertyGrid(const char* id);
