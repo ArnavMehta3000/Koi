@@ -85,10 +85,10 @@ namespace koi
 		return tex ? tex->SRVIndex : INVALID_DESCRIPTOR;
 	}
 
-	DescriptorIndex PassContext::UAV(RGTexture texture) const
+	DescriptorIndex PassContext::UAV(RGTexture texture, u32 mip) const
 	{
 		const koi::Texture* tex = m_graph.GetDevice().Get(m_graph.Resolve(texture));
-		return tex ? tex->UAVIndex : INVALID_DESCRIPTOR;
+		return tex ? tex->UAV(mip) : INVALID_DESCRIPTOR;
 	}
 
 	BufferHandle PassContext::Buffer(RGBuffer buffer) const

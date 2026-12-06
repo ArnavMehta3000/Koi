@@ -403,24 +403,29 @@ namespace koi
 			m_device->CreateShaderResourceView(tex.Resource.Get(), &srvDesc, m_resourceHeap.CpuHandle(tex.SRVIndex));
 		}
 
-		// Writable from compute as RWTexture2D (RWTexture2DArray for arrays and cubes), mip 0 only
+		// Writable from compute as RWTexture2D (RWTexture2DArray for arrays and cubes), one view per mip
 		if (desc.Usage.Has(TextureUsage::ShaderWrite))
 		{
 			KOI_ASSERT(!isDepth && desc.SampleCount == 1, "Depth and MSAA textures can't have a UAV");
-			tex.UAVIndex = m_resourceHeap.Allocate();
+			KOI_ASSERT(desc.MipLevels <= MAX_TEXTURE_MIPS, "Too many mips for a writable texture");
 
-			D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc
+			for (u32 mip = 0; mip < desc.MipLevels; ++mip)
 			{
-				.Format        = utils::ToDXGIFormat(desc.Format),
-				.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D,
-				.Texture2D     = { .MipSlice = 0, .PlaneSlice = 0 },
-			};
-			if (isArray)
-			{
-				uavDesc.ViewDimension  = D3D12_UAV_DIMENSION_TEXTURE2DARRAY;
-				uavDesc.Texture2DArray = { .MipSlice = 0, .FirstArraySlice = 0, .ArraySize = desc.DepthOrArray, .PlaneSlice = 0 };
+				D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc
+				{
+					.Format        = utils::ToDXGIFormat(desc.Format),
+					.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D,
+					.Texture2D     = { .MipSlice = mip, .PlaneSlice = 0 },
+				};
+				if (isArray)
+				{
+					uavDesc.ViewDimension  = D3D12_UAV_DIMENSION_TEXTURE2DARRAY;
+					uavDesc.Texture2DArray = { .MipSlice = mip, .FirstArraySlice = 0, .ArraySize = desc.DepthOrArray, .PlaneSlice = 0 };
+				}
+
+				tex.MipUAVs[mip] = m_resourceHeap.Allocate();
+				m_device->CreateUnorderedAccessView(tex.Resource.Get(), nullptr, &uavDesc, m_resourceHeap.CpuHandle(tex.MipUAVs[mip]));
 			}
-			m_device->CreateUnorderedAccessView(tex.Resource.Get(), nullptr, &uavDesc, m_resourceHeap.CpuHandle(tex.UAVIndex));
 		}
 
 		if (isRenderTarget)
@@ -684,7 +689,10 @@ namespace koi
 			m_rtvHeap.Free(t->RTVIndex);
 			m_dsvHeap.Free(t->DSVIndex);
 			m_resourceHeap.Free(t->SRVIndex);
-			m_resourceHeap.Free(t->UAVIndex);
+			for (DescriptorIndex uav : t->MipUAVs)
+			{
+				m_resourceHeap.Free(uav);
+			}
 		}
 	}
 

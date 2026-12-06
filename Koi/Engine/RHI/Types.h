@@ -11,6 +11,7 @@ namespace koi
 	static constexpr u32 FRAMES_IN_FLIGHT       = 3;  // also the swapchain buffer count: each frame waits on its back buffer's fence
 	static constexpr u32 MAX_RENDER_TARGETS     = 8;  // D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
 	static constexpr u32 MAX_PUSH_CONSTANT_U32S = 32;
+	static constexpr u32 MAX_TEXTURE_MIPS       = 15;  // 16384², D3D12_REQ_MIP_LEVELS
 
 	static constexpr u32 ROOT_SLOT_CONSTANTS = 0;  // b0
 	static constexpr u32 ROOT_SLOT_VIEW      = 1;  // b1
