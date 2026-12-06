@@ -308,10 +308,9 @@ namespace koi
 			const DxcBuffer reflBuffer{ .Ptr = reflection->GetBufferPointer(), .Size = reflection->GetBufferSize(), .Encoding = 0 };
 
 			ComPtr<ID3D12ShaderReflection> reflector;
-			if (SUCCEEDED(m_dxc->Utils->CreateReflection(&reflBuffer, IID_PPV_ARGS(&reflector))) && *stage == ShaderStage::Compute)
+			if (SUCCEEDED(m_dxc->Utils->CreateReflection(&reflBuffer, IID_PPV_ARGS(&reflector))))
 			{
-				auto& n = shader.Reflection.NumThreads;
-				reflector->GetThreadGroupSize(&n[0], &n[1], &n[2]);
+				shader.Reflection.Read(*reflector.Get());
 			}
 		}
 
