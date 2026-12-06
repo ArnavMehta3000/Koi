@@ -71,16 +71,15 @@ namespace koi::editor
 	{
 		if (m_preview.HasSubject()) return;
 
-		// Window-relative, so measured from where content starts: the docked tab bar sits above it
-		const ImVec2 origin = ImGui::GetCursorStartPos();
-		ImGui::SetCursorPos(ImVec2(origin.x + 12.0f, origin.y + 12.0f));
+		// The image was drawn first and moved the cursor below it
+		ImGui::SetCursorPos(ImGui::GetCursorStartPos());
 		if (m_unsupported.empty())
 		{
-			ui::TextHint("Select a mesh or material in the Assets panel");
+			ui::EmptyState(ICON_FA_CUBE, "Select a mesh or material in the Assets panel");
 		}
 		else
 		{
-			ui::TextHint("No 3D preview for %.*s; select a mesh or material", static_cast<int>(m_unsupported.size()), m_unsupported.data());
+			ui::EmptyState(ICON_FA_CUBE, "No 3D preview for %.*s\nSelect a mesh or material", static_cast<int>(m_unsupported.size()), m_unsupported.data());
 		}
 	}
 }

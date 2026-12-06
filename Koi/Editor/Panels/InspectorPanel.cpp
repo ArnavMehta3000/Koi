@@ -148,7 +148,7 @@ namespace koi::editor
 
 		if (!selected.IsAlive())
 		{
-			ui::TextHint("Select a node");
+			ui::EmptyState(ICON_FA_HAND_POINTER, "Select a node");
 			return;
 		}
 

@@ -113,30 +113,11 @@ namespace koi::editor
 				open = ImGui::TreeNodeEx(nodeId, flags, "");
 				ImGui::SameLine();
 
-				if (m_focusRename)
-				{
-					ImGui::SetKeyboardFocusHere();
-					m_focusRename = false;
-				}
-
-				ImGui::SetNextItemWidth(160.0f);
-				const bool commit = ImGui::InputText("##rename", &m_renameBuffer,
-					ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-
-				if (ImGui::IsKeyPressed(ImGuiKey_Escape))
-				{
+				const ui::RenameResult result = ui::InlineRename("##rename", m_renameBuffer, m_focusRename);
+				if (result == ui::RenameResult::Commit)
+					entity.SetName(m_renameBuffer);
+				if (result != ui::RenameResult::None)
 					m_renaming = 0;
-				}
-				else if (commit || ImGui::IsItemDeactivatedAfterEdit())
-				{
-					if (!m_renameBuffer.empty())
-						entity.SetName(m_renameBuffer);
-					m_renaming = 0;
-				}
-				else if (ImGui::IsItemDeactivated())
-				{
-					m_renaming = 0;
-				}
 			}
 			else
 			{

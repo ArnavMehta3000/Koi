@@ -38,6 +38,14 @@ namespace koi::editor::ui
 	void TextWarning(const char* fmt, ...) IM_FMTARGS(1);
 	void TextError(const char* fmt, ...) IM_FMTARGS(1);
 
+	// Centered in the space left in the window; '\n' splits lines
+	void EmptyState(const char* icon, const char* fmt, ...) IM_FMTARGS(2);
+
+	enum class RenameResult { None, Commit, Cancel };
+
+	// Fills the row and takes keyboard focus while focus is set. Commit never leaves buffer empty
+	RenameResult InlineRename(const char* id, std::string& buffer, bool& focus);
+
 	// PropertyLabel, then one "##" widget that fills the value column
 	bool BeginPropertyGrid(const char* id);
 	void EndPropertyGrid();

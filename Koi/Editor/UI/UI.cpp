@@ -3,6 +3,7 @@
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
 #include <cstdarg>
+#include <cstring>
 
 namespace koi::editor::ui
 {
@@ -192,6 +193,61 @@ namespace koi::editor::ui
 		va_start(args, fmt);
 		ImGui::TextColoredV(EditorPalette::Get().Error, fmt, args);
 		va_end(args);
+	}
+
+	void EmptyState(const char* icon, const char* fmt, ...)
+	{
+		const char* text;
+		const char* textEnd;
+		va_list args;
+		va_start(args, fmt);
+		ImFormatStringToTempBufferV(&text, &textEnd, fmt, args);
+		va_end(args);
+
+		const ImGuiStyle& style = ImGui::GetStyle();
+		const ImVec2 start = ImGui::GetCursorPos();
+		const ImVec2 avail = ImGui::GetContentRegionAvail();
+
+		ImGui::PushFont(nullptr, ImGui::GetFontSize() * 2.0f);
+		const ImVec2 iconSize = ImGui::CalcTextSize(icon);
+		ImGui::PopFont();
+		const ImVec2 textSize = ImGui::CalcTextSize(text, textEnd);
+		const f32 height = iconSize.y + style.ItemSpacing.y + textSize.y;
+
+		ImGui::SetCursorPos(ImVec2(start.x + ImMax((avail.x - iconSize.x) * 0.5f, 0.0f), start.y + ImMax((avail.y - height) * 0.5f, 0.0f)));
+		ImGui::PushFont(nullptr, ImGui::GetFontSize() * 2.0f);
+		ImGui::TextDisabled("%s", icon);
+		ImGui::PopFont();
+
+		for (const char* line = text; line < textEnd;)
+		{
+			const char* lineEnd = static_cast<const char*>(std::memchr(line, '\n', textEnd - line));
+			if (!lineEnd) lineEnd = textEnd;
+
+			const f32 width = ImGui::CalcTextSize(line, lineEnd).x;
+			ImGui::SetCursorPosX(start.x + ImMax((avail.x - width) * 0.5f, 0.0f));
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+			ImGui::TextUnformatted(line, lineEnd);
+			ImGui::PopStyleColor();
+			line = lineEnd + 1;
+		}
+	}
+
+	RenameResult InlineRename(const char* id, std::string& buffer, bool& focus)
+	{
+		if (focus)
+		{
+			ImGui::SetKeyboardFocusHere();
+			focus = false;
+		}
+
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		const bool entered = ImGui::InputText(id, &buffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+
+		if (ImGui::IsKeyPressed(ImGuiKey_Escape)) return RenameResult::Cancel;
+		if (entered || ImGui::IsItemDeactivatedAfterEdit()) return buffer.empty() ? RenameResult::Cancel : RenameResult::Commit;
+		if (ImGui::IsItemDeactivated()) return RenameResult::Cancel;
+		return RenameResult::None;
 	}
 
 	bool BeginPropertyGrid(const char* id)

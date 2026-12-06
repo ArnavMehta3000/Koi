@@ -226,27 +226,15 @@ namespace koi::editor
 		// A row being renamed swaps its label for the edit field, so the list never reflows
 		if (entry.VirtualPath == m_renamingPath)
 		{
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			const bool committed = ImGui::InputText("##Rename", &m_renameBuffer,
-				ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-
-			if (m_renameFocusPending)
+			const ui::RenameResult result = ui::InlineRename("##Rename", m_renameBuffer, m_renameFocusPending);
+			if (result == ui::RenameResult::Commit)
 			{
-				ImGui::SetKeyboardFocusHere(-1);
-				m_renameFocusPending = false;
+				m_pending     = Action::Rename;
+				m_pendingPath = entry.VirtualPath;
+				m_pendingArg  = m_renameBuffer;
 			}
-
-			if (committed && !m_renameBuffer.empty())
-			{
-				m_pending      = Action::Rename;
-				m_pendingPath  = entry.VirtualPath;
-				m_pendingArg   = m_renameBuffer;
+			if (result != ui::RenameResult::None)
 				m_renamingPath.clear();
-			}
-			else if (committed || ImGui::IsItemDeactivated())
-			{
-				m_renamingPath.clear();  // click-away or Escape leaves the name alone
-			}
 			return;
 		}
 

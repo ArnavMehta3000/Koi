@@ -63,8 +63,7 @@ namespace koi::editor
 
 		if (m_queue->Pending().empty() && m_queue->History().empty())
 		{
-			ui::TextHint("Drag images or glTF models from Explorer onto the editor window to import them");
-			ui::TextHint("PNG, JPG, TGA, BMP, TIFF, DDS and HDR all valid");
+			ui::EmptyState(ICON_FA_FILE_IMPORT, "Drag images or glTF models from Explorer onto the editor window\nPNG, JPG, TGA, BMP, TIFF, DDS and HDR all valid");
 		}
 
 		if (!m_queue->Pending().empty())

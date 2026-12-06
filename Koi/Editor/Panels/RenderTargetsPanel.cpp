@@ -100,7 +100,7 @@ namespace koi::editor
 		const auto&    watched = capture.GetWatched();
 		if (!watched)
 		{
-			ui::TextHint("Pick a target on the left.");
+			ui::EmptyState(ICON_FA_IMAGE, "Pick a target on the left");
 			return;
 		}
 

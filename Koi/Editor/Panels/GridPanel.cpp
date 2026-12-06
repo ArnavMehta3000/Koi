@@ -48,7 +48,7 @@ namespace koi::editor
 		GridPass* pass = FindPass();
 		if (!pass)
 		{
-			ui::TextHint("The active render pipeline has no grid pass.");
+			ui::EmptyState(ICON_FA_BORDER_ALL, "The active render pipeline has no grid pass");
 			return;
 		}
 
