@@ -1,0 +1,56 @@
+[[entity]]
+id = 0
+name = 'Floor'
+
+    [entity.Mesh]
+    id = '986a5604-68c1-5cd9-a7cc-fe44867a7a8b'
+
+    [entity.Transform]
+    position = [ 0.0, 0.0, 0.0 ]
+    rotation = [ 0.0, 0.0, 0.0, 1.0 ]
+    scale = [ 10.0, 1.0, 10.0 ]
+
+[[entity]]
+id = 1
+name = 'Box'
+
+    [entity.Mesh]
+    id = '8e985361-92e3-5bd0-89b0-eabe0e977013'
+
+    [entity.Transform]
+    position = [ 0.0, 0.5, 0.0 ]
+    rotation = [ 0.0, 0.0, 0.0, 1.0 ]
+    scale = [ 1.0, 1.0, 1.0 ]
+
+[[entity]]
+id = 2
+name = 'Camera'
+
+    [entity.Camera]
+    far = 1000.0
+    fov_y = 0.826169
+    near = 0.05
+    primary = true
+
+    [entity.Transform]
+    position = [ 0.0, 2.0, 10.0 ]
+    rotation = [ -0.0, 0.0, -0.0, 1.0 ]
+    scale = [ 1.0, 1.0, 1.0 ]
+
+[[entity]]
+id = 3
+name = 'Sun'
+
+    [entity.Light]
+    casts_shadows = true
+    color = [ 1.0, 0.95, 0.9 ]
+    intensity = 9.4
+    range = 0.0
+    shadow_bias = 0.0015
+    shadow_extent = 0.0
+    type = 'Directional'
+
+    [entity.Transform]
+    position = [ 0.0, 5.0, 0.0 ]
+    rotation = [ -0.704015, 0.0, 0.0, 0.710185 ]
+    scale = [ 1.0, 1.0, 1.0 ]
