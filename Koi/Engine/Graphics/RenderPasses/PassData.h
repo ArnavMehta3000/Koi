@@ -1,10 +1,34 @@
 #pragma once
+#include "Koi/Engine/Content/Shaders/Interop/View.hlsli"
 #include "Koi/Engine/RHI/RenderGraph/RGHandles.h"
 #include "Koi/Engine/Math/MathTypes.h"
 
 namespace koi
 {
 	// Blackboard entries passes publish for each other
+
+	// the camera's b1, set by SceneRenderer
+	struct ViewData
+	{
+		ViewConstants Constants;
+
+		// Points c at another view, keeping its per-frame values
+		static void Aim(ViewConstants& c, const Matrix& view, const Matrix& proj, Vector2 targetSize, f32 nearZ, f32 farZ)
+		{
+			c.View              = view;
+			c.Projection        = proj;
+			c.ViewProjection    = view * proj;
+			c.InvView           = view.Invert();
+			c.InvProjection     = proj.Invert();
+			c.InvViewProjection = c.ViewProjection.Invert();
+			c.CameraPosition    = c.InvView.Translation();
+			c.CameraForward     = c.InvView.Forward();
+			c.TargetSize        = targetSize;
+			c.InvTargetSize     = Vector2(1.0f / targetSize.x, 1.0f / targetSize.y);
+			c.NearZ             = nearZ;
+			c.FarZ              = farZ;
+		}
+	};
 
 	struct ShadowData  // absent when nothing casts a shadow this frame
 	{

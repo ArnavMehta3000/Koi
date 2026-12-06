@@ -4,8 +4,6 @@
 #include "Koi/Engine/Graphics/RenderScene.h"
 #include "Koi/Engine/Graphics/Camera.h"
 #include "Koi/Engine/Graphics/GPUMesh.h"
-#include "Koi/Engine/Graphics/MaterialTable.h"
-#include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/RHI/Device.h"
 
 namespace koi
@@ -16,8 +14,7 @@ namespace koi
 		ZoneScoped;
 		KOI_ASSERT(config.Device && config.DefaultPipeline, "GBufferPass requires a device and a default pipeline");
 
-		m_frameConstants.Init(*m_config.Device, BufferUsage::Constant, 1,  "GBuffer FrameConstants");
-		m_objects.Init      (*m_config.Device, BufferUsage::Storage,  64, "GBuffer PerObjectData");
+		m_objects.Init(*m_config.Device, BufferUsage::Storage, 64, "GBuffer PerObjectData");
 	}
 
 	void GBufferPass::Record(RenderGraph& graph, const RenderView& view, const RenderScene& scene)
@@ -62,10 +59,7 @@ namespace koi
 	void GBufferPass::Draw(RasterContext& ctx, const RenderScene& scene, const Camera& camera)
 	{
 		ZoneScoped;
-		if (!m_config.Resources) return;
-
-		GfxDevice& device   = *m_config.Device;
-		const u32 frameSlot = device.GetFrameSlot();
+		const u32 frameSlot = m_config.Device->GetFrameSlot();
 
 		constexpr GatherDesc kGather{};
 		scene.Gather(kGather, CullVolume::FromCamera(camera.View, camera.Projection), m_gather);
@@ -74,13 +68,6 @@ namespace koi
 		if (m_gather.Draws.empty()) return;
 
 		const DescriptorIndex objectBufferIndex = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
-
-		const DescriptorIndex frameConstantsIndex = m_frameConstants.Upload(frameSlot, FrameConstants
-		{
-			.ViewProjection      = camera.ViewProjection,
-			.CameraPosition      = camera.Position,
-			.MaterialBufferIndex = m_config.Materials ? m_config.Materials->Upload(frameSlot) : INVALID_DESCRIPTOR,
-		});
 
 		// Draws arrive sorted by (pipeline, mesh), so both only rebind when they change.
 		// A draw with no pipeline of its own gets the standard G-buffer one
@@ -107,13 +94,11 @@ namespace koi
 			const GPUMeshDraw& d = *item.Draw;
 			ctx.SetRootConstants(DrawRootConstants
 			{
-				.FrameConstantsIndex = frameConstantsIndex,
-				.ObjectBufferIndex   = objectBufferIndex,
-				.ObjectIndex         = item.ObjectIndex,
-				.MaterialIndex       = item.MaterialSlot,
-				.VertexBufferIndex   = item.Mesh->VertexBufferSRV,
-				.SamplerIndex        = m_config.Resources->AnisoWrapSampler,
-				.VertexOffset        = static_cast<u32>(d.VertexOffset),
+				.ObjectBufferIndex = objectBufferIndex,
+				.ObjectIndex       = item.ObjectIndex,
+				.MaterialIndex     = item.MaterialSlot,
+				.VertexBufferIndex = item.Mesh->VertexBufferSRV,
+				.VertexOffset      = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);
 		}

@@ -18,22 +18,14 @@ namespace koi
 	{
 		ZoneScoped;
 
-		GfxDevice* device = &renderer.GetDevice();
+		GfxDevice* device               = &renderer.GetDevice();
 		RendererResources* defResources = &renderer.GetDefaultResources();
-		MaterialTable* matTable = &renderer.GetMaterialTable();
 
-		features.Add<ShadowPass>(ShadowPass::Config
-		{
-			.Device    = device,
-			.Resources = defResources,
-			.Materials = matTable,
-		});
+		features.Add<ShadowPass>(ShadowPass::Config{ .Device = device });
 
 		features.Add<GBufferPass>(GBufferPass::Config
 		{
 			.Device          = device,
-			.Resources       = defResources,
-			.Materials       = matTable,
 			.DefaultPipeline = &renderer.GetMaterialTemplates().Default()->PipelineFor(false, false),
 		});
 

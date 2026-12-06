@@ -35,6 +35,9 @@ namespace koi
 			m_cmd.SetRootConstants(&constants, sizeof(T) / sizeof(u32));
 		}
 
+		// Pass override for view constants
+		inline void SetViewConstants(u64 gpuAddress) { m_cmd.SetViewConstants(gpuAddress); }
+
 	protected:
 		PassContext(CommandList& cmd, const RenderGraph& graph) : m_cmd(cmd), m_graph(graph) {}
 

@@ -14,15 +14,6 @@ struct Vertex
 };
 KOI_CHECK_SIZE(Vertex, 48);
 
-// CBV, one per frame-in-flight
-struct FrameConstants
-{
-	Matrix          ViewProjection;
-	Vector3         CameraPosition;
-	DescriptorIndex MaterialBufferIndex;  // the one material table, StructuredBuffer<GPUMaterialData>
-};
-KOI_CHECK_SIZE(FrameConstants, 80);
-
 // StructuredBuffer element, one per drawn entity. Rebuilt every frame
 struct PerObjectData
 {
@@ -52,15 +43,13 @@ KOI_CHECK_SIZE(GPUMaterialData, 68);
 // Root constants for every mesh draw (GBuffer, Shadow)
 struct DrawRootConstants
 {
-	DescriptorIndex FrameConstantsIndex;  // ConstantBuffer<FrameConstants>
 	DescriptorIndex ObjectBufferIndex;    // StructuredBuffer<PerObjectData>
 	u32             ObjectIndex;          // element inside that buffer
 	u32             MaterialIndex;        // slot in the material table
 	DescriptorIndex VertexBufferIndex;    // StructuredBuffer<Vertex>
-	DescriptorIndex SamplerIndex;         // in the global sampler heap
 	u32             VertexOffset;         // added to SV_VertexID to index the shared vertex buffer
 };
-KOI_CHECK_SIZE(DrawRootConstants, 28);
+KOI_CHECK_SIZE(DrawRootConstants, 20);
 
 KOI_INTEROP_END
 

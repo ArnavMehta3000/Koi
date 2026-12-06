@@ -410,6 +410,7 @@ namespace koi
 
 				if (pass.Execute)
 				{
+					cmd.SetViewConstants(m_viewConstants);
 					pass.Execute(cmd, FormatsOf(pass));
 				}
 			}

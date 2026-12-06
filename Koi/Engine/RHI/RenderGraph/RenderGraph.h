@@ -152,6 +152,9 @@ namespace koi
 
 		inline void SetObserver(IRGObserver* observer) noexcept { m_observer = observer; }
 
+		// b1 set at start of every pass before execute
+		inline void SetViewConstants(u64 gpuAddress) noexcept { m_viewConstants = gpuAddress; }
+
 		// Passes added after this are grouped under one PIX event when there are several
 		void SetGroup(std::string_view group) { m_group = group.empty() ? nullptr : Intern(group).c_str(); }
 
@@ -181,5 +184,6 @@ namespace koi
 		IRGObserver*                       m_observer  = nullptr;
 		const char*                        m_group     = nullptr;
 		bool                               m_notifying = false;
+		u64                                m_viewConstants = 0;
 	};
 }

@@ -6,7 +6,6 @@
 #include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/Graphics/TargetCapture.h"
 #include "Koi/Engine/Logging/Logger.h"
-#include "Koi/Engine/RHI/CommandList.h"
 #include "Koi/Engine/Runtime/Engine.h"
 #include <algorithm>
 
@@ -79,25 +78,19 @@ namespace koi
 		const f32 width  = static_cast<f32>(std::max(view.Target.Width,  1u));
 		const f32 height = static_cast<f32>(std::max(view.Target.Height, 1u));
 
-		m_viewConstants.Upload(slot, ViewConstants
+		// Populate (view constants) what we can here, then aim the rest
+		ViewConstants c
 		{
-			.View                = camera.View,
-			.Projection          = camera.Projection,
-			.ViewProjection      = camera.ViewProjection,
-			.InvView             = camera.View.Invert(),
-			.InvProjection       = camera.Projection.Invert(),
-			.InvViewProjection   = camera.ViewProjection.Invert(),
-			.CameraPosition      = camera.Position,
 			.Time                = static_cast<f32>(stats.TotalTime),
-			.CameraForward       = camera.Forward,
 			.DeltaTime           = stats.DeltaTime,
-			.TargetSize          = Vector2(width, height),
-			.InvTargetSize       = Vector2(1.0f / width, 1.0f / height),
-			.NearZ               = camera.Near,
-			.FarZ                = camera.Far,
 			.FrameIndex          = static_cast<u32>(device.GetCurrentFrameIndex()),
 			.MaterialBufferIndex = m_renderer->GetMaterialTable().Upload(slot),
-		});
+		};
+		ViewData::Aim(c, camera.View, camera.Projection, Vector2(width, height), camera.Near, camera.Far);
+
+		m_viewConstants.Upload(slot, c);
+		m_graph.SetViewConstants(m_viewConstants.GetGPUAddress(slot));
+		m_graph.GetBlackboard().Add(ViewData{ .Constants = c });
 	}
 
 	void SceneRenderer::SetCapture(TargetCapture* capture)
@@ -108,7 +101,6 @@ namespace koi
 
 	void SceneRenderer::Execute(CommandList& cmd)
 	{
-		cmd.SetViewConstants(m_viewConstants.GetGPUAddress(m_renderer->GetDevice().GetFrameSlot()));
 		m_graph.Execute(cmd);
 	}
 }

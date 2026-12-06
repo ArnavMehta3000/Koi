@@ -8,8 +8,6 @@ namespace koi
 	class  RenderScene;
 	class  GfxDevice;
 	struct Camera;
-	struct RendererResources;
-	class  MaterialTable;
 
 	class GBufferPass
 	{
@@ -18,10 +16,8 @@ namespace koi
 
 		struct Config
 		{
-			GfxDevice*               Device          = nullptr;
-			const RendererResources* Resources       = nullptr;
-			MaterialTable*           Materials       = nullptr;
-			const RasterPipeline*    DefaultPipeline = nullptr;  // for draws whose material names none
+			GfxDevice*            Device          = nullptr;
+			const RasterPipeline* DefaultPipeline = nullptr;  // for draws whose material names none
 		};
 
 		explicit GBufferPass(const Config& config);
@@ -33,8 +29,7 @@ namespace koi
 	private:
 		Config m_config;
 
-		GpuFrameBuffer<FrameConstants> m_frameConstants;
-		GpuFrameBuffer<PerObjectData>  m_objects;
-		MeshGatherResult               m_gather;
+		GpuFrameBuffer<PerObjectData> m_objects;
+		MeshGatherResult              m_gather;
 	};
 }

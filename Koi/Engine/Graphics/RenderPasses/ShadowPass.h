@@ -7,8 +7,6 @@ namespace koi
 {
 	class  RenderScene;
 	class  GfxDevice;
-	class  MaterialTable;
-	struct RendererResources;
 
 	class ShadowPass
 	{
@@ -17,10 +15,8 @@ namespace koi
 
 		struct Config
 		{
-			GfxDevice*               Device     = nullptr;
-			const RendererResources* Resources  = nullptr;
-			MaterialTable*           Materials  = nullptr;
-			u32                      Resolution = 2048;
+			GfxDevice* Device     = nullptr;
+			u32        Resolution = 2048;
 		};
 
 		explicit ShadowPass(const Config& config);
@@ -31,8 +27,8 @@ namespace koi
 
 	private:
 		// Ortho light-space view-projection fitted to the world bounds
-		bool ComputeLightMatrix(const RenderScene& scene);
-		void Draw(RasterContext& ctx, const RenderScene& scene);
+		bool ComputeLightMatrix(const RenderScene& scene, ViewConstants& light);
+		void Draw(RasterContext& ctx, const RenderScene& scene, u64 lightView);
 
 	private:
 		Config m_config;
@@ -41,8 +37,8 @@ namespace koi
 		CullVolume m_cullVolume;                 // the ortho volume, as an oriented box
 		bool       m_hasShadow           = false;
 
-		GpuFrameBuffer<FrameConstants> m_frameConstants;
-		GpuFrameBuffer<PerObjectData>  m_objects;
-		MeshGatherResult               m_gather;
+		GpuFrameBuffer<ViewConstants> m_lightView;
+		GpuFrameBuffer<PerObjectData> m_objects;
+		MeshGatherResult              m_gather;
 	};
 }

@@ -4,8 +4,6 @@
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/Graphics/RenderScene.h"
 #include "Koi/Engine/Graphics/GPUMesh.h"
-#include "Koi/Engine/Graphics/MaterialTable.h"
-#include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/RHI/Device.h"
 
 namespace koi
@@ -42,15 +40,20 @@ namespace koi
 		ZoneScoped;
 		KOI_ASSERT(config.Device, "ShadowPass requires a valid GfxDevice");
 
-		m_frameConstants.Init(*m_config.Device, BufferUsage::Constant, 1,  "Shadow FrameConstants");
-		m_objects.Init      (*m_config.Device, BufferUsage::Storage,  64, "Shadow PerObjectData");
+		m_lightView.Init(*m_config.Device, BufferUsage::Constant, 1,  "Shadow ViewConstants");
+		m_objects.Init  (*m_config.Device, BufferUsage::Storage,  64, "Shadow PerObjectData");
 	}
 
 	void ShadowPass::Record(RenderGraph& graph, const RenderView&, const RenderScene& scene)
 	{
 		ZoneScoped;
-		m_hasShadow = ComputeLightMatrix(scene);
-		if (!m_hasShadow || !m_config.Resources) return;
+		ViewConstants light = graph.GetBlackboard().Get<ViewData>().Constants;
+		m_hasShadow = ComputeLightMatrix(scene, light);
+		if (!m_hasShadow) return;
+
+		const u32 frameSlot = m_config.Device->GetFrameSlot();
+		m_lightView.Upload(frameSlot, light);
+		const u64 lightView = m_lightView.GetGPUAddress(frameSlot);
 
 		RGTexture shadowMap = graph.CreateTexture(TextureDesc
 		{
@@ -62,12 +65,12 @@ namespace koi
 		// Cleared even with nothing to draw: Lighting samples the map whenever it exists
 		graph.AddPass<RasterPass>("Shadow",
 			[&](RGBuilder& b) { shadowMap = b.DepthTarget(shadowMap, LoadOp::Clear); },
-			[this, &scene](RasterContext& ctx) { Draw(ctx, scene); });
+			[this, &scene, lightView](RasterContext& ctx) { Draw(ctx, scene, lightView); });
 
 		graph.GetBlackboard().Add(ShadowData{ .ShadowMap = shadowMap, .LightViewProjection = m_lightViewProjection });
 	}
 
-	bool ShadowPass::ComputeLightMatrix(const RenderScene& scene)
+	bool ShadowPass::ComputeLightMatrix(const RenderScene& scene, ViewConstants& light)
 	{
 		// Returns false when there is no caster
 
@@ -110,29 +113,28 @@ namespace koi
 		const Matrix view = Matrix::CreateLookAt(eye, center, up);
 		const Matrix proj = Matrix::CreateOrthographic(radius * 2.0f, radius * 2.0f, 0.0f, radius * 4.0f);
 
-		m_lightViewProjection = view * proj;
+		const f32 resolution = static_cast<f32>(m_config.Resolution);
+		ViewData::Aim(light, view, proj, Vector2(resolution, resolution), 0.0f, radius * 4.0f);
+		m_lightViewProjection = light.ViewProjection;
 
 		// The ortho volume as a world-space box. BoundingFrustum only understands perspective
 		// projections, so a directional light has to cull against a box instead
-		const Matrix invView = view.Invert();
-
 		BoundingOrientedBox volume;
 		BoundingOrientedBox::CreateFromBoundingBox(volume,
 			BoundingBox(
 				Vector3(0.0f, 0.0f, -radius * 2.0f),
 				Vector3(radius, radius, radius * 2.0f)));
 
-		volume.Transform(volume, invView);
+		volume.Transform(volume, light.InvView);
 
 		m_cullVolume = CullVolume(volume);
 		return true;
 	}
 
-	void ShadowPass::Draw(RasterContext& ctx, const RenderScene& scene)
+	void ShadowPass::Draw(RasterContext& ctx, const RenderScene& scene, u64 lightView)
 	{
 		ZoneScoped;
-		GfxDevice& device    = *m_config.Device;
-		const u32  frameSlot = device.GetFrameSlot();
+		const u32 frameSlot = m_config.Device->GetFrameSlot();
 
 		// Depth-only, so the normal matrix is never needed
 		constexpr GatherDesc kGather{ .Require = RenderFlag::CastsShadow, .Normals = false };
@@ -143,12 +145,7 @@ namespace koi
 
 		const DescriptorIndex objectBufferIndex = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
 
-		const DescriptorIndex frameConstantsIndex = m_frameConstants.Upload(frameSlot, FrameConstants
-		{
-			.ViewProjection      = m_lightViewProjection,
-			.CameraPosition      = Vector3::Zero,
-			.MaterialBufferIndex = m_config.Materials ? m_config.Materials->Upload(frameSlot) : INVALID_DESCRIPTOR,
-		});
+		ctx.SetViewConstants(lightView);
 
 		const GPUMesh*        boundMesh     = nullptr;
 		const RasterPipeline* boundPipeline = nullptr;
@@ -158,7 +155,7 @@ namespace koi
 		{
 			KOI_ASSERT(item.Mesh, "Invalid mesh pointer");
 
-			const RasterPipeline* pipeline = &kShadow[item.Masked && m_config.Materials][item.DoubleSided];
+			const RasterPipeline* pipeline = &kShadow[item.Masked][item.DoubleSided];
 			if (pipeline != boundPipeline)
 			{
 				pipelineOk    = ctx.SetPipeline(*pipeline);
@@ -175,13 +172,11 @@ namespace koi
 			const GPUMeshDraw& d = *item.Draw;
 			ctx.SetRootConstants(DrawRootConstants
 			{
-				.FrameConstantsIndex = frameConstantsIndex,
-				.ObjectBufferIndex   = objectBufferIndex,
-				.ObjectIndex         = item.ObjectIndex,
-				.MaterialIndex       = item.MaterialSlot,
-				.VertexBufferIndex   = item.Mesh ? item.Mesh->VertexBufferSRV : INVALID_DESCRIPTOR,
-				.SamplerIndex        = m_config.Resources->LinearWrapSampler,
-				.VertexOffset        = static_cast<u32>(d.VertexOffset),
+				.ObjectBufferIndex = objectBufferIndex,
+				.ObjectIndex       = item.ObjectIndex,
+				.MaterialIndex     = item.MaterialSlot,
+				.VertexBufferIndex = item.Mesh ? item.Mesh->VertexBufferSRV : INVALID_DESCRIPTOR,
+				.VertexOffset      = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);
 		}

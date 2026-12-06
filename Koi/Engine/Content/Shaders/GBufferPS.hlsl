@@ -23,12 +23,11 @@ struct PSOutput
 
 PSOutput PSMain(PSInput input)
 {
-	ConstantBuffer<FrameConstants>    frame     = ResourceDescriptorHeap[g_root.FrameConstantsIndex];
-	StructuredBuffer<GPUMaterialData> materials = ResourceDescriptorHeap[frame.MaterialBufferIndex];
+	StructuredBuffer<GPUMaterialData> materials = ResourceDescriptorHeap[g_view.MaterialBufferIndex];
 	GPUMaterialData mat = materials[g_root.MaterialIndex];
 
-	Texture2D baseColorTex = ResourceDescriptorHeap[mat.BaseColorIndex];
-	SamplerState samp      = SamplerDescriptorHeap[g_root.SamplerIndex];
+	Texture2D    baseColorTex = ResourceDescriptorHeap[mat.BaseColorIndex];
+	SamplerState samp         = g_anisoWrap;
 
 	// Albedo: base color texture (always valid, CPU falls back to white) * factor
 	const float4 baseColor = baseColorTex.Sample(samp, input.UV) * mat.BaseColorFactor;
