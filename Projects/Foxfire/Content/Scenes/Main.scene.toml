@@ -20,6 +20,9 @@ name = 'Fox'
     playing = true
     speed = 1.0
 
+    [entity.Material]
+    id = '0076e9ac-6b91-4639-93b8-8ae68525195c'
+
     [entity.Mesh]
     id = '51e0a33e-d559-40ee-bf71-0ecdee53df43'
 
