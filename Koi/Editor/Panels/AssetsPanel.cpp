@@ -7,7 +7,7 @@
 #include "Koi/Editor/ImGui/EditorPalette.h"
 #include "Koi/Editor/Panels/AssetViewerPanel.h"
 #include "Koi/Editor/SceneFiles.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/RHI/ShaderCache.h"
 #include "Koi/Engine/Runtime/Engine.h"
@@ -128,10 +128,10 @@ namespace koi::editor
 	{
 		if (!ImGui::BeginMenuBar()) return;
 
-		if (utils::IconButton(ICON_FA_ARROWS_ROTATE, "Refresh")) m_database->Refresh();
+		if (ui::IconButton(ICON_FA_ARROWS_ROTATE, "Refresh")) m_database->Refresh();
 
 		ImGui::SetNextItemWidth(240.0f);
-		utils::SearchBar("##Search", m_search, "Search all folders...");
+		ui::SearchBar("##Search", m_search, "Search all folders...");
 
 		ImGui::EndMenuBar();
 	}
@@ -156,7 +156,7 @@ namespace koi::editor
 			// Dropping a row here moves the file. Only project folders can be written to
 			if (ImGui::BeginDragDropTarget())
 			{
-				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(utils::kAssetDragDropType))
+				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(ui::kAssetDragDropType))
 				{
 					const std::string dropped(static_cast<const char*>(payload->Data));
 					if (const AssetEntry* entry = m_database->Find(dropped); entry && entry->Writable)
@@ -252,7 +252,7 @@ namespace koi::editor
 
 		const bool selected = (entry.VirtualPath == m_selection->GetAsset());
 
-		const std::string label = std::string(utils::AssetKindIcon(entry.Kind)) + "  " + entry.Name;
+		const std::string label = std::string(ui::AssetKindIcon(entry.Kind)) + "  " + entry.Name;
 		if (ImGui::Selectable(label.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns))
 			SelectAsset(entry.VirtualPath);
 
@@ -271,7 +271,7 @@ namespace koi::editor
 		// Payload is the virtual path; the receiving side resolves it back through the database
 		if (ImGui::BeginDragDropSource())
 		{
-			ImGui::SetDragDropPayload(utils::kAssetDragDropType, entry.VirtualPath.c_str(),
+			ImGui::SetDragDropPayload(ui::kAssetDragDropType, entry.VirtualPath.c_str(),
 				entry.VirtualPath.size() + 1);
 			ImGui::TextUnformatted(entry.Name.c_str());
 			ImGui::EndDragDropSource();

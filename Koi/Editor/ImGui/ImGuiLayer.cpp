@@ -1,6 +1,6 @@
 #include "Koi/Editor/ImGui/ImGuiLayer.h"
 #include "Koi/Editor/ImGui/Themes.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/RHI/CommandList.h"
@@ -67,7 +67,7 @@ namespace koi::editor
 		static void LoadFonts(f32 sizePixels)
 		{
 			AddFontWithIcons(_binary_MapleMonoRegular_ttf_start, _binary_MapleMonoRegular_ttf_end, sizePixels);
-			utils::s_headingFont = AddFontWithIcons(_binary_MapleMonoBold_ttf_start, _binary_MapleMonoBold_ttf_end, sizePixels);
+			ui::SetHeadingFont(AddFontWithIcons(_binary_MapleMonoBold_ttf_start, _binary_MapleMonoBold_ttf_end, sizePixels));
 		}
 
 		static void SrvAlloc(ImGui_ImplDX12_InitInfo* /*info*/,

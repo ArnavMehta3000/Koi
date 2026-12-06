@@ -4,7 +4,7 @@
 #include "Koi/Editor/ImGui/EditorPalette.h"
 #include "Koi/Editor/PlaySession.h"
 #include "Koi/Editor/Selection.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/ComponentOf.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
@@ -18,6 +18,7 @@
 #include "Koi/Engine/Runtime/AppBase.h"
 #include "Koi/Engine/Runtime/Engine.h"
 #include <ImGuizmo.h>
+#include <imgui_internal.h>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -114,13 +115,13 @@ namespace koi::editor
 		}
 		else
 		{
-			static constexpr utils::Segment kGizmoOps[] =
+			static constexpr ui::Segment kGizmoOps[] =
 			{
 				{ ICON_FA_ARROWS_UP_DOWN_LEFT_RIGHT, "Translate" },
 				{ ICON_FA_ROTATE,                    "Rotate"    },
 				{ ICON_FA_EXPAND,                    "Scale"     },
 			};
-			static constexpr utils::Segment kGizmoSpaces[] =
+			static constexpr ui::Segment kGizmoSpaces[] =
 			{
 				{ ICON_FA_GLOBE, "World space" },
 				{ ICON_FA_CUBE,  "Local space" },
@@ -128,12 +129,12 @@ namespace koi::editor
 
 			ImGui::SameLine();
 			i32 op = static_cast<i32>(m_gizmoOp);
-			if (utils::SegmentedControl("##gizmoop", op, kGizmoOps))
+			if (ui::SegmentedControl("##gizmoop", op, kGizmoOps))
 				m_gizmoOp = static_cast<GizmoOp>(op);
 
 			ImGui::SameLine();
 			i32 space = static_cast<i32>(m_gizmoSpace);
-			if (utils::SegmentedControl("##gizmospace", space, kGizmoSpaces))
+			if (ui::SegmentedControl("##gizmospace", space, kGizmoSpaces))
 				m_gizmoSpace = static_cast<GizmoSpace>(space);
 		}
 

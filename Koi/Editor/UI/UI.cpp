@@ -1,35 +1,23 @@
-#pragma once
-#include "Koi/Engine/Assets/AssetTypes.h"
-#include "Koi/Engine/Core/Types.h"
-#include <IconsFontAwesome6.h>
-#include <imgui.h>
+#include "Koi/Editor/UI/UI.h"
+#include "Koi/Editor/ImGui/EditorPalette.h"
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
-#include <span>
-#include <string>
-#include <string_view>
 
-namespace koi::editor::utils
+namespace koi::editor::ui
 {
-	// ImGui drag-drop payload id for an asset dragged out of the Assets panel
-	inline constexpr const char* kAssetDragDropType = "KOI_ASSET";
-
-	// Bold face for headings, set by the editor once its fonts are loaded; null keeps the current font
-	inline ImFont* s_headingFont = nullptr;
-
-	inline void PushHeadingFont() { ImGui::PushFont(s_headingFont, 0.0f); }
-	inline void PopHeadingFont()  { ImGui::PopFont(); }
-
-	// One drag per component, each tagged with its axis color (X red, Y green, Z blue, W grey)
-	inline bool DragAxes(const char* label, f32* values, i32 count, f32 speed = 0.05f, const char* format = "%.3f")
+	namespace
 	{
-		static constexpr ImU32 kAxisColors[4] =
-		{
-			IM_COL32(224, 108, 117, 255),
-			IM_COL32(152, 195, 121, 255),
-			IM_COL32( 97, 175, 239, 255),
-			IM_COL32(140, 140, 150, 255),
-		};
+		ImFont* s_headingFont = nullptr;
+	}
+
+	void SetHeadingFont(ImFont* font) { s_headingFont = font; }
+	void PushHeadingFont()            { ImGui::PushFont(s_headingFont, 0.0f); }
+	void PopHeadingFont()             { ImGui::PopFont(); }
+
+	bool DragAxes(const char* label, f32* values, i32 count, f32 speed, const char* format)
+	{
+		const EditorPalette& palette = EditorPalette::Get();
+		const ImVec4 axisColors[4] = { palette.AxisX, palette.AxisY, palette.AxisZ, palette.TextSecondary };
 
 		bool changed = false;
 		ImGui::BeginGroup();
@@ -42,7 +30,7 @@ namespace koi::editor::utils
 				ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 			}
 			ImGui::PushID(i);
-			ImGui::SetNextItemColorMarker(kAxisColors[i % 4]);
+			ImGui::SetNextItemColorMarker(ImGui::ColorConvertFloat4ToU32(axisColors[i % 4]));
 			changed |= ImGui::DragFloat("", &values[i], speed, 0.0f, 0.0f, format);
 			ImGui::PopID();
 			ImGui::PopItemWidth();
@@ -58,8 +46,7 @@ namespace koi::editor::utils
 		return changed;
 	}
 
-	// Flat square button showing one icon; active draws it selected, in activeColor when one is given
-	inline bool IconButton(const char* icon, const char* tooltip, bool active = false, ImVec4 activeColor = ImVec4(0, 0, 0, 0))
+	bool IconButton(const char* icon, const char* tooltip, bool active, ImVec4 activeColor)
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const bool tinted = activeColor.w > 0.0f;
@@ -87,14 +74,7 @@ namespace koi::editor::utils
 		return pressed;
 	}
 
-	struct Segment
-	{
-		const char* Icon;
-		const char* Tooltip;
-	};
-
-	// One-of-N icon buttons in a single framed strip; true when the selection changed
-	inline bool SegmentedControl(const char* id, i32& selected, std::span<const Segment> segments)
+	bool SegmentedControl(const char* id, i32& selected, std::span<const Segment> segments)
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const f32 size = ImGui::GetFrameHeight();
@@ -131,7 +111,7 @@ namespace koi::editor::utils
 		return changed;
 	}
 
-	[[nodiscard]] inline const char* AssetKindIcon(AssetKind kind)
+	const char* AssetKindIcon(AssetKind kind)
 	{
 		switch (kind)
 		{
@@ -145,8 +125,7 @@ namespace koi::editor::utils
 		}
 	}
 
-	// Text field with a search glyph and a clear button; uses the current item width
-	inline bool SearchBar(const char* id, std::string& text, const char* hint = "Search...")
+	bool SearchBar(const char* id, std::string& text, const char* hint)
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const f32 width = ImGui::CalcItemWidth();
@@ -177,8 +156,7 @@ namespace koi::editor::utils
 		return changed;
 	}
 
-	// Label-left rows: call PropertyLabel, then one widget with a "##" label, which fills the right column
-	inline bool BeginPropertyGrid(const char* id)
+	bool BeginPropertyGrid(const char* id)
 	{
 		constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
 		if (!ImGui::BeginTable(id, 2, kFlags)) return false;
@@ -188,9 +166,9 @@ namespace koi::editor::utils
 		return true;
 	}
 
-	inline void EndPropertyGrid() { ImGui::EndTable(); }
+	void EndPropertyGrid() { ImGui::EndTable(); }
 
-	inline void PropertyLabel(const char* label, const char* tooltip = nullptr)
+	void PropertyLabel(const char* label, const char* tooltip)
 	{
 		IM_ASSERT(ImGui::GetCurrentTable() && "PropertyLabel must sit between BeginPropertyGrid and EndPropertyGrid");
 		ImGui::TableNextRow();
@@ -206,8 +184,7 @@ namespace koi::editor::utils
 		ImGui::SetNextItemWidth(-FLT_MIN);
 	}
 
-	// Collapsible section; with a menu, the ⋮ button or a right-click opens BeginSectionMenu() in the caller's ID scope
-	inline bool SectionHeader(const char* label, bool hasMenu = false)
+	bool SectionHeader(const char* label, bool hasMenu)
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, style.FramePadding.y + 1.0f));
@@ -233,11 +210,9 @@ namespace koi::editor::utils
 		return open;
 	}
 
-	inline bool BeginSectionMenu() { return ImGui::BeginPopup("##SectionMenu"); }
+	bool BeginSectionMenu() { return ImGui::BeginPopup("##SectionMenu"); }
 
-	// Asset slot: icon + name (path on hover), accepts a drag from the Assets panel. True when it changed: dropped
-	// holds the new virtual path, or is empty when the slot was cleared
-	inline bool AssetField(const char* id, const char* icon, std::string_view name, std::string_view path, std::string& dropped, bool clearable = false)
+	bool AssetField(const char* id, const char* icon, std::string_view name, std::string_view path, std::string& dropped, bool clearable)
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const f32 clearWidth = clearable ? ImGui::GetFrameHeight() + style.ItemInnerSpacing.x : 0.0f;

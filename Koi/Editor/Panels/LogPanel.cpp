@@ -2,8 +2,10 @@
 #include "Koi/Editor/Core/EditorContext.h"
 #include "Koi/Editor/ImGui/EditorPalette.h"
 #include "Koi/Editor/PlaySession.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Logging/Logger.h"
+#include <imgui_internal.h>
+#include <imgui_stdlib.h>
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -226,13 +228,13 @@ namespace koi::editor
 
 	void LogPanel::DrawToolbar()
 	{
-		if (utils::IconButton(ICON_FA_TRASH_CAN, "Clear"))
+		if (ui::IconButton(ICON_FA_TRASH_CAN, "Clear"))
 		{
 			Clear();
 		}
 
 		ImGui::SameLine();
-		if (utils::IconButton(ICON_FA_BROOM, "Clear on Play", m_clearOnPlay))
+		if (ui::IconButton(ICON_FA_BROOM, "Clear on Play", m_clearOnPlay))
 		{
 			m_clearOnPlay = !m_clearOnPlay;
 		}
@@ -249,7 +251,7 @@ namespace koi::editor
 
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(ImMax(ImGui::GetContentRegionAvail().x - chipsWidth - style.ItemSpacing.x, 80.0f));
-		if (utils::SearchBar("##search", m_search, "Filter messages..."))
+		if (ui::SearchBar("##search", m_search, "Filter messages..."))
 		{
 			ImStrncpy(m_textFilter.InputBuf, m_search.c_str(), IM_COUNTOF(m_textFilter.InputBuf));
 			m_textFilter.Build();
@@ -461,18 +463,18 @@ namespace koi::editor
 		const f32 buttons = ImGui::GetFrameHeight() * 3.0f + ImGui::GetStyle().ItemInnerSpacing.x * 2.0f;
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImMax(ImGui::GetContentRegionAvail().x - buttons, 0.0f));
-		if (utils::IconButton(ICON_FA_COPY, "Copy message"))
+		if (ui::IconButton(ICON_FA_COPY, "Copy message"))
 		{
 			ImGui::SetClipboardText(record.Message.c_str());
 		}
 		ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-		if (utils::IconButton(ICON_FA_FILE_CODE, "Copy source"))
+		if (ui::IconButton(ICON_FA_FILE_CODE, "Copy source"))
 		{
 			const std::string location = std::string(source.Path) + ":" + std::to_string(record.Line);
 			ImGui::SetClipboardText(location.c_str());
 		}
 		ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-		if (utils::IconButton(ICON_FA_XMARK, "Close"))
+		if (ui::IconButton(ICON_FA_XMARK, "Close"))
 		{
 			Select(kNoSelection);
 			return;

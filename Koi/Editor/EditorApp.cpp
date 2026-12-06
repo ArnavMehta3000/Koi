@@ -22,7 +22,7 @@
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/World.h"
@@ -567,7 +567,7 @@ namespace koi::editor
 		const std::string playShortcut  = CommandRegistry::ShortcutName(*m_commands->Find("play.toggle"));
 		const std::string pauseShortcut = CommandRegistry::ShortcutName(*m_commands->Find("play.pause"));
 
-		if (utils::IconButton(ICON_FA_PLAY, std::format("Play ({})", playShortcut).c_str(), state == PlayState::Playing, palette.Playing))
+		if (ui::IconButton(ICON_FA_PLAY, std::format("Play ({})", playShortcut).c_str(), state == PlayState::Playing, palette.Playing))
 		{
 			if (state == PlayState::Edit)
 				m_play->Play();
@@ -576,11 +576,11 @@ namespace koi::editor
 		}
 
 		ImGui::BeginDisabled(state == PlayState::Edit);
-		if (utils::IconButton(ICON_FA_PAUSE, std::format("Pause ({})", pauseShortcut).c_str(), state == PlayState::Paused, palette.Paused))
+		if (ui::IconButton(ICON_FA_PAUSE, std::format("Pause ({})", pauseShortcut).c_str(), state == PlayState::Paused, palette.Paused))
 		{
 			m_play->TogglePause();
 		}
-		if (utils::IconButton(ICON_FA_STOP, std::format("Stop ({})", playShortcut).c_str()))
+		if (ui::IconButton(ICON_FA_STOP, std::format("Stop ({})", playShortcut).c_str()))
 		{
 			m_play->Stop();
 		}

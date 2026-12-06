@@ -1,6 +1,6 @@
 #pragma once
 #include "Koi/Editor/Inspectors/ComponentInspector.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Assets/AssetTypes.h"
 #include "Koi/Engine/ECS/Prefab.h"
 #include "Koi/Engine/Core/ReflectSerializer.h"
@@ -42,7 +42,7 @@ namespace koi::editor
 			const std::string name      = file.substr(0, file.size() - koi::utils::AssetExtensionOf(file).size());
 
 			std::string dropped;
-			if (!AssetField(id, AssetKindIcon(AssetKind::Prefab), name, path, dropped, true)) return false;
+			if (!ui::AssetField(id, ui::AssetKindIcon(AssetKind::Prefab), name, path, dropped, true)) return false;
 
 			if (dropped.empty())
 			{
@@ -104,7 +104,7 @@ namespace koi::editor
 			}
 			else
 			{
-				PropertyLabel(label);
+				ui::PropertyLabel(label);
 				const std::string id = std::string("##") + label;
 
 				if constexpr (std::is_same_v<T, bool>)             return ImGui::Checkbox(id.c_str(), &value);
@@ -112,7 +112,7 @@ namespace koi::editor
 				else if constexpr (std::is_same_v<T, i32>)         return ImGui::DragInt(id.c_str(), &value);
 				else if constexpr (std::is_same_v<T, u64>)         return ImGui::InputScalar(id.c_str(), ImGuiDataType_U64, &value);
 				else if constexpr (std::is_same_v<T, std::string>) return ImGui::InputText(id.c_str(), &value);
-				else if constexpr (std::is_same_v<T, Vector3>)     return DragAxes(id.c_str(), &value.x, 3);
+				else if constexpr (std::is_same_v<T, Vector3>)     return ui::DragAxes(id.c_str(), &value.x, 3);
 				else if constexpr (std::is_enum_v<T>)              return DrawReflectedEnum(id.c_str(), value);
 				else if constexpr (kIsPrefabRef<T>)                return DrawPrefabRef(id.c_str(), value);
 				else
@@ -127,14 +127,14 @@ namespace koi::editor
 		template <typename T>
 		bool DrawReflected(T& value)
 		{
-			if (!BeginPropertyGrid("##reflected")) return false;
+			if (!ui::BeginPropertyGrid("##reflected")) return false;
 
 			bool changed = false;
 			refl::ForEachField(value, [&](const refl::FieldInfo& field, auto& member)
 			{
 				changed |= DrawReflectedField(FieldLabel(field.Name).c_str(), member);
 			});
-			EndPropertyGrid();
+			ui::EndPropertyGrid();
 			return changed;
 		}
 	}

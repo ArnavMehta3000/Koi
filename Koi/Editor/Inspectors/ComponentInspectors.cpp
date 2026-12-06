@@ -1,6 +1,6 @@
 #include "Koi/Editor/Inspectors/ComponentInspectors.h"
 #include "Koi/Editor/Inspectors/ReflectInspector.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Graphics/RenderPasses/AutoExposurePass.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/Assets/AssetTypes.h"
@@ -62,11 +62,11 @@ namespace koi::editor
 		// A property row holding an asset slot; returns the dropped path when it is the right kind
 		static std::optional<std::string> AssetRow(const char* label, std::string_view current, AssetKind kind)
 		{
-			utils::PropertyLabel(label);
+			ui::PropertyLabel(label);
 
 			const std::string name = fs::path(current).stem().string();
 			std::string dropped;
-			if (!utils::AssetField(label, utils::AssetKindIcon(kind), name, current, dropped)) return std::nullopt;
+			if (!ui::AssetField(label, ui::AssetKindIcon(kind), name, current, dropped)) return std::nullopt;
 
 			if (const AssetTypeInfo* type = koi::utils::FindAssetTypeForFile(dropped); type && type->Kind == kind)
 				return dropped;
@@ -89,23 +89,23 @@ namespace koi::editor
 			m_eulerRot = local->Rotation;
 		}
 
-		if (!utils::BeginPropertyGrid("##transform")) return;
+		if (!ui::BeginPropertyGrid("##transform")) return;
 
-		utils::PropertyLabel("Position");
-		utils::DragAxes("##Position", &local->Position.x, 3, 0.05f);
+		ui::PropertyLabel("Position");
+		ui::DragAxes("##Position", &local->Position.x, 3, 0.05f);
 
-		utils::PropertyLabel("Rotation", "Euler angles in degrees");
-		if (utils::DragAxes("##Rotation", &m_eulerDeg.x, 3, 0.5f, "%.1f"))
+		ui::PropertyLabel("Rotation", "Euler angles in degrees");
+		if (ui::DragAxes("##Rotation", &m_eulerDeg.x, 3, 0.5f, "%.1f"))
 		{
 			local->Rotation = Quaternion::CreateFromYawPitchRoll(
 				m_eulerDeg.y * kDegToRad, m_eulerDeg.x * kDegToRad, m_eulerDeg.z * kDegToRad);
 			m_eulerRot = local->Rotation;
 		}
 
-		utils::PropertyLabel("Scale");
-		utils::DragAxes("##Scale", &local->Scale.x, 3, 0.05f);
+		ui::PropertyLabel("Scale");
+		ui::DragAxes("##Scale", &local->Scale.x, 3, 0.05f);
 
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 
 	void MeshInspector::Draw(Entity e)
@@ -113,24 +113,24 @@ namespace koi::editor
 		const MeshRef* meshRef = e.TryGet<const MeshRef>();
 		if (!meshRef) return;
 
-		if (!utils::BeginPropertyGrid("##mesh")) return;
+		if (!ui::BeginPropertyGrid("##mesh")) return;
 
 		// The old handle was just released, so meshRef is stale - resume next frame
 		if (const auto dropped = AssetRow("Mesh", Meshes().GetPath(meshRef->Handle), AssetKind::Mesh))
 		{
 			ComponentOf<MeshRef>(e).Write(AssetKey(*dropped));
-			utils::EndPropertyGrid();
+			ui::EndPropertyGrid();
 			return;
 		}
 
 		if (const GPUMesh* mesh = Meshes().Get(meshRef->Handle))
 		{
-			utils::PropertyLabel("Draw Calls");
+			ui::PropertyLabel("Draw Calls");
 			ImGui::TextDisabled("%d", static_cast<i32>(mesh->DrawItems.size()));
-			utils::PropertyLabel("Materials");
+			ui::PropertyLabel("Materials");
 			ImGui::TextDisabled("%d", static_cast<i32>(mesh->Materials.size()));
 		}
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 
 	void MaterialRefInspector::Draw(Entity e)
@@ -138,10 +138,10 @@ namespace koi::editor
 		const MaterialRef* ref = e.TryGet<const MaterialRef>();
 		if (!ref) return;
 
-		if (!utils::BeginPropertyGrid("##material")) return;
+		if (!ui::BeginPropertyGrid("##material")) return;
 
 		const auto dropped = AssetRow("Material", Materials().GetPath(ref->Handle), AssetKind::Material);
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 
 		if (dropped)
 		{
@@ -157,23 +157,23 @@ namespace koi::editor
 		CameraComponent* cam = e.TryGet<CameraComponent>();
 		if (!cam) return;
 
-		if (!utils::BeginPropertyGrid("##camera")) return;
+		if (!ui::BeginPropertyGrid("##camera")) return;
 
 		f32 fovDeg = cam->FovY * kRadToDeg;
-		utils::PropertyLabel("Field of View", "Vertical, in degrees");
+		ui::PropertyLabel("Field of View", "Vertical, in degrees");
 		if (ImGui::DragFloat("##FOV", &fovDeg, 0.5f, 1.0f, 179.0f, "%.1f"))
 		{
 			cam->FovY = fovDeg * kDegToRad;
 		}
 
-		utils::PropertyLabel("Near");
+		ui::PropertyLabel("Near");
 		ImGui::DragFloat("##Near", &cam->Near, 0.01f, 0.001f, cam->Far);
-		utils::PropertyLabel("Far");
+		ui::PropertyLabel("Far");
 		ImGui::DragFloat("##Far", &cam->Far, 1.0f, cam->Near, 100000.0f);
-		utils::PropertyLabel("Primary", "The camera the game renders from");
+		ui::PropertyLabel("Primary", "The camera the game renders from");
 		ImGui::Checkbox("##Primary", &cam->Primary);
 
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 
 	void LightInspector::Draw(Entity e)
@@ -181,40 +181,40 @@ namespace koi::editor
 		Light* light = e.TryGet<Light>();
 		if (!light) return;
 
-		if (!utils::BeginPropertyGrid("##light")) return;
+		if (!ui::BeginPropertyGrid("##light")) return;
 
 		const char* types[] = { "Directional", "Point" };
 		int type = static_cast<int>(light->Type);
-		utils::PropertyLabel("Type");
+		ui::PropertyLabel("Type");
 		if (ImGui::Combo("##Type", &type, types, IM_ARRAYSIZE(types)))
 		{
 			light->Type = static_cast<LightType>(type);
 		}
 
-		utils::PropertyLabel("Color");
+		ui::PropertyLabel("Color");
 		ImGui::ColorEdit3("##Color", &light->Color.x);
-		utils::PropertyLabel("Intensity");
+		ui::PropertyLabel("Intensity");
 		ImGui::DragFloat("##Intensity", &light->Intensity, 0.1f, 0.0f, 1000.0f);
 		if (light->Type == LightType::Point)
 		{
-			utils::PropertyLabel("Range");
+			ui::PropertyLabel("Range");
 			ImGui::DragFloat("##Range", &light->Range, 0.1f, 0.0f, 1000.0f);
 		}
 
 		if (light->Type == LightType::Directional)
 		{
-			utils::PropertyLabel("Casts Shadows");
+			ui::PropertyLabel("Casts Shadows");
 			ImGui::Checkbox("##CastsShadows", &light->CastsShadows);
 			if (light->CastsShadows)
 			{
-				utils::PropertyLabel("Shadow Bias");
+				ui::PropertyLabel("Shadow Bias");
 				ImGui::DragFloat("##ShadowBias", &light->ShadowBias, 0.0001f, 0.0f, 0.05f, "%.4f");
-				utils::PropertyLabel("Shadow Extent", "Half-size of the shadow box around this entity. 0 fits the whole scene");
+				ui::PropertyLabel("Shadow Extent", "Half-size of the shadow box around this entity. 0 fits the whole scene");
 				ImGui::DragFloat("##ShadowExtent", &light->ShadowExtent, 0.5f, 0.0f, 10000.0f, "%.1f");
 			}
 		}
 
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 
 	void SkyInspector::Draw(Entity e)
@@ -222,16 +222,16 @@ namespace koi::editor
 		Sky* sky = e.TryGet<Sky>();
 		if (!sky) return;
 
-		if (!utils::BeginPropertyGrid("##sky")) return;
+		if (!ui::BeginPropertyGrid("##sky")) return;
 
 		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
 		const AssetIndexEntry* bound = index.Find(sky->Image);
 		const std::string path = bound ? bound->VirtualPath : std::string();
 		const std::string name = bound ? fs::path(path).stem().string() : (sky->Image.is_nil() ? std::string() : std::string("Missing"));
 
-		utils::PropertyLabel("Image", "An equirectangular (2:1) HDR texture. Empty leaves a flat color");
+		ui::PropertyLabel("Image", "An equirectangular (2:1) HDR texture. Empty leaves a flat color");
 		std::string dropped;
-		if (utils::AssetField("##Image", utils::AssetKindIcon(AssetKind::Texture), name, path, dropped, true))
+		if (ui::AssetField("##Image", ui::AssetKindIcon(AssetKind::Texture), name, path, dropped, true))
 		{
 			const AssetIndexEntry* entry = dropped.empty() ? nullptr : index.FindByPath(dropped);
 			if (dropped.empty())
@@ -248,19 +248,19 @@ namespace koi::editor
 			}
 		}
 
-		utils::PropertyLabel("Color", "Multiplies the image");
+		ui::PropertyLabel("Color", "Multiplies the image");
 		ImGui::ColorEdit3("##Color", &sky->Color.x);
-		utils::PropertyLabel("Intensity");
+		ui::PropertyLabel("Intensity");
 		ImGui::DragFloat("##Intensity", &sky->Intensity, 0.01f, 0.0f, 1000.0f);
 
 		f32 degrees = sky->Rotation * kRadToDeg;
-		utils::PropertyLabel("Rotation", "Around world up, in degrees");
+		ui::PropertyLabel("Rotation", "Around world up, in degrees");
 		if (ImGui::DragFloat("##Rotation", &degrees, 0.5f, -360.0f, 360.0f, "%.1f"))
 		{
 			sky->Rotation = degrees * kDegToRad;
 		}
 
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 
 	void PostProcessInspector::Draw(Entity e)
@@ -269,23 +269,23 @@ namespace koi::editor
 		if (!post) return;
 
 		ImGui::SeparatorText("Auto Exposure");
-		if (!utils::BeginPropertyGrid("##autoexposure")) return;
+		if (!ui::BeginPropertyGrid("##autoexposure")) return;
 
 		AutoExposureSettings& ae = post->AutoExposure;
-		utils::PropertyLabel("Enabled", "Off leaves the image at exposure 1");
+		ui::PropertyLabel("Enabled", "Off leaves the image at exposure 1");
 		ImGui::Checkbox("##Enabled", &ae.Enabled);
 
 		ImGui::BeginDisabled(!ae.Enabled);
-		utils::PropertyLabel("Min Log Luminance", "Darker pixels are left out of the average");
+		ui::PropertyLabel("Min Log Luminance", "Darker pixels are left out of the average");
 		ImGui::DragFloat("##MinLog", &ae.MinLogLuminance, 0.05f, -20.0f, ae.MaxLogLuminance - 0.1f, "%.2f EV");
-		utils::PropertyLabel("Max Log Luminance", "Brighter pixels count as this bright");
+		ui::PropertyLabel("Max Log Luminance", "Brighter pixels count as this bright");
 		ImGui::DragFloat("##MaxLog", &ae.MaxLogLuminance, 0.05f, ae.MinLogLuminance + 0.1f, 20.0f, "%.2f EV");
-		utils::PropertyLabel("Key Value", "The average luminance the frame is exposed to. 0.18 is middle grey");
+		ui::PropertyLabel("Key Value", "The average luminance the frame is exposed to. 0.18 is middle grey");
 		ImGui::DragFloat("##Key", &ae.KeyValue, 0.005f, 0.01f, 1.0f, "%.3f");
-		utils::PropertyLabel("Compensation");
+		ui::PropertyLabel("Compensation");
 		ImGui::DragFloat("##Compensation", &ae.ExposureCompensation, 0.05f, -10.0f, 10.0f, "%+.2f EV");
 		ImGui::EndDisabled();
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 
 		if (ae.Enabled)
 		{
@@ -304,11 +304,11 @@ namespace koi::editor
 		}
 
 		ImGui::SeparatorText("Tonemapping");
-		if (!utils::BeginPropertyGrid("##tonemap")) return;
+		if (!ui::BeginPropertyGrid("##tonemap")) return;
 
-		utils::PropertyLabel("Operator", "None clamps, to judge exposure on its own");
+		ui::PropertyLabel("Operator", "None clamps, to judge exposure on its own");
 		utils::DrawReflectedEnum("##Operator", post->Tonemap.Operator);
 
-		utils::EndPropertyGrid();
+		ui::EndPropertyGrid();
 	}
 }

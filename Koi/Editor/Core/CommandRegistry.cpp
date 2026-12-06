@@ -1,6 +1,7 @@
 #include "Koi/Editor/Core/CommandRegistry.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Logging/Logger.h"
+#include <imgui_internal.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cctype>
@@ -118,7 +119,7 @@ namespace koi::editor
 
 		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (utils::SearchBar("##filter", m_filter, "Type a command...")) m_paletteIndex = 0;
+		if (ui::SearchBar("##filter", m_filter, "Type a command...")) m_paletteIndex = 0;
 
 		if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) ++m_paletteIndex;
 		if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))   --m_paletteIndex;

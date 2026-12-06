@@ -28,6 +28,9 @@ namespace koi::editor
 		ImVec4 Error;
 		ImVec4 Playing;        // amber, tints the editor while the game runs
 		ImVec4 Paused;
+		ImVec4 AxisX;          // X/Y/Z tags on vector fields
+		ImVec4 AxisY;
+		ImVec4 AxisZ;
 
 		// The active theme's palette, set by utils::ApplyTheme
 		[[nodiscard]] static const EditorPalette& Get();

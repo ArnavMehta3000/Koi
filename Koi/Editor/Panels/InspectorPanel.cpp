@@ -2,7 +2,7 @@
 #include "Koi/Editor/Assets/AssetDatabase.h"
 #include "Koi/Editor/Core/EditorContext.h"
 #include "Koi/Editor/Inspectors/InspectorRegistry.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/ECS/ComponentRegistry.h"
 #include <IconsFontAwesome6.h>
@@ -68,7 +68,7 @@ namespace koi::editor
 
 		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		utils::SearchBar("##search", m_addFilter, "Search components...");
+		ui::SearchBar("##search", m_addFilter, "Search components...");
 		const bool submit = ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
 		ImGui::Separator();
 
@@ -155,9 +155,9 @@ namespace koi::editor
 		const std::string nameText(selected.GetName());
 		const char* name = nameText.empty() ? "(unnamed)" : nameText.c_str();
 		ImGui::AlignTextToFramePadding();
-		utils::PushHeadingFont();
+		ui::PushHeadingFont();
 		ImGui::TextUnformatted(name);
-		utils::PopHeadingFont();
+		ui::PopHeadingFont();
 
 		constexpr const char* kAddLabel = ICON_FA_PLUS "  Add Component";
 		const f32 addWidth = ImGui::CalcTextSize(kAddLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
@@ -185,10 +185,10 @@ namespace koi::editor
 			const std::string_view key = type->Key();
 			ImGui::PushID(key.data(), key.data() + key.size());
 
-			const bool expanded = utils::SectionHeader(DisplayName(key).c_str(), type->Removable());
+			const bool expanded = ui::SectionHeader(DisplayName(key).c_str(), type->Removable());
 
 			bool remove = false;
-			if (utils::BeginSectionMenu())
+			if (ui::BeginSectionMenu())
 			{
 				remove = ImGui::MenuItem(ICON_FA_TRASH "  Remove Component");
 				ImGui::EndPopup();

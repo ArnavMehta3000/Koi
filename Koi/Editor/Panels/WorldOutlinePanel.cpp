@@ -1,6 +1,6 @@
 #include "Koi/Editor/Panels/WorldOutlinePanel.h"
 #include "Koi/Editor/Core/EditorContext.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/Runtime/AppBase.h"
 #include <IconsFontAwesome6.h>
@@ -209,7 +209,7 @@ namespace koi::editor
 			m_focusRename  = true;
 		}
 
-		if (utils::IconButton(ICON_FA_PLUS, "Add entity (as a child of the selection)"))
+		if (ui::IconButton(ICON_FA_PLUS, "Add entity (as a child of the selection)"))
 		{
 			const Entity e = ecs.Spawn();
 			e.SetName("Entity_" + std::to_string(e.GetId()));
@@ -223,7 +223,7 @@ namespace koi::editor
 		ImGui::SameLine();
 		ImGui::BeginDisabled(!selected.IsAlive());
 
-		if (utils::IconButton(ICON_FA_TRASH, "Remove selected entity"))
+		if (ui::IconButton(ICON_FA_TRASH, "Remove selected entity"))
 		{
 			m_selection->Clear();
 			selected.Destroy();

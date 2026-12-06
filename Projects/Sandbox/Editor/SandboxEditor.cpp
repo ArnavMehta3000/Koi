@@ -7,7 +7,7 @@
 #include "Koi/Modules/Physics/Editor/PhysicsEditor.h"
 #include "Koi/Editor/Inspectors/InspectorRegistry.h"
 #include "Koi/Editor/Inspectors/ReflectInspector.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include <imgui.h>
 
 namespace
@@ -21,14 +21,14 @@ namespace
 			Spin* spin = e.TryGet<Spin>();
 			if (!spin) return;
 
-			if (!koi::editor::utils::BeginPropertyGrid("##spin")) return;
+			if (!koi::editor::ui::BeginPropertyGrid("##spin")) return;
 
-			koi::editor::utils::PropertyLabel("Axis");
-			koi::editor::utils::DragAxes("##Axis", &spin->Axis.x, 3, 0.01f);
-			koi::editor::utils::PropertyLabel("Speed");
+			koi::editor::ui::PropertyLabel("Axis");
+			koi::editor::ui::DragAxes("##Axis", &spin->Axis.x, 3, 0.01f);
+			koi::editor::ui::PropertyLabel("Speed");
 			ImGui::DragFloat("##Speed", &spin->Speed, 1.0f, -1440.0f, 1440.0f, "%.1f deg/s");
 
-			koi::editor::utils::EndPropertyGrid();
+			koi::editor::ui::EndPropertyGrid();
 		}
 	};
 

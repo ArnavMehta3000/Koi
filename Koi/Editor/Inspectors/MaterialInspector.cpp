@@ -1,7 +1,7 @@
 #include "Koi/Editor/Inspectors/MaterialInspector.h"
 #include "Koi/Editor/Assets/AssetDatabase.h"
 #include "Koi/Editor/Assets/MaterialWriter.h"
-#include "Koi/Editor/UI/Widgets.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Runtime/Engine.h"
@@ -51,7 +51,7 @@ namespace koi::editor
 			f32* field = FloatFieldFor(param.Name, constants);
 			if (!field) return false;
 
-			utils::PropertyLabel(DisplayName(param.Name).c_str());
+			ui::PropertyLabel(DisplayName(param.Name).c_str());
 			const std::string id = "##" + std::string(param.Name);
 			switch (param.Type)
 			{
@@ -79,13 +79,13 @@ namespace koi::editor
 			return;
 		}
 
-		if (utils::BeginPropertyGrid("##material"))
+		if (ui::BeginPropertyGrid("##material"))
 		{
-			utils::PropertyLabel("Template");
+			ui::PropertyLabel("Template");
 			ImGui::TextDisabled("%s", target->Name.c_str());
 
 			// Blend has no pass of its own yet and draws as opaque
-			utils::PropertyLabel("Alpha Mode");
+			ui::PropertyLabel("Alpha Mode");
 			int mode = static_cast<int>(m_source.Mode);
 			if (ImGui::Combo("##alpha_mode", &mode, "Opaque\0Mask\0Blend\0"))
 			{
@@ -93,7 +93,7 @@ namespace koi::editor
 				m_dirty       = true;
 			}
 
-			utils::PropertyLabel("Double Sided");
+			ui::PropertyLabel("Double Sided");
 			if (ImGui::Checkbox("##double_sided", &m_source.DoubleSided)) m_dirty = true;
 
 			for (const MaterialParam& param : target->Parameters)
@@ -101,7 +101,7 @@ namespace koi::editor
 				if (param.Type == MaterialParamType::Texture) DrawTextureSlot(database, param);
 				else if (DrawFloats(param, m_source.Constants)) m_dirty = true;
 			}
-			utils::EndPropertyGrid();
+			ui::EndPropertyGrid();
 		}
 
 		ImGui::Spacing();
@@ -134,9 +134,9 @@ namespace koi::editor
 		const std::string name  = bound ? bound->Name : (key.IsValid() ? key.Path() : std::string());
 		const std::string id(param.Name);
 
-		utils::PropertyLabel(DisplayName(param.Name).c_str());
+		ui::PropertyLabel(DisplayName(param.Name).c_str());
 		std::string dropped;
-		if (!utils::AssetField(id.c_str(), utils::AssetKindIcon(AssetKind::Texture), name, key.IsValid() ? key.Path() : std::string_view(), dropped, true)) return;
+		if (!ui::AssetField(id.c_str(), ui::AssetKindIcon(AssetKind::Texture), name, key.IsValid() ? key.Path() : std::string_view(), dropped, true)) return;
 
 		if (dropped.empty())
 		{

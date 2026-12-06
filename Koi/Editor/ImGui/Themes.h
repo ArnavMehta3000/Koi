@@ -99,6 +99,9 @@ namespace koi::editor
 			.Error         = HexColor(0xDA736C), // ProgressBar IndicatorFillCritical
 			.Playing       = HexColor(0xC99A45),
 			.Paused        = HexColor(0x8C7444),
+			.AxisX         = HexColor(0xE06C75),
+			.AxisY         = HexColor(0x98C379),
+			.AxisZ         = HexColor(0x61AFEF),
 		};
 
 		inline void ApplyZeroColors(const EditorPalette& p, ImVec4* colors)
@@ -196,6 +199,9 @@ namespace koi::editor
 			.Error         = HexColor(0xEF6461),
 			.Playing       = HexColor(0xF5A524),
 			.Paused        = HexColor(0xB07E2E),
+			.AxisX         = HexColor(0xE06C75),
+			.AxisY         = HexColor(0x98C379),
+			.AxisZ         = HexColor(0x61AFEF),
 		};
 
 		inline void ApplyObsidianColors(const EditorPalette& p, ImVec4* colors)
