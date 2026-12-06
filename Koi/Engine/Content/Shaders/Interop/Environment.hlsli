@@ -41,8 +41,9 @@ struct SHProjectRootConstants
 	DescriptorIndex CubeIndex;    // TextureCube, the baked environment
 	DescriptorIndex OutputIndex;  // RWStructuredBuffer<float4>
 	u32             SampleSize;   // samples per face edge
+	u32             SampleMip;    // the mip whose face is SampleSize wide, one texel per sample
 };
-KOI_CHECK_SIZE(SHProjectRootConstants, 12);
+KOI_CHECK_SIZE(SHProjectRootConstants, 16);
 
 KOI_INTEROP_END
 

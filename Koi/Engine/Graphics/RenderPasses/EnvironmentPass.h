@@ -31,6 +31,7 @@ namespace koi
 			GPUTextureHandle Image;
 			bool             Loaded   = false;  // the white fallback bakes until the image streams in
 			f32              Rotation = 0.0f;
+			u32              Shaders  = 0;      // Renderer::GetShaderGeneration, so F5 re-bakes
 
 			bool operator==(const BakeKey&) const = default;
 		};

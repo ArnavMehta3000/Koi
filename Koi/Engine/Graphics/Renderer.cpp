@@ -276,6 +276,7 @@ namespace koi
 			// Nothing recompiled means nothing to rebuild and no reason to stall
 			m_device->WaitForIdle();
 			m_pipelineCache.RebuildUsing(result.Changed);
+			++m_shaderGeneration;
 		}
 		return result.Failed;
 	}

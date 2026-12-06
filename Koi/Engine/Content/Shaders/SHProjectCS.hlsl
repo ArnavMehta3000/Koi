@@ -66,7 +66,7 @@ void CSMain(uint thread : SV_GroupIndex)
 		float2 uv  = (float2(texel % size, texel / size) + 0.5) * texelSize - 1.0;
 		float3 dir = normalize(CubeFaceDirection(face, uv));
 
-		AccumulateSample(dir, uv, texelSize, cube.SampleLevel(g_linearClamp, dir, 0).rgb, sh, weightSum);
+		AccumulateSample(dir, uv, texelSize, cube.SampleLevel(g_linearClamp, dir, g_root.SampleMip).rgb, sh, weightSum);
 	}
 
 	[unroll]

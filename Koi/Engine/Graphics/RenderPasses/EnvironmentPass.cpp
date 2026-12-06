@@ -2,6 +2,7 @@
 #include "Koi/Engine/Content/Shaders/Interop/Environment.hlsli"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/GPUTexture.h"
+#include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/Graphics/RenderScene.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
@@ -108,7 +109,13 @@ namespace koi
 		RGTexture specular = graph.ImportTexture(m_specularCube, "SpecularCube");
 		RGBuffer  sh   = graph.ImportBuffer(m_irradianceSH, "IrradianceSH");
 
-		const BakeKey key{ .Image = sky.Image, .Loaded = image != nullptr, .Rotation = sky.Data.Rotation };
+		const BakeKey key
+		{
+			.Image    = sky.Image,
+			.Loaded   = image != nullptr,
+			.Rotation = sky.Data.Rotation,
+			.Shaders  = Engine::Get().GetSubsystem<Renderer>().GetShaderGeneration(),
+		};
 		if (m_baked != key)
 		{
 			const DescriptorIndex imageIndex = image ? image->SRVIndex : m_config.Resources->WhiteTextureSRV;
@@ -154,7 +161,7 @@ namespace koi
 					b.Read(cube);
 					sh = b.Write(sh);
 				},
-				[this, key, cube, sh, samples = std::min(faceSize, kSHSamplesPerEdge)](ComputeContext& ctx)
+				[this, key, cube, sh, faceSize, samples = std::min(faceSize, kSHSamplesPerEdge)](ComputeContext& ctx)
 				{
 					if (m_baked != key || !ctx.SetPipeline(kSHProject)) return;
 					ctx.SetRootConstants(SHProjectRootConstants
@@ -162,6 +169,7 @@ namespace koi
 						.CubeIndex   = ctx.SRV(cube),
 						.OutputIndex = ctx.UAV(sh),
 						.SampleSize  = samples,
+						.SampleMip   = u32(std::bit_width(faceSize) - std::bit_width(samples)),
 					});
 					ctx.Dispatch(1);
 					m_projected = key;

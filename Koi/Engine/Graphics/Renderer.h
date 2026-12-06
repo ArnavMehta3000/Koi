@@ -69,6 +69,9 @@ namespace koi
 		void BeginFrame();
 		void EndFrame();
 
+		// Bumped whenever a reload recompiles something; baked results keyed on it re-bake
+		[[nodiscard]] u32 GetShaderGeneration() const noexcept { return m_shaderGeneration; }
+
 #if KOI_WITH_EDITOR
 		// Returns how many variants failed
 		u32 ReloadShaders(bool force);
@@ -107,5 +110,6 @@ namespace koi
 		DebugDrawQueue                   m_debugDraw;
 		std::optional<fs::path>          m_screenshot;  // requested for this frame
 		std::vector<TextureHandle>       m_shaderReadRequests;  // per-frame, cleared in BeginFrame
+		u32                              m_shaderGeneration = 0;
 	};
 }
