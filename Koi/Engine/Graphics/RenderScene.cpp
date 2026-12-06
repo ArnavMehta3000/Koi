@@ -77,6 +77,24 @@ namespace koi
 		if (m_sky) m_sky->Image = m_skyImage;
 	}
 
+	void RenderScene::SyncBones(RenderObject& object, const GPUMesh* mesh)
+	{
+		const Animator* animator = object.Owner.TryGet<const Animator>();
+		if (!mesh || mesh->Bones.empty() || !animator || animator->Pose->empty())
+		{
+			object.Bones.clear();
+			return;
+		}
+
+		const std::vector<Matrix>& pose = *animator->Pose;
+		object.Bones.resize(mesh->Bones.size());
+		for (size_t i = 0; i < mesh->Bones.size(); ++i)
+		{
+			const MeshBone& bone = mesh->Bones[i];
+			object.Bones[i] = bone.Joint < pose.size() ? bone.InverseBind * pose[bone.Joint] : Matrix::Identity;
+		}
+	}
+
 	void RenderScene::Sync()
 	{
 		KOI_SCOPE("RenderScene Sync");
@@ -106,6 +124,7 @@ namespace koi
 			object.World = world ? world->World : Matrix::Identity;
 
 			const GPUMesh* mesh = meshes.Get(object.Mesh);
+			SyncBones(object, mesh);
 			if (mesh && !math::IsSingular(object.World))
 			{
 				BoundingBox worldBounds;
@@ -138,8 +157,10 @@ namespace koi
 		const AssetCache<GPUMesh>&  meshes    = assets.Cache<GPUMesh>();
 		const AssetCache<Material>& materials = assets.Cache<Material>();
 
-		for (const RenderObject& object : m_objects.All())
+		const std::span<const RenderObject> objects = m_objects.All();
+		for (u32 objectSlot = 0; objectSlot < objects.size(); ++objectSlot)
 		{
+			const RenderObject& object = objects[objectSlot];
 			if (!object.Flags.HasAll(desc.Require) || object.Flags.HasAny(desc.Exclude)) continue;
 			if ((object.Layers & desc.Layers) == 0) continue;
 
@@ -160,7 +181,8 @@ namespace koi
 				BoundingBox worldBounds;
 				draw.Bounds.Transform(worldBounds, object.World);
 
-				if (!volume.Intersects(worldBounds))
+				// A posed mesh can reach outside its bind-pose bounds, so it isn't culled for now
+				if (object.Bones.empty() && !volume.Intersects(worldBounds))
 				{
 					++out.Culled;
 					continue;
@@ -187,6 +209,7 @@ namespace koi
 					.Mesh         = mesh,
 					.Draw         = &draw,
 					.ObjectIndex  = objectIndex,
+					.SceneObject  = objectSlot,
 					.Pipeline     = material ? material->Pipeline  : nullptr,
 					.MaterialSlot = material ? material->TableSlot : MaterialTable::kFallbackSlot,
 					.Masked       = material && material->IsMasked(),

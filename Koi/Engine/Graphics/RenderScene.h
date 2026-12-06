@@ -34,6 +34,8 @@ namespace koi
 		Matrix         World    = Matrix::Identity;
 		RenderFlags    Flags    = RenderFlag::CastsShadow;
 		u32            Layers   = 1;
+
+		std::vector<Matrix> Bones;  // skinning matrices in model space when an Animator poses a skinned mesh, else empty
 	};
 
 	struct RenderLight
@@ -66,6 +68,7 @@ namespace koi
 		const GPUMesh*        Mesh;
 		const GPUMeshDraw*    Draw;
 		u32                   ObjectIndex;
+		u32                   SceneObject;   // index into RenderScene::GetObjects()
 		const RasterPipeline* Pipeline;      // null = the pass decides
 		u32                   MaterialSlot;  // row in the MaterialTable
 		bool                  Masked;
@@ -145,6 +148,7 @@ namespace koi
 
 	private:
 		void SyncSky();
+		static void SyncBones(RenderObject& object, const GPUMesh* mesh);
 
 	private:
 		RecordSet<RenderObject>  m_objects;
