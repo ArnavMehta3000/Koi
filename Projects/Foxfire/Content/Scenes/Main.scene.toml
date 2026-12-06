@@ -12,14 +12,20 @@ name = 'Floor'
 
 [[entity]]
 id = 1
-name = 'Box'
+name = 'Fox'
+
+    [entity.Animator]
+    clip = '8d407005-9c04-42b7-8513-0c019b539ae9'
+    loop = true
+    playing = true
+    speed = 1.0
 
     [entity.Mesh]
-    id = '8e985361-92e3-5bd0-89b0-eabe0e977013'
+    id = '51e0a33e-d559-40ee-bf71-0ecdee53df43'
 
     [entity.Transform]
     position = [ 0.0, 0.5, 0.0 ]
-    rotation = [ 0.0, 0.0, 0.0, 1.0 ]
+    rotation = [ 0.0, 0.707107, 0.0, 0.707107 ]
     scale = [ 1.0, 1.0, 1.0 ]
 
 [[entity]]
@@ -52,5 +58,5 @@ name = 'Sun'
 
     [entity.Transform]
     position = [ 0.0, 5.0, 0.0 ]
-    rotation = [ -0.704015, 0.0, 0.0, 0.710185 ]
-    scale = [ 1.0, 1.0, 1.0 ]
+    rotation = [ -0.363418, 0.0423807, 0.0165512, 0.930514 ]
+    scale = [ 1.00001, 1.0, 1.00001 ]
