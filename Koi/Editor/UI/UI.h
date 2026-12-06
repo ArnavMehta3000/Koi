@@ -34,6 +34,10 @@ namespace koi::editor::ui
 
 	bool SearchBar(const char* id, std::string& text, const char* hint = "Search...");
 
+	void TextHint(const char* fmt, ...) IM_FMTARGS(1);
+	void TextWarning(const char* fmt, ...) IM_FMTARGS(1);
+	void TextError(const char* fmt, ...) IM_FMTARGS(1);
+
 	// PropertyLabel, then one "##" widget that fills the value column
 	bool BeginPropertyGrid(const char* id);
 	void EndPropertyGrid();
@@ -59,6 +63,7 @@ namespace koi::editor::ui
 	bool ColorProperty(const char* label, Vector3& value, const PropertyOptions& options = {});
 	bool ColorProperty(const char* label, Vector4& value, const PropertyOptions& options = {});
 	bool ComboProperty(const char* label, i32& index, std::span<const char* const> items, const PropertyOptions& options = {});
+	void ReadOnlyProperty(const char* label, const char* fmt, ...) IM_FMTARGS(2);
 
 	template <typename E> requires std::is_enum_v<E>
 	bool Property(const char* label, E& value, const PropertyOptions& options = {})

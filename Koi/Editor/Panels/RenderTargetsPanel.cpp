@@ -1,4 +1,5 @@
 #include "Koi/Editor/Panels/RenderTargetsPanel.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/RHI/Device.h"
@@ -99,7 +100,7 @@ namespace koi::editor
 		const auto&    watched = capture.GetWatched();
 		if (!watched)
 		{
-			ImGui::TextDisabled("Pick a target on the left.");
+			ui::TextHint("Pick a target on the left.");
 			return;
 		}
 
@@ -127,7 +128,7 @@ namespace koi::editor
 		{
 			if (const Texture* tex = device.Get(out->Texture))
 			{
-				ImGui::TextDisabled("%ux%u  %s", tex->Desc.Width, tex->Desc.Height, std::string(refl::EnumName<Format, 192>(tex->Desc.Format)).c_str());
+				ui::TextHint("%ux%u  %s", tex->Desc.Width, tex->Desc.Height, std::string(refl::EnumName<Format, 192>(tex->Desc.Format)).c_str());
 			}
 		}
 
@@ -135,7 +136,7 @@ namespace koi::editor
 		const Texture*      tex     = device.Get(preview);
 		if (!tex)
 		{
-			ImGui::TextDisabled("'%s v%u' was not produced this frame.", watched->Name.c_str(), watched->Version);
+			ui::TextHint("'%s v%u' was not produced this frame.", watched->Name.c_str(), watched->Version);
 			return;
 		}
 

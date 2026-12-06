@@ -212,7 +212,7 @@ namespace koi::editor
 		DrawNameCell(entry);
 
 		ImGui::TableNextColumn();
-		if (type) ImGui::TextDisabled("%.*s", static_cast<int>(type->Name.size()), type->Name.data());
+		if (type) ui::TextHint("%.*s", static_cast<int>(type->Name.size()), type->Name.data());
 
 		ImGui::TableNextColumn();
 		const std::string_view label = koi::utils::ToString(state);
@@ -284,7 +284,7 @@ namespace koi::editor
 	{
 		if (!ImGui::BeginPopupContextItem()) return;
 
-		ImGui::TextDisabled("%s", entry.VirtualPath.c_str());
+		ui::TextHint("%s", entry.VirtualPath.c_str());
 		ImGui::Separator();
 
 		// Engine content is not the project's to edit
@@ -337,11 +337,11 @@ namespace koi::editor
 
 		if (referencers.empty())
 		{
-			ImGui::TextDisabled("Nothing else references it");
+			ui::TextHint("Nothing else references it");
 		}
 		else
 		{
-			ImGui::TextColored(EditorPalette::Get().Warning, "Referenced by %zu file(s):", referencers.size());
+			ui::TextWarning("Referenced by %zu file(s):", referencers.size());
 
 			if (ImGui::BeginChild("Referencers", ImVec2(0.0f, 96.0f), ImGuiChildFlags_Borders))
 			{
@@ -352,7 +352,7 @@ namespace koi::editor
 			}
 			ImGui::EndChild();
 
-			ImGui::TextDisabled("Those references will dangle until they are edited");
+			ui::TextHint("Those references will dangle until they are edited");
 		}
 
 		ImGui::Spacing();

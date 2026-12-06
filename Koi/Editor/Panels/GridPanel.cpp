@@ -1,5 +1,6 @@
 #include "Koi/Editor/Panels/GridPanel.h"
 #include "Koi/Editor/Core/EditorContext.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
@@ -47,7 +48,7 @@ namespace koi::editor
 		GridPass* pass = FindPass();
 		if (!pass)
 		{
-			ImGui::TextDisabled("The active render pipeline has no grid pass.");
+			ui::TextHint("The active render pipeline has no grid pass.");
 			return;
 		}
 
@@ -80,7 +81,7 @@ namespace koi::editor
 		ImGui::ColorEdit4("Major", &s.ThickColor.x, kColorFlags);
 		ImGui::ColorEdit4("X Axis", &s.AxisXColor.x, kColorFlags);
 		ImGui::ColorEdit4("Z Axis", &s.AxisZColor.x, kColorFlags);
-		ImGui::TextDisabled("Alpha is the line's peak opacity.");
+		ui::TextHint("Alpha is the line's peak opacity.");
 
 		ImGui::EndDisabled();
 

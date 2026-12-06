@@ -2,6 +2,7 @@
 #include "Koi/Editor/ImGui/EditorPalette.h"
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
+#include <cstdarg>
 
 namespace koi::editor::ui
 {
@@ -169,6 +170,30 @@ namespace koi::editor::ui
 		return changed;
 	}
 
+	void TextHint(const char* fmt, ...)
+	{
+		va_list args;
+		va_start(args, fmt);
+		ImGui::TextDisabledV(fmt, args);
+		va_end(args);
+	}
+
+	void TextWarning(const char* fmt, ...)
+	{
+		va_list args;
+		va_start(args, fmt);
+		ImGui::TextColoredV(EditorPalette::Get().Warning, fmt, args);
+		va_end(args);
+	}
+
+	void TextError(const char* fmt, ...)
+	{
+		va_list args;
+		va_start(args, fmt);
+		ImGui::TextColoredV(EditorPalette::Get().Error, fmt, args);
+		va_end(args);
+	}
+
 	bool BeginPropertyGrid(const char* id)
 	{
 		constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
@@ -246,6 +271,15 @@ namespace koi::editor::ui
 	bool ComboProperty(const char* label, i32& index, std::span<const char* const> items, const PropertyOptions& options)
 	{
 		return Row(label, options, [&] { return ImGui::Combo("##value", &index, items.data(), static_cast<i32>(items.size())); });
+	}
+
+	void ReadOnlyProperty(const char* label, const char* fmt, ...)
+	{
+		PropertyLabel(label);
+		va_list args;
+		va_start(args, fmt);
+		ImGui::TextDisabledV(fmt, args);
+		va_end(args);
 	}
 
 	bool SectionHeader(const char* label, bool hasMenu)

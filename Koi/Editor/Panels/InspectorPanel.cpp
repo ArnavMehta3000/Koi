@@ -123,7 +123,7 @@ namespace koi::editor
 			}
 		}
 
-		if (!anyShown) ImGui::TextDisabled("No components match");
+		if (!anyShown) ui::TextHint("No components match");
 		ImGui::EndChild();
 
 		if (toAdd)
@@ -148,7 +148,7 @@ namespace koi::editor
 
 		if (!selected.IsAlive())
 		{
-			ImGui::TextDisabled("Select a node");
+			ui::TextHint("Select a node");
 			return;
 		}
 
@@ -209,7 +209,7 @@ namespace koi::editor
 				}
 				else
 				{
-					ImGui::TextDisabled("No inspector registered");
+					ui::TextHint("No inspector registered");
 				}
 			}
 

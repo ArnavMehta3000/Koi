@@ -540,7 +540,7 @@ namespace koi::editor
 
 		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
 		const bool submit = ImGui::InputTextWithHint("##name", "Name", &m_newSceneName, ImGuiInputTextFlags_EnterReturnsTrue);
-		ImGui::TextDisabled("Content/Scenes/%s.scene.toml", m_newSceneName.c_str());
+		ui::TextHint("Content/Scenes/%s.scene.toml", m_newSceneName.c_str());
 
 		ImGui::BeginDisabled(m_newSceneName.empty());
 		if (ImGui::Button("Create") || (submit && !m_newSceneName.empty()))

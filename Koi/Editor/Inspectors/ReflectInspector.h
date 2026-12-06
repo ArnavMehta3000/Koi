@@ -96,7 +96,7 @@ namespace koi::editor
 			else
 			{
 				ui::PropertyLabel(label);
-				ImGui::TextDisabled("(no widget)");
+				ui::TextHint("(no widget)");
 				return false;
 			}
 		}

@@ -55,7 +55,7 @@ namespace koi::editor
 			ImGui::GetWindowDrawList()->AddLine(ImVec2(x, min.y), ImVec2(x, max.y), ImGui::GetColorU32(ImGuiCol_PlotLinesHovered), 2.0f);
 			ImGui::SetItemTooltip("Log luminance from %.1f to %.1f. The line is the frame's average", s.MinLogLuminance, s.MaxLogLuminance);
 
-			ImGui::TextDisabled("Exposure x%.3f (%+.2f EV)   Avg luminance %.4f   Black pixels %u",
+			ui::TextHint("Exposure x%.3f (%+.2f EV)   Avg luminance %.4f   Black pixels %u",
 				stats.Exposure, std::log2(std::max(stats.Exposure, 1e-6f)), avgLum, stats.Bins[0]);
 		}
 
@@ -125,10 +125,8 @@ namespace koi::editor
 
 		if (const GPUMesh* mesh = Meshes().Get(meshRef->Handle))
 		{
-			ui::PropertyLabel("Draw Calls");
-			ImGui::TextDisabled("%d", static_cast<i32>(mesh->DrawItems.size()));
-			ui::PropertyLabel("Materials");
-			ImGui::TextDisabled("%d", static_cast<i32>(mesh->Materials.size()));
+			ui::ReadOnlyProperty("Draw Calls", "%d", static_cast<i32>(mesh->DrawItems.size()));
+			ui::ReadOnlyProperty("Materials", "%d", static_cast<i32>(mesh->Materials.size()));
 		}
 		ui::EndPropertyGrid();
 	}
@@ -149,7 +147,7 @@ namespace koi::editor
 			return;
 		}
 
-		ImGui::TextDisabled("Select the .kmat in the Assets panel to edit it");
+		ui::TextHint("Select the .kmat in the Assets panel to edit it");
 	}
 
 	void CameraInspector::Draw(Entity e)
@@ -277,7 +275,7 @@ namespace koi::editor
 				}
 				else
 				{
-					ImGui::TextDisabled("Waiting for the GPU...");
+					ui::TextHint("Waiting for the GPU...");
 				}
 			}
 		}

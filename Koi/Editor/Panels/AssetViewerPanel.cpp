@@ -1,6 +1,7 @@
 #include "Koi/Editor/Panels/AssetViewerPanel.h"
 #include "Koi/Editor/Core/EditorContext.h"
 #include "Koi/Editor/Selection.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Assets/AssetTypes.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/Renderer.h"
@@ -75,11 +76,11 @@ namespace koi::editor
 		ImGui::SetCursorPos(ImVec2(origin.x + 12.0f, origin.y + 12.0f));
 		if (m_unsupported.empty())
 		{
-			ImGui::TextDisabled("Select a mesh or material in the Assets panel");
+			ui::TextHint("Select a mesh or material in the Assets panel");
 		}
 		else
 		{
-			ImGui::TextDisabled("No 3D preview for %.*s; select a mesh or material", static_cast<int>(m_unsupported.size()), m_unsupported.data());
+			ui::TextHint("No 3D preview for %.*s; select a mesh or material", static_cast<int>(m_unsupported.size()), m_unsupported.data());
 		}
 	}
 }

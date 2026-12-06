@@ -2,7 +2,7 @@
 #include "Koi/Editor/Assets/AssetDatabase.h"
 #include "Koi/Editor/Assets/ImportQueue.h"
 #include "Koi/Editor/Core/EditorContext.h"
-#include "Koi/Editor/ImGui/EditorPalette.h"
+#include "Koi/Editor/UI/UI.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -63,8 +63,8 @@ namespace koi::editor
 
 		if (m_queue->Pending().empty() && m_queue->History().empty())
 		{
-			ImGui::TextDisabled("Drag images or glTF models from Explorer onto the editor window to import them");
-			ImGui::TextDisabled("PNG, JPG, TGA, BMP, TIFF, DDS and HDR all valid");
+			ui::TextHint("Drag images or glTF models from Explorer onto the editor window to import them");
+			ui::TextHint("PNG, JPG, TGA, BMP, TIFF, DDS and HDR all valid");
 		}
 
 		if (!m_queue->Pending().empty())
@@ -172,7 +172,7 @@ namespace koi::editor
 
 			ImGui::TableNextColumn();
 			ImGui::AlignTextToFramePadding();
-			ImGui::TextDisabled("%s", DescribeFormat(OutputFormatFor(item.Texture)).data());
+			ui::TextHint("%s", DescribeFormat(OutputFormatFor(item.Texture)).data());
 
 			ImGui::TableNextColumn();
 			if (ImGui::SmallButton("x")) removeAt = i;
@@ -267,11 +267,11 @@ namespace koi::editor
 						break;
 					case ImportStatus::Failed:
 						ImGui::AlignTextToFramePadding();
-						ImGui::TextColored(EditorPalette::Get().Error, "Failed: %s", item.Error.c_str());
+						ui::TextError("Failed: %s", item.Error.c_str());
 						break;
 					case ImportStatus::Cancelled:
 						ImGui::AlignTextToFramePadding();
-						ImGui::TextDisabled("Cancelled");
+						ui::TextHint("Cancelled");
 						break;
 				}
 

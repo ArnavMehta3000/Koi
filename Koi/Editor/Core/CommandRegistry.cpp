@@ -138,12 +138,12 @@ namespace koi::editor
 			if (const char* shortcut = ShortcutName(command); *shortcut)
 			{
 				ImGui::SameLine(ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(shortcut).x + ImGui::GetCursorPosX());
-				ImGui::TextDisabled("%s", shortcut);
+				ui::TextHint("%s", shortcut);
 			}
 			ImGui::PopID();
 		}
 
-		if (matches.empty()) ImGui::TextDisabled("No matching command");
+		if (matches.empty()) ui::TextHint("No matching command");
 
 		if (chosen)
 		{

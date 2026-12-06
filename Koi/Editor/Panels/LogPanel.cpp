@@ -419,7 +419,7 @@ namespace koi::editor
 		}
 
 		ImGui::TableSetColumnIndex(1);
-		ImGui::TextDisabled("%8.3f", record.Time);
+		ui::TextHint("%8.3f", record.Time);
 
 		ImGui::TableSetColumnIndex(2);
 		CategoryPill(record.Category);
@@ -436,7 +436,7 @@ namespace koi::editor
 		if (newline)
 		{
 			ImGui::SameLine();
-			ImGui::TextDisabled(ICON_FA_ELLIPSIS);
+			ui::TextHint(ICON_FA_ELLIPSIS);
 		}
 
 		ImGui::PopID();
@@ -454,7 +454,7 @@ namespace koi::editor
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextColored(LevelColor(record.Level), "%s  %s", LevelIcon(record.Level), koi::utils::ToString(record.Level).data());
 		ImGui::SameLine();
-		ImGui::TextDisabled("%.3fs", record.Time);
+		ui::TextHint("%.3fs", record.Time);
 		ImGui::SameLine();
 		CategoryPill(record.Category);
 		ImGui::SameLine();

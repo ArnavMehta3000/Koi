@@ -66,7 +66,7 @@ namespace koi::editor
 	{
 		if (entry.VirtualPath != m_loaded) Load(entry);
 
-		ImGui::TextDisabled("%s", entry.VirtualPath.c_str());
+		ui::TextHint("%s", entry.VirtualPath.c_str());
 		ImGui::Separator();
 		ImGui::Spacing();
 
@@ -74,14 +74,13 @@ namespace koi::editor
 		const MaterialTemplate*  target    = m_source.Template.empty() ? templates.Default() : templates.Find(m_source.Template);
 		if (!target)
 		{
-			ImGui::TextDisabled("No material template registered");
+			ui::TextHint("No material template registered");
 			return;
 		}
 
 		if (ui::BeginPropertyGrid("##material"))
 		{
-			ui::PropertyLabel("Template");
-			ImGui::TextDisabled("%s", target->Name.c_str());
+			ui::ReadOnlyProperty("Template", "%s", target->Name.c_str());
 
 			// Blend has no pass of its own yet and draws as opaque
 			if (ui::Property("Alpha Mode", m_source.Mode)) m_dirty = true;
@@ -105,7 +104,7 @@ namespace koi::editor
 		if (m_dirty)
 		{
 			ImGui::SameLine();
-			ImGui::TextDisabled("unsaved");
+			ui::TextHint("unsaved");
 		}
 	}
 
