@@ -18,6 +18,12 @@ namespace koi
 		EntityBuilder& Scaled(const Vector3& scale);
 		EntityBuilder& Scaled(f32 uniform) { return Scaled(Vector3(uniform, uniform, uniform)); }
 
+		EntityBuilder& Flagged(EntityFlags flags)
+		{
+			m_entity.SetFlags(m_entity.GetFlags() | flags);
+			return *this;
+		}
+
 		template<typename T>
 		EntityBuilder& With(T&& component)
 		{

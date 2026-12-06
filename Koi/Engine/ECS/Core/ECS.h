@@ -1,5 +1,6 @@
 #pragma once
 #include "Koi/Engine/Core/Assert.h"
+#include "Koi/Engine/Core/EnumFlags.h"
 #include "Koi/Engine/Core/Handle.h"
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Core/TypeIndex.h"
@@ -25,6 +26,17 @@ namespace koi
 	struct EntityTag;
 	using EntityHandle = Handle<EntityTag>;
 	using EntityID     = u64;
+
+	enum class EntityFlag : u8
+	{
+		NoSave = 1u << 0,  // left out of scene files (incl children)
+	};
+}
+KOI_ENABLE_ENUM_FLAGS(koi::EntityFlag);
+
+namespace koi
+{
+	using EntityFlags = EnumFlag<EntityFlag>;
 
 	template<typename T>
 	concept Component = std::is_object_v<T> && std::move_constructible<std::remove_const_t<T>>;
@@ -93,6 +105,11 @@ namespace koi
 
 		[[nodiscard]] std::string_view GetName() const;
 		void SetName(std::string_view name) const;
+
+		[[nodiscard]] EntityFlags GetFlags() const;
+		void SetFlags(EntityFlags flags) const;
+		[[nodiscard]] bool HasFlag(EntityFlag flag) const { return GetFlags().Has(flag); }
+		void SetFlag(EntityFlag flag, bool on = true) const;
 
 		[[nodiscard]] Entity GetParent() const;
 		void SetParent(Entity parent) const;  // a null parent detaches
@@ -316,6 +333,9 @@ namespace koi
 		[[nodiscard]] std::string_view GetName(EntityHandle handle) const { return m_nodes[handle.GetIndex()].Name; }
 		void SetName(EntityHandle handle, std::string_view name) { m_nodes[handle.GetIndex()].Name = name; }
 
+		[[nodiscard]] EntityFlags GetFlags(EntityHandle handle) const { return m_nodes[handle.GetIndex()].Flags; }
+		void SetFlags(EntityHandle handle, EntityFlags flags) { m_nodes[handle.GetIndex()].Flags = flags; }
+
 		[[nodiscard]] EntityHandle GetParent(EntityHandle handle) const { return m_nodes[handle.GetIndex()].Parent; }
 		void SetParent(EntityHandle child, EntityHandle parent);
 		[[nodiscard]] std::vector<Entity> Children(EntityHandle handle);
@@ -349,6 +369,7 @@ namespace koi
 		{
 			u32          Generation = 0;
 			bool         Alive      = false;
+			EntityFlags  Flags;
 			std::string  Name;
 			EntityHandle Parent, FirstChild, LastChild, Prev, Next;
 		};

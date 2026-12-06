@@ -272,6 +272,7 @@ namespace koi
 		node.Alive      = false;
 		node.Generation = (node.Generation + 1) & EntityHandle::GENERATION_MASK;
 		node.Name.clear();
+		node.Flags.Clear();
 		node.FirstChild = node.LastChild = {};
 		m_free.push_back(handle.GetIndex());
 	}
@@ -356,6 +357,22 @@ namespace koi
 	void Entity::SetName(std::string_view name) const
 	{
 		if (IsAlive()) m_ecs->SetName(m_handle, name);
+	}
+
+	EntityFlags Entity::GetFlags() const
+	{
+		return IsAlive() ? m_ecs->GetFlags(m_handle) : EntityFlags{};
+	}
+
+	void Entity::SetFlags(EntityFlags flags) const
+	{
+		if (IsAlive()) m_ecs->SetFlags(m_handle, flags);
+	}
+
+	void Entity::SetFlag(EntityFlag flag, bool on) const
+	{
+		EntityFlags flags = GetFlags();
+		SetFlags(on ? flags.Set(flag) : flags.Unset(flag));
 	}
 
 	Entity Entity::GetParent() const
