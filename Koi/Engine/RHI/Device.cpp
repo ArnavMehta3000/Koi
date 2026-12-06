@@ -901,13 +901,35 @@ namespace koi
 			throw std::runtime_error("Bindless needs root signature version 1.1 or higher");
 		}
 
-		auto rootParam = CD3DX12_ROOT_PARAMETER1();
-		rootParam.InitAsConstants(MAX_PUSH_CONSTANT_U32S, 0, 0, D3D12_SHADER_VISIBILITY_ALL);
+		std::array<CD3DX12_ROOT_PARAMETER1, 2> rootParams;
+		rootParams[ROOT_SLOT_CONSTANTS].InitAsConstants(MAX_PUSH_CONSTANT_U32S, 0, 0, D3D12_SHADER_VISIBILITY_ALL);
+		rootParams[ROOT_SLOT_VIEW].InitAsConstantBufferView(1, 0, D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE, D3D12_SHADER_VISIBILITY_ALL);
+
+		const auto staticSampler = [](u32 reg, D3D12_FILTER filter, D3D12_TEXTURE_ADDRESS_MODE u, D3D12_TEXTURE_ADDRESS_MODE v)
+		{
+			return CD3DX12_STATIC_SAMPLER_DESC(reg, filter, u, v, v);
+		};
+
+		constexpr auto kWrap  = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		constexpr auto kClamp = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+
+		// Registers must match Shaders/Common.hlsli
+		std::array staticSamplers =
+		{
+			staticSampler(0, D3D12_FILTER_MIN_MAG_MIP_POINT,  kClamp, kClamp),
+			staticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR, kClamp, kClamp),
+			staticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, kWrap,  kWrap),
+			staticSampler(3, D3D12_FILTER_ANISOTROPIC,        kWrap,  kWrap),
+			staticSampler(4, D3D12_FILTER_MIN_MAG_MIP_LINEAR, kWrap,  kClamp),
+			CD3DX12_STATIC_SAMPLER_DESC(5, D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT,
+				D3D12_TEXTURE_ADDRESS_MODE_BORDER, D3D12_TEXTURE_ADDRESS_MODE_BORDER, D3D12_TEXTURE_ADDRESS_MODE_BORDER,
+				0.0f, 16, D3D12_COMPARISON_FUNC_LESS_EQUAL, D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE),
+		};
 
 		auto desc = CD3DX12_VERSIONED_ROOT_SIGNATURE_DESC();
 		desc.Init_1_1(
-			1, &rootParam,
-			0, nullptr,
+			static_cast<u32>(rootParams.size()), rootParams.data(),
+			static_cast<u32>(staticSamplers.size()), staticSamplers.data(),
 			D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT |
 			D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED  |  // For bindless
 			D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED			// For bindless

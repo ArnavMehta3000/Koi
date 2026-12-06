@@ -58,8 +58,10 @@ namespace koi
 		};
 		m_cmdList->SetDescriptorHeaps(static_cast<u32>(heaps.size()), heaps.data());
 
-		m_recording    = true;
-		m_computeBound = false;
+		m_recording     = true;
+		m_computeBound  = false;
+		m_pipelineBound = false;
+		m_viewConstants = 0;
 	}
 
 	void CommandList::End()
@@ -260,6 +262,33 @@ namespace koi
 			m_cmdList->SetGraphicsRootSignature(m_device->GetRootSignature());
 			m_cmdList->IASetPrimitiveTopology(pipeline->Topology);
 		}
+
+		m_pipelineBound = true;
+		BindViewConstants();
+	}
+
+	void CommandList::SetViewConstants(u64 gpuAddress)
+	{
+		KOI_ASSERT(gpuAddress % D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT == 0, "View constants must be 256-byte aligned");
+		m_viewConstants = gpuAddress;
+		if (m_pipelineBound)
+		{
+			BindViewConstants();
+		}
+	}
+
+	void CommandList::BindViewConstants()
+	{
+		if (!m_viewConstants) return;
+
+		if (m_computeBound)
+		{
+			m_cmdList->SetComputeRootConstantBufferView(ROOT_SLOT_VIEW, m_viewConstants);
+		}
+		else
+		{
+			m_cmdList->SetGraphicsRootConstantBufferView(ROOT_SLOT_VIEW, m_viewConstants);
+		}
 	}
 
 	void CommandList::SetVertexBuffer(u32 slot, BufferHandle h)
@@ -299,11 +328,11 @@ namespace koi
 	{
 		if (m_computeBound)
 		{
-			m_cmdList->SetComputeRoot32BitConstants(0, count32BitValues, data, destOffsetIn32BitValues);
+			m_cmdList->SetComputeRoot32BitConstants(ROOT_SLOT_CONSTANTS, count32BitValues, data, destOffsetIn32BitValues);
 		}
 		else
 		{
-			m_cmdList->SetGraphicsRoot32BitConstants(0, count32BitValues, data, destOffsetIn32BitValues);
+			m_cmdList->SetGraphicsRoot32BitConstants(ROOT_SLOT_CONSTANTS, count32BitValues, data, destOffsetIn32BitValues);
 		}
 	}
 

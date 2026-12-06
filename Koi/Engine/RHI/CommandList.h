@@ -48,6 +48,8 @@ namespace koi
 		void SetIndexBuffer(BufferHandle h);
 		void SetRootConstants(const void* data, u32 count32BitValues, u32 destOffsetIn32BitValues = 0);
 
+		void SetViewConstants(u64 gpuAddress);
+
 		// Draw
 		void Draw(u32 vertexCount, u32 instanceCount = 1, u32 startVertex = 0, u32 startInstance = 0);
 		void DrawIndexed(u32 indexCount, u32 instanceCount = 1, u32 startIndex = 0, i32 vertexOffset = 0, u32 startInstance = 0);
@@ -57,11 +59,16 @@ namespace koi
 		void CopyBuffer(BufferHandle dst, u64 dstOffset, BufferHandle src, u64 srcOffset, u64 size);
 
 	private:
+		void BindViewConstants();
+
+	private:
 		GfxDevice*                          m_device    = nullptr;
 		CommandAllocator*                   m_allocator = nullptr;
 		D3D12_COMMAND_LIST_TYPE             m_type      = D3D12_COMMAND_LIST_TYPE_DIRECT;
 		bool                                m_recording = false;
 		bool                                m_computeBound = false;  // picks the root signature SetRootConstants writes to
+		bool                                m_pipelineBound = false;
+		u64                                 m_viewConstants = 0;
 		ComPtr<dx12::GraphicsCommandList>   m_cmdList;
 		std::vector<D3D12_RESOURCE_BARRIER> m_pendingBarriers;
 	};

@@ -12,6 +12,9 @@ namespace koi
 	static constexpr u32 MAX_RENDER_TARGETS     = 8;  // D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
 	static constexpr u32 MAX_PUSH_CONSTANT_U32S = 32;
 
+	static constexpr u32 ROOT_SLOT_CONSTANTS = 0;  // b0
+	static constexpr u32 ROOT_SLOT_VIEW      = 1;  // b1
+
 	template <typename T>
 	using FrameArray = std::array<T, FRAMES_IN_FLIGHT>;
 

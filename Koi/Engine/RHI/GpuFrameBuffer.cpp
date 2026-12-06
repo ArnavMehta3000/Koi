@@ -53,6 +53,14 @@ namespace koi
 		return (EnumFlag(m_usage).Has(BufferUsage::Storage)) ? buf->SRVIndex : buf->CBVIndex;
 	}
 
+	u64 GpuFrameBufferBase::GetGPUAddress(u32 frameSlot) const
+	{
+		if (!m_device) return 0;
+
+		const Buffer* buf = m_device->Get(m_buffers[frameSlot]);
+		return buf ? buf->GPUAddress : 0;
+	}
+
 	void GpuFrameBufferBase::Reserve(u32 frameSlot, u32 count)
 	{
 		ZoneScoped;

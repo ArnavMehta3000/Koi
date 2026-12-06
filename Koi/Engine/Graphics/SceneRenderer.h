@@ -1,5 +1,7 @@
 #pragma once
+#include "Koi/Engine/Content/Shaders/Interop/View.hlsli"
 #include "Koi/Engine/Graphics/RenderFeature.h"
+#include "Koi/Engine/RHI/GpuFrameBuffer.h"
 #include "Koi/Engine/RHI/RenderGraph/RenderGraph.h"
 #include <string>
 #include <string_view>
@@ -35,6 +37,7 @@ namespace koi
 	private:
 		friend class Renderer;
 		void Execute(CommandList& cmd);
+		void UploadViewConstants(const RenderView& view);
 
 	private:
 		Renderer*      m_renderer = nullptr;
@@ -43,5 +46,7 @@ namespace koi
 		RenderGraph    m_graph;
 		TargetCapture* m_capture = nullptr;
 		TextureHandle  m_output;
+
+		GpuFrameBuffer<ViewConstants> m_viewConstants;
 	};
 }

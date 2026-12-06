@@ -18,6 +18,7 @@ namespace koi
 
 		// Bindless index for this frame slot, or INVALID_DESCRIPTOR before the first upload.
 		[[nodiscard]] DescriptorIndex GetDescriptorIndex(u32 frameSlot) const;
+		[[nodiscard]] u64             GetGPUAddress(u32 frameSlot) const;
 		[[nodiscard]] BufferHandle    GetBuffer(u32 frameSlot) const { return m_buffers[frameSlot]; }
 		[[nodiscard]] u32             GetCapacity(u32 frameSlot) const { return m_capacity[frameSlot]; }
 
