@@ -14,6 +14,15 @@ struct Vertex
 };
 KOI_CHECK_SIZE(Vertex, 48);
 
+// Parallel to Vertex in a skinned mesh. Joints are four u16 indices into the mesh's bone list, two per u32
+struct SkinVertex
+{
+	Vector4 Weights;
+	u32     Joints01;
+	u32     Joints23;
+};
+KOI_CHECK_SIZE(SkinVertex, 24);
+
 // StructuredBuffer element, one per drawn entity. Rebuilt every frame
 struct PerObjectData
 {

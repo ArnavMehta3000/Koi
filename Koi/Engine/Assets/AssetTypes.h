@@ -14,6 +14,8 @@ namespace koi
 		Scene,
 		Material,
 		Prefab,
+		Skeleton,
+		Animation,
 	};
 
 	enum class AssetState : u8
@@ -39,6 +41,8 @@ namespace koi
 		inline constexpr std::array kSceneExt    = { ".scene.toml"sv };
 		inline constexpr std::array kMaterialExt = { ".kmat"sv };
 		inline constexpr std::array kPrefabExt   = { ".prefab.toml"sv };
+		inline constexpr std::array kSkeletonExt = { ".kskel"sv };
+		inline constexpr std::array kAnimExt     = { ".kanim"sv };
 	}
 
 	inline constexpr std::array kAssetTypes = std::to_array<AssetTypeInfo>(
@@ -48,7 +52,9 @@ namespace koi
 		{ AssetKind::Shader,   "shader",   internal::kShaderExt   },
 		{ AssetKind::Scene,    "scene",    internal::kSceneExt    },
 		{ AssetKind::Material, "material", internal::kMaterialExt },
-		{ AssetKind::Prefab,   "prefab",   internal::kPrefabExt   },
+		{ AssetKind::Prefab,    "prefab",    internal::kPrefabExt   },
+		{ AssetKind::Skeleton,  "skeleton",  internal::kSkeletonExt },
+		{ AssetKind::Animation, "animation", internal::kAnimExt     },
 	});
 
 	namespace utils
