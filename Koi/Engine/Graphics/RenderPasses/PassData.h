@@ -2,6 +2,7 @@
 #include "Koi/Engine/Content/Shaders/Interop/View.hlsli"
 #include "Koi/Engine/RHI/RenderGraph/RGHandles.h"
 #include "Koi/Engine/Math/MathTypes.h"
+#include <vector>
 
 namespace koi
 {
@@ -27,6 +28,17 @@ namespace koi
 			c.InvTargetSize     = Vector2(1.0f / targetSize.x, 1.0f / targetSize.y);
 			c.NearZ             = nearZ;
 			c.FarZ              = farZ;
+		}
+	};
+
+	struct SkinnedVertices  // absent when nothing is skinned this frame
+	{
+		std::vector<u32>      SlotOfObject;  // RenderScene object index -> Buffers, ~0u for one drawn in its bind pose
+		std::vector<RGBuffer> Buffers;       // posed copy of each skinned object's vertex buffer
+
+		[[nodiscard]] RGBuffer For(u32 sceneObject) const
+		{
+			return sceneObject < SlotOfObject.size() && SlotOfObject[sceneObject] != ~0u ? Buffers[SlotOfObject[sceneObject]] : RGBuffer{};
 		}
 	};
 

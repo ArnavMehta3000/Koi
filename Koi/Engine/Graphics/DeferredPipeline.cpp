@@ -8,6 +8,7 @@
 #include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/LightingPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/ShadowPass.h"
+#include "Koi/Engine/Graphics/RenderPasses/SkinningPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/SkyPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/TonemapPass.h"
 #include "Koi/Engine/Graphics/Renderer.h"
@@ -21,6 +22,8 @@ namespace koi
 		GfxDevice* device               = &renderer.GetDevice();
 		RendererResources* defResources = &renderer.GetDefaultResources();
 
+		// First: every pass that draws meshes reads the posed vertices it publishes
+		features.Add<SkinningPass>(SkinningPass::Config{ .Device = device });
 		features.Add<ShadowPass>(ShadowPass::Config{ .Device = device });
 
 		features.Add<GBufferPass>(GBufferPass::Config

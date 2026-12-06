@@ -31,5 +31,6 @@ namespace koi
 
 		GpuFrameBuffer<PerObjectData> m_objects;
 		MeshGatherResult              m_gather;
+		SkinnedVertices               m_skinned;  // this frame's, copied off the blackboard
 	};
 }

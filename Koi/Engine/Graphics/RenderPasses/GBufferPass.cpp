@@ -39,9 +39,17 @@ namespace koi
 		RGTexture depth = target(Format::D32_FLOAT, "Depth");
 		RGTexture hdr   = target(Format::R16G16B16A16_FLOAT, "HDRColor");  // emissive goes straight in
 
+		const SkinnedVertices* skinned = graph.GetBlackboard().TryGet<SkinnedVertices>();
+		m_skinned = skinned ? *skinned : SkinnedVertices{};
+
 		graph.AddPass<RasterPass>("GBuffer",
 			[&](RGBuilder& b)
 			{
+				for (const RGBuffer posed : m_skinned.Buffers)
+				{
+					b.Read(posed);
+				}
+
 				out.Albedo   = b.ColorTarget(out.Albedo,   LoadOp::Clear);
 				out.Normals  = b.ColorTarget(out.Normals,  LoadOp::Clear);
 				out.Material = b.ColorTarget(out.Material, LoadOp::Clear);
@@ -91,13 +99,14 @@ namespace koi
 				boundMesh = item.Mesh;
 			}
 
-			const GPUMeshDraw& d = *item.Draw;
+			const GPUMeshDraw& d     = *item.Draw;
+			const RGBuffer     posed = m_skinned.For(item.SceneObject);
 			ctx.SetRootConstants(DrawRootConstants
 			{
 				.ObjectBufferIndex = objectBufferIndex,
 				.ObjectIndex       = item.ObjectIndex,
 				.MaterialIndex     = item.MaterialSlot,
-				.VertexBufferIndex = item.Mesh->VertexBufferSRV,
+				.VertexBufferIndex = posed ? ctx.SRV(posed) : item.Mesh->VertexBufferSRV,
 				.VertexOffset      = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);

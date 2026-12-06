@@ -36,6 +36,7 @@ shaders = [
 	"FullscreenVS.hlsl",
 	"TonemapCS.hlsl",
 	"HistogramClearCS.hlsl",
+	"SkinningCS.hlsl",
 	"HistogramBuildCS.hlsl",
 	"ExposureReduceCS.hlsl",
 	"BlitPS.hlsl",

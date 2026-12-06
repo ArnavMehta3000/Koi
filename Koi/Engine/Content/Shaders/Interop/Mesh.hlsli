@@ -60,6 +60,25 @@ struct DrawRootConstants
 };
 KOI_CHECK_SIZE(DrawRootConstants, 20);
 
+// StructuredBuffer element: a bone's inverse bind times its joint's pose, in model space
+struct BoneMatrix
+{
+	Matrix Transform;
+};
+KOI_CHECK_SIZE(BoneMatrix, 64);
+
+// Root constants for SkinningCS, one dispatch per skinned object
+struct SkinningRootConstants
+{
+	DescriptorIndex VertexBufferIndex;  // StructuredBuffer<Vertex>, the bind pose
+	DescriptorIndex SkinBufferIndex;    // StructuredBuffer<SkinVertex>
+	DescriptorIndex BoneBufferIndex;    // StructuredBuffer<BoneMatrix>, every skinned object's bones back to back
+	u32             BoneOffset;         // where this object's bones start
+	DescriptorIndex OutputIndex;        // RWStructuredBuffer<Vertex>
+	u32             VertexCount;
+};
+KOI_CHECK_SIZE(SkinningRootConstants, 24);
+
 KOI_INTEROP_END
 
 #endif

@@ -83,6 +83,8 @@ namespace koi
 		std::span<const MeshSubmesh>      Submeshes;
 		std::span<const MeshMaterialSlot> Slots;
 		std::string_view                  Strings;
+		std::span<const SkinVertex>       Skin;   // empty unless skinned
+		std::span<const MeshBone>         Bones;
 
 		[[nodiscard]] std::string_view SlotName(const MeshMaterialSlot& slot) const;
 

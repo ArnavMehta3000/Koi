@@ -62,9 +62,19 @@ namespace koi
 			.Format = Format::D32_FLOAT,
 		}, "ShadowMap");
 
+		const SkinnedVertices* skinned = graph.GetBlackboard().TryGet<SkinnedVertices>();
+		m_skinned = skinned ? *skinned : SkinnedVertices{};
+
 		// Cleared even with nothing to draw: Lighting samples the map whenever it exists
 		graph.AddPass<RasterPass>("Shadow",
-			[&](RGBuilder& b) { shadowMap = b.DepthTarget(shadowMap, LoadOp::Clear); },
+			[&](RGBuilder& b)
+			{
+				shadowMap = b.DepthTarget(shadowMap, LoadOp::Clear);
+				for (const RGBuffer posed : m_skinned.Buffers)
+				{
+					b.Read(posed);
+				}
+			},
 			[this, &scene, lightView](RasterContext& ctx) { Draw(ctx, scene, lightView); });
 
 		graph.GetBlackboard().Add(ShadowData{ .ShadowMap = shadowMap, .LightViewProjection = m_lightViewProjection });
@@ -169,13 +179,14 @@ namespace koi
 				boundMesh = item.Mesh;
 			}
 
-			const GPUMeshDraw& d = *item.Draw;
+			const GPUMeshDraw& d     = *item.Draw;
+			const RGBuffer     posed = m_skinned.For(item.SceneObject);
 			ctx.SetRootConstants(DrawRootConstants
 			{
 				.ObjectBufferIndex = objectBufferIndex,
 				.ObjectIndex       = item.ObjectIndex,
 				.MaterialIndex     = item.MaterialSlot,
-				.VertexBufferIndex = item.Mesh ? item.Mesh->VertexBufferSRV : INVALID_DESCRIPTOR,
+				.VertexBufferIndex = posed ? ctx.SRV(posed) : item.Mesh->VertexBufferSRV,
 				.VertexOffset      = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);

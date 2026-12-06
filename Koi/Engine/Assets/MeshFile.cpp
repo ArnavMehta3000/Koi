@@ -48,6 +48,28 @@ namespace koi
 				header->VertexCount, header->IndexCount, header->SubmeshCount);
 		}
 
+		if (header->Flags & static_cast<u32>(MeshFlags::Skinned))
+		{
+			prepared->Skin  = f.ChunkArray<SkinVertex>(MeshChunk::Skin);
+			prepared->Bones = f.ChunkArray<MeshBone>(MeshChunk::Bones);
+			if (prepared->Skin.size() != header->VertexCount || prepared->Bones.empty())
+			{
+				return Error::Make("it says it's skinned, but its skin data doesn't match its vertices. Reimport it");
+			}
+
+			const u32 boneCount = static_cast<u32>(prepared->Bones.size());
+			for (const SkinVertex& skin : prepared->Skin)
+			{
+				if ((skin.Joints01 & 0xFFFF) >= boneCount
+					|| (skin.Joints01 >> 16) >= boneCount
+					|| (skin.Joints23 & 0xFFFF) >= boneCount
+					|| (skin.Joints23 >> 16) >= boneCount)
+				{
+					return Error::Make("a vertex is skinned to a bone it doesn't have. Reimport it");
+				}
+			}
+		}
+
 		for (const MeshSubmesh& sub : prepared->Submeshes)
 		{
 			if (static_cast<u64>(sub.IndexOffset) + sub.IndexCount > header->IndexCount
