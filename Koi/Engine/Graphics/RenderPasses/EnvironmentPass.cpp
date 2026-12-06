@@ -15,6 +15,7 @@ namespace koi
 	namespace
 	{
 		constexpr ComputePipeline kEquirectToCube{ .ComputeShader = "engine://Content/Shaders/EquirectToCubeCS" };
+		constexpr ComputePipeline kDownsample    { .ComputeShader = "engine://Content/Shaders/DownsampleCubeCS" };
 		constexpr ComputePipeline kSHProject     { .ComputeShader = "engine://Content/Shaders/SHProjectCS" };
 
 		constexpr u32 kMinFaceSize      = 32;
@@ -46,6 +47,7 @@ namespace koi
 
 		// A face spans a quarter of the equirect's width, so this keeps its texel density
 		const u32 faceSize = image ? std::clamp(std::bit_ceil(image->Width / 4), kMinFaceSize, kMaxFaceSize) : kMinFaceSize;
+		const u32 mipCount = std::bit_width(faceSize);  // down to 1x1
 
 		const Texture* existing = m_config.Device->Get(m_cube);
 		if (!existing || existing->Desc.Width != faceSize)
@@ -59,6 +61,7 @@ namespace koi
 				.Width        = faceSize,
 				.Height       = faceSize,
 				.DepthOrArray = 6,
+				.MipLevels    = mipCount,
 				.Format       = Format::R16G16B16A16_FLOAT,
 				.Usage        = TextureUsage::ShaderRead | TextureUsage::ShaderWrite,
 				.Cube         = true,
@@ -87,9 +90,9 @@ namespace koi
 		{
 			const DescriptorIndex imageIndex = image ? image->SRVIndex : m_config.Resources->WhiteTextureSRV;
 
-			graph.AddPass<ComputePass>("Equirect To Cube",
+			graph.AddPass<ComputePass>("Bake Environment Cube",
 				[&](RGBuilder& b) { cube = b.Write(cube); },
-				[this, key, cube, faceSize, imageIndex](ComputeContext& ctx)
+				[this, key, cube, faceSize, mipCount, imageIndex](ComputeContext& ctx)
 				{
 					if (!ctx.SetPipeline(kEquirectToCube)) return;
 					ctx.SetRootConstants(EquirectToCubeRootConstants
@@ -100,8 +103,23 @@ namespace koi
 						.Rotation   = key.Rotation,
 					});
 
-					const auto& group = ctx.GetThreadGroup();
-					ctx.Dispatch((faceSize + group[0] - 1) / group[0], (faceSize + group[1] - 1) / group[1], 6);
+					const auto groups = [&](u32 size, u32 axis) { return (size + ctx.GetThreadGroup()[axis] - 1) / ctx.GetThreadGroup()[axis]; };
+					ctx.Dispatch(groups(faceSize, 0), groups(faceSize, 1), 6);
+
+					// Every mip stays in UAV state: each one reads the last through its UAV
+					if (!ctx.SetPipeline(kDownsample)) return;
+					for (u32 mip = 1; mip < mipCount; ++mip)
+					{
+						const u32 size = faceSize >> mip;
+						ctx.UAVBarrier(cube);
+						ctx.SetRootConstants(DownsampleCubeRootConstants
+						{
+							.SourceIndex = ctx.UAV(cube, mip - 1),
+							.DestIndex   = ctx.UAV(cube, mip),
+							.DestSize    = size,
+						});
+						ctx.Dispatch(groups(size, 0), groups(size, 1), 6);
+					}
 					m_baked = key;
 				});
 		}

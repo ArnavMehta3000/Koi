@@ -133,6 +133,11 @@ namespace koi
 		return Bind(m_graph.GetPipelines().Get(pipeline)) && m_bound.Info.ThreadGroup[0] != 0;
 	}
 
+	void ComputeContext::UAVBarrier(RGTexture texture)
+	{
+		m_cmd.UAVBarrier(m_graph.Resolve(texture));
+	}
+
 	void RenderGraph::Init(GfxDevice& device, PipelineCache& pipelines)
 	{
 		m_device    = &device;

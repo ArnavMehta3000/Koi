@@ -86,6 +86,9 @@ namespace koi
 
 		inline void Dispatch(u32 groupsX, u32 groupsY = 1, u32 groupsZ = 1) { m_cmd.Dispatch(groupsX, groupsY, groupsZ); }
 
+		// Orders this pass's dispatches that write `texture` (e.g. mip N reads N-1)
+		void UAVBarrier(RGTexture texture);
+
 		// The bound shader's [numthreads], from its reflection
 		[[nodiscard]] inline const std::array<u32, 3>& GetThreadGroup() const noexcept { return m_bound.Info.ThreadGroup; }
 	};

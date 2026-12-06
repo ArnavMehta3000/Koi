@@ -30,6 +30,7 @@ shaders = [
 	"SkyVS.hlsl",
 	"SkyPS.hlsl",
 	"EquirectToCubeCS.hlsl",
+	"DownsampleCubeCS.hlsl",
 	"SHProjectCS.hlsl",
 	"FullscreenVS.hlsl",
 	"TonemapCS.hlsl",
