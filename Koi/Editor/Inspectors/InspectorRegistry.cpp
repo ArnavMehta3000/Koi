@@ -32,6 +32,7 @@ namespace koi::editor
 		Emplace<TransformInspector>();
 		Emplace<MeshInspector>();
 		Emplace<MaterialRefInspector>();
+		Emplace<AnimatorInspector>();
 		Emplace<CameraInspector>();
 		Emplace<LightInspector>();
 		Emplace<SkyInspector>();

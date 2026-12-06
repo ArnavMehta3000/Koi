@@ -150,6 +150,53 @@ namespace koi::editor
 		ui::TextHint("Select the .kmat in the Assets panel to edit it");
 	}
 
+	void AnimatorInspector::Draw(Entity e)
+	{
+		Animator* animator = e.TryGet<Animator>();
+		if (!animator) return;
+
+		if (!ui::BeginPropertyGrid("##animator")) return;
+
+		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndexEntry* bound = index.Find(animator->Clip);
+		const std::string path = bound ? bound->VirtualPath : std::string();
+		const std::string name = bound ? fs::path(path).stem().string() : (animator->Clip.is_nil() ? std::string() : std::string("Missing"));
+
+		ui::PropertyLabel("Clip", "A .kanim, imported with its model");
+		std::string dropped;
+		if (ui::AssetField("##Clip", ui::AssetKindIcon(AssetKind::Animation), name, path, dropped, true))
+		{
+			const AssetIndexEntry* entry = dropped.empty() ? nullptr : index.FindByPath(dropped);
+			if (dropped.empty() || (entry && entry->Type == AssetFileType::Animation))
+			{
+				animator->Clip  = entry ? entry->Id : UUID{};
+				*animator->Time = 0.0f;
+			}
+			else
+			{
+				KOI_LOG(Editor, Warn, "Dropped asset is not an animation: {}", dropped);
+			}
+		}
+
+		ui::Property("Speed", animator->Speed, { .Speed = 0.01f, .Min = -10.0f, .Max = 10.0f, .Format = "%.2fx" });
+		ui::Property("Loop", animator->Loop);
+		ui::Property("Playing", animator->Playing, { .Tooltip = "Time only moves during Play" });
+
+		const f32 duration = *animator->Duration;
+		ui::PropertyLabel("Time", "Drag to pose the skeleton, in Edit too");
+		ImGui::BeginDisabled(duration <= 0.0f);
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		ImGui::SliderFloat("##Time", &*animator->Time, 0.0f, std::max(duration, 0.001f), "%.2f s");
+		ImGui::EndDisabled();
+
+		if (duration > 0.0f)
+		{
+			ui::ReadOnlyProperty("Duration", "%.2f s", duration);
+			ui::ReadOnlyProperty("Joints", "%d", static_cast<i32>(animator->Pose->size()));
+		}
+		ui::EndPropertyGrid();
+	}
+
 	void CameraInspector::Draw(Entity e)
 	{
 		CameraComponent* cam = e.TryGet<CameraComponent>();

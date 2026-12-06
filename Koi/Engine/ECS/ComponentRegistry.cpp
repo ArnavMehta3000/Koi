@@ -159,6 +159,7 @@ namespace koi
 		Register<ComponentType<Transform>>(0, true);
 		Register<AssetRefComponentType<MeshRef, GPUMesh>>(10, kDefaultMesh);
 		Register<AssetRefComponentType<MaterialRef, Material>>(11, kDefaultMaterial);
+		Register<ComponentType<Animator>>(15);
 		Register<ComponentType<CameraComponent>>(20);
 		Register<ComponentType<Light>>(30);
 		Register<ComponentType<Sky>>(35);

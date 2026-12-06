@@ -43,6 +43,12 @@ namespace koi::editor
 		void Draw(Entity e) override;
 	};
 
+	class AnimatorInspector final : public ComponentInspector<Animator>
+	{
+	public:
+		void Draw(Entity e) override;
+	};
+
 	class SkyInspector final : public ComponentInspector<Sky>
 	{
 	public:

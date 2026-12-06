@@ -6,6 +6,7 @@
 #include "Koi/Engine/Core/UUID.h"
 #include "Koi/Engine/Math/MathTypes.h"
 #include <string_view>
+#include <vector>
 
 namespace koi
 {
@@ -30,6 +31,24 @@ namespace koi
 		static constexpr std::string_view kCategory = "Rendering";
 
 		MaterialHandle Handle;
+	};
+
+	// Plays one .kanim on the entity's skeleton
+	struct Animator
+	{
+		static constexpr std::string_view kKey = "Animator";
+		static constexpr std::string_view kCategory = "Rendering";
+
+		UUID Clip;
+		f32  Speed   = 1.0f;
+		bool Loop    = true;
+		bool Playing = true;
+
+		Transient<f32>                 Time;
+		Transient<f32>                 Duration;  // of the loaded clip, 0 until it loads
+		Transient<std::vector<Matrix>> Pose;      // model space, one per skeleton joint
+
+		KOI_REFLECT(Animator, Clip, Speed, Loop, Playing, Time, Duration, Pose);
 	};
 
 	struct CameraComponent
