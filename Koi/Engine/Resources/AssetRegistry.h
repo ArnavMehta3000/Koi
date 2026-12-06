@@ -25,13 +25,11 @@ namespace koi
 		// The VFS is mounted before the engine exists, so the index can be built straight away
 		void Init() { m_index.Rebuild(); }
 
-		static constexpr f64 kUnusedGraceSeconds = 5.0;
-
-		// Once per frame: frees what has gone unreferenced for longer than the grace period
-		void Collect(GfxDevice& device, f64 now)
+		// Once per frame, at its end: frees what nothing references any more. Hold a reference to keep an asset loaded
+		void Collect(GfxDevice& device)
 		{
 			ZoneScopedN("Asset Collect");
-			(std::get<AssetCache<Ts>>(m_caches).Collect(device, now, kUnusedGraceSeconds), ...);
+			(std::get<AssetCache<Ts>>(m_caches).Collect(device), ...);
 		}
 
 		void Shutdown(GfxDevice& device)

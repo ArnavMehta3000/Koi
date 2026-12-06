@@ -160,7 +160,7 @@ namespace koi
 		ZoneScoped;
 		Renderer& renderer = GetSubsystem<Renderer>();
 		renderer.EndFrame();
-		GetSubsystem<AssetRegistry>().Collect(renderer.GetDevice(), m_timer.GetTotalTime());
+		GetSubsystem<AssetRegistry>().Collect(renderer.GetDevice());
 	}
 
 	void Engine::MainLoop(IAppHost& host)

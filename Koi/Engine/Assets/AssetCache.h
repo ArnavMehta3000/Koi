@@ -6,6 +6,7 @@
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace koi
@@ -13,7 +14,7 @@ namespace koi
 	class GfxDevice;
 
 	// Owns every loaded asset of one type, de-duplicated by AssetKey, ref-counted
-	// An asset whose last reference goes stays cached until Collect evicts it, so a quick re-acquire is free
+	// An asset whose last reference goes is freed by Collect at frame end, unless re-acquired before then
 	template<AssetType T>
 	class AssetCache : public NonCopyable
 	{
@@ -74,7 +75,7 @@ namespace koi
 			m_fallback = handle;
 		}
 
-		// Never evict
+		// The cache keeps the caller's reference until shutdown
 		void Pin(AssetHandle<T> handle)
 		{
 			if (Entry* entry = m_pool.Get(handle))
@@ -118,37 +119,34 @@ namespace koi
 			return handle;
 		}
 
-		// Drops one reference. The last one only marks the asset unused; Collect frees it later
+		// Drops one reference. The last one queues the asset for Collect
 		void Release(GfxDevice& /*device*/, AssetHandle<T> handle)
 		{
 			Entry* entry = m_pool.Get(handle);
 			if (!entry) return;
 
 			KOI_ASSERT(entry->RefCount > 0, "Released an asset more times than it was acquired");
-			if (--entry->RefCount > 0)
+			if (--entry->RefCount == 0)
 			{
-				return;
+				m_unused.push_back(handle);
 			}
-
-			entry->UnusedSince = m_now;
-			m_unused.push_back(handle);
 		}
 
-		// Frees every asset that has gone unreferenced for at least grace seconds
-		void Collect(GfxDevice& device, f64 now, f64 grace)
+		// Frees every asset still unreferenced since its last release
+		void Collect(GfxDevice& device)
 		{
-			m_now = now;
+			// Swapped out, as evicting one asset can release another of the same type
+			std::vector<AssetHandle<T>> unused = std::exchange(m_unused, {});
 			u32 evicted = 0;
-			std::erase_if(m_unused, [&](AssetHandle<T> handle)
+			for (AssetHandle<T> handle : unused)
 			{
 				const Entry* entry = m_pool.Get(handle);
-				if (!entry || entry->RefCount > 0) return true;  // gone, or acquired again
-				if (now - entry->UnusedSince < grace) return false;
-
-				Evict(device, handle);
-				++evicted;
-				return true;
-			});
+				if (entry && entry->RefCount == 0)
+				{
+					Evict(device, handle);
+					++evicted;
+				}
+			}
 
 			if (evicted > 0)
 			{
@@ -178,12 +176,6 @@ namespace koi
 			entry->Resource = std::move(fresh);
 			KOI_LOG(Assets, Trace, "Reloaded {} asset: {}", AssetTraits<T>::Name, key.Path());
 			return true;
-		}
-
-		// Frees every unreferenced asset now, grace or not
-		void EvictUnused(GfxDevice& device)
-		{
-			Collect(device, m_now, 0.0);
 		}
 
 		// Drops a stale copy
@@ -289,15 +281,13 @@ namespace koi
 		{
 			T        Resource;
 			AssetKey Key;
-			u32      RefCount    = 0;
-			f64      UnusedSince = 0.0;
-			bool     Pinned      = false;
+			u32      RefCount = 0;
+			bool     Pinned   = false;
 		};
 
 		HandlePool<Entry, T>                          m_pool;
 		std::unordered_map<AssetKey, AssetHandle<T>>  m_handleByKey;
-		std::vector<AssetHandle<T>>                   m_unused;     // reached zero refs; Collect re-checks each
+		std::vector<AssetHandle<T>>                   m_unused;  // reached zero refs; Collect re-checks each
 		AssetHandle<T>                                m_fallback{};
-		f64                                           m_now = 0.0;  // the last Collect's time, stamped on release
 	};
 }
