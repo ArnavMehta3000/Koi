@@ -46,10 +46,12 @@ Features never point at each other. They share data through the graph's blackboa
 
 | Entry | Published by | What it holds |
 |---|---|---|
+| `ViewData` | SceneRenderer, before any feature | The camera's `ViewConstants`, the same data `b1` holds |
 | `ShadowData` | Shadow | Shadow map and light matrix. Missing when nothing casts a shadow |
 | `GBufferData` | GBuffer | Albedo, normals, material |
 | `SceneDepth` | GBuffer | D32 depth |
 | `SceneColor` | GBuffer, then Lighting | HDR color. GBuffer starts it with emissive, Lighting adds to it |
+| `EnvironmentMap` | Environment | Sky cube, its SH9 irradiance and radiance. Missing without a `Sky` |
 | `ExposureData` | AutoExposure | One-float buffer the tonemapper scales `SceneColor` by. Missing when auto exposure is off |
 | `DisplayColor` | Tonemap | Tonemapped LDR color. Overlays draw on this, and Blit copies it to the output |
 
@@ -121,11 +123,13 @@ Render target formats come from the pass that binds the pipeline, so one descrip
 
 Shaders go in your project's `Content/Shaders/Shaders.toml` (see [Shaders](Shaders.md)). A few rules:
 
-- A shader's `b0` is `ConstantBuffer<XRootConstants> g_root : register(b0)`. Everything else is reached through `ResourceDescriptorHeap[index]`.
+- A shader's `b0` is `ConstantBuffer<XRootConstants> g_root : register(b0)`, holding only that pass's own data. Everything else is reached through `ResourceDescriptorHeap[index]`.
+- `#include "Common.hlsli"` for what the engine binds for every pipeline: `g_view` at `b1` (`ViewConstants`: view/projection matrices and their inverses, camera position and forward, target size, near/far, time, frame index, material table) and the static samplers `g_pointClamp`, `g_linearClamp`, `g_linearWrap`, `g_anisoWrap`, `g_latLong`, `g_shadowCompare` (`s0`-`s5`). Don't copy view data or sampler indices into root constants.
+- `b1` is the view being rendered. A pass that renders from somewhere else (Shadow renders from the light) copies `ViewData`, re-aims it with `ViewData::Aim`, uploads it and calls `ctx.SetViewConstants(address)`; the graph restores the camera's at the next pass.
 - Put structs shared with C++ in an `Interop/*.hlsli` file written with C++ names (`Matrix`, `Vector4`, `u32`), and include the engine's `Interop.hlsli`. Fill the slot after a `Vector3` with a scalar, and pad (with scalars, never arrays) only where a cbuffer vector would cross 16 bytes, never at the end. Add a `KOI_CHECK_SIZE`.
 - An enum the shader switches on is declared once there too, as `enum class X : u32`. C++ and HLSL both use it (see `Tonemapper` in `Interop/PostProcess.hlsli`).
 - `Content/Shaders/External/ml.hlsli` (vendored [NVIDIA MathLib](https://github.com/NVIDIA-RTX/MathLib)) has the common helpers: `Math::`, `Color::`, `Packing::`, `Sequence::`, `BRDF::`, `ImportanceSampling::`, `SphericalHarmonics::`. Its `Geometry::` matrix functions assume column vectors; Koi's are row vectors (`mul(v, M)`).
-- Root constants are capped at 32 `u32`s. For anything bigger, upload a constant buffer (`GpuFrameBuffer<T>`, see `GridPass`) and pass its index.
+- Root constants are capped at 32 `u32`s. For anything bigger, upload a constant buffer (`GpuFrameBuffer<T>` with `BufferUsage::Constant`) and pass its index.
 
 F5 in the editor runs the shader build and rebuilds the pipelines of what it recompiled, so you don't need to restart.
 
