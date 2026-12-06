@@ -268,23 +268,17 @@ namespace koi
 		return m_frameContext ? &m_frameContext->List : nullptr;
 	}
 
-	void Renderer::ReloadShaders(bool all)
+#if KOI_WITH_EDITOR
+	u32 Renderer::ReloadShaders(bool force)
 	{
-		ShaderCache& shaders = ShaderCache::Get();
-
-		if (all)
+		const ShaderCache::RebuildResult result = ShaderCache::Get().Rebuild(force);
+		if (!result.Changed.empty())
 		{
-			shaders.InvalidateAll();
+			// Nothing recompiled means nothing to rebuild and no reason to stall
 			m_device->WaitForIdle();
-			m_pipelineCache.RebuildAll();
-			return;
+			m_pipelineCache.RebuildUsing(result.Changed);
 		}
-
-		const std::vector<std::string> changed = shaders.InvalidateStale();
-		if (changed.empty())
-			return;  // nothing recompiled, so nothing to rebuild and no reason to stall
-
-		m_device->WaitForIdle();
-		m_pipelineCache.RebuildUsing(changed);
+		return result.Failed;
 	}
+#endif
 }

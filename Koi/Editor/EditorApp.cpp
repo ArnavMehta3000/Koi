@@ -125,7 +125,7 @@ namespace koi::editor
 		m_commands->Register({ .Id = "file.save", .Label = "Save Scene", .Icon = ICON_FA_FLOPPY_DISK, .Shortcut = ImGuiMod_Ctrl | ImGuiKey_S,
 			.Execute = [this] { SaveScene(); }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.cook", .Label = "Cook", .Icon = ICON_FA_BOX,
-			.Execute = [this] { Cook(); }, .CanExecute = editing });
+			.Execute = [this] { m_pendingCook = true; }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.exit", .Label = "Exit", .Icon = ICON_FA_RIGHT_FROM_BRACKET,
 			.Execute = [] { Engine::Get().RequestExit(); } });
 
@@ -144,9 +144,9 @@ namespace koi::editor
 			.Execute = [this] { m_play->TogglePause(); }, .CanExecute = notEditing });
 
 		// Hot-reload commands | Requested here, run before the next frame records
-		m_commands->Register({ .Id = "reload.changed", .Label = "Reload Changed Shaders", .Icon = ICON_FA_ARROWS_ROTATE, .Shortcut = ImGuiKey_F5,
+		m_commands->Register({ .Id = "reload.changed", .Label = "Build Shaders", .Icon = ICON_FA_ARROWS_ROTATE, .Shortcut = ImGuiKey_F5,
 			.Execute = [this] { m_pendingShaderReload = false; } });
-		m_commands->Register({ .Id = "reload.all", .Label = "Reload All Shaders", .Icon = ICON_FA_ARROWS_ROTATE, .Shortcut = ImGuiMod_Shift | ImGuiKey_F5,
+		m_commands->Register({ .Id = "reload.all", .Label = "Rebuild All Shaders", .Icon = ICON_FA_ARROWS_ROTATE, .Shortcut = ImGuiMod_Shift | ImGuiKey_F5,
 			.Execute = [this] { m_pendingShaderReload = true; } });
 
 		m_commands->Register({ .Id = "view.screenshot", .Label = "Take Screenshot", .Icon = ICON_FA_CAMERA, .Shortcut = ImGuiKey_F9,
@@ -282,6 +282,10 @@ namespace koi::editor
 		if (m_pendingShaderReload)
 		{
 			Engine::Get().GetSubsystem<Renderer>().ReloadShaders(*std::exchange(m_pendingShaderReload, std::nullopt));
+		}
+		if (std::exchange(m_pendingCook, false))
+		{
+			Cook();
 		}
 		m_context.Tick(dt);
 

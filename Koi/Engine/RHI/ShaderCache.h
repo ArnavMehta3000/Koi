@@ -1,14 +1,11 @@
 #pragma once
 #include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/RHI/Types.h"
-#include <filesystem>
 #include <span>
 #include <unordered_map>
 
 namespace koi
 {
-	namespace fs = std::filesystem;
-
 	struct ShaderDefine
 	{
 		std::string Name;
@@ -30,14 +27,7 @@ namespace koi
 		};
 	};
 
-	enum class ShaderBuildState : u8
-	{
-		Missing,   // not in any Shaders.toml
-		Stale,     // a source or include changed since xmake last built it
-		UpToDate,
-	};
-
-	// Owns the bytecode of every shader variant loaded, keyed by source path, stage and defines
+	// Owns the bytecode of every shader variant loaded from the built Shaders/Manifest.toml of each scheme
 	class ShaderCache : public NonCopyable
 	{
 	public:
@@ -57,63 +47,48 @@ namespace koi
 		// Reflection of the same variant. Zeroed when it failed to load
 		[[nodiscard]] ShaderInfo GetInfo(std::string_view virtualPathNoExt, std::span<const ShaderDefine> defines = {});
 
-		// Drops the entries whose source or any included header changed on disk since they
-		// were compiled, leaving the rest alone. Returns the virtual paths dropped, so
-		// callers can rebuild just what depended on them
-		std::vector<std::string> InvalidateStale();
-
-		// Whether any variant of this shader is currently compiled. Path carries no extension
+		// Whether any variant of this shader is currently loaded. Path carries no extension
 		[[nodiscard]] bool IsCompiled(std::string_view virtualPathNoExt) const;
 
-		// Drops every entry, so the next GetShader recompiles
-		void InvalidateAll();
+		// Whether any Manifest.toml lists a variant of this shader
+		[[nodiscard]] bool IsBuilt(std::string_view virtualPathNoExt);
 
-		// How the build output compares to the sources, across every variant of this shader
-		[[nodiscard]] ShaderBuildState GetBuildState(std::string_view virtualPathNoExt);
-
-	private:
-		struct Dependency
+#if KOI_WITH_EDITOR
+		struct RebuildResult
 		{
-			fs::path           Path;
-			fs::file_time_type Stamp{};
+			std::vector<std::string> Changed;  // virtual paths, no extension
+			u32                      Failed = 0;
 		};
 
+		RebuildResult Rebuild(bool force);
+#endif
+
+	private:
 		struct Entry
 		{
-			std::vector<byte>       Bytecode;
-			ShaderInfo              Info;
-			std::vector<Dependency> Dependencies;  // the source itself, then everything it includes
+			std::vector<byte> Bytecode;
+			ShaderInfo        Info;
 		};
 
 		// One record of a Manifest.toml, all paths virtual
 		struct BuiltShader
 		{
-			std::string              Bytecode;
-			std::string              Reflection;
-			std::vector<std::string> Dependencies;  // the source, then its includes
+			std::string Bytecode;
+			std::string Reflection;
 		};
 
 		ShaderCache() = default;
 
 		void LoadManifests();
 		[[nodiscard]] const Entry* Find(std::string_view virtualPathNoExt, std::span<const ShaderDefine> defines);
-
-		[[nodiscard]] bool LoadBytecode(const ShaderKey& key, std::span<const ShaderDefine> defines, Entry& outEntry) const;
-		[[nodiscard]] bool LoadBuilt(const BuiltShader& built, bool trackDependencies, Entry& outEntry) const;
-#if KOI_WITH_EDITOR
-		[[nodiscard]] bool Compile(const ShaderKey& key, std::span<const ShaderDefine> defines, const fs::path& source, Entry& outEntry) const;
-#endif
-
-		[[nodiscard]] static bool IsStale(const BuiltShader& built);
-
-		// The first dependency that no longer matches its recorded timestamp, or null if none
-		[[nodiscard]] static const fs::path* FindChangedDependency(const Entry& entry);
-
-		static void AddDependency(Entry& entry, const fs::path& path);
+		[[nodiscard]] static bool LoadBuilt(const BuiltShader& built, Entry& outEntry);
 
 	private:
 		std::unordered_map<ShaderKey, Entry, ShaderKey::Hash>       m_entries;
 		std::unordered_map<ShaderKey, BuiltShader, ShaderKey::Hash> m_built;
 		bool                                                        m_manifestsLoaded = false;
+#if KOI_WITH_EDITOR
+		bool                                                        m_builtOnce = false;
+#endif
 	};
 }

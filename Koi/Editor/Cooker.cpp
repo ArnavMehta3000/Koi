@@ -89,7 +89,7 @@ namespace koi::editor
 			KOI_LOG(Cook, Debug, "Cook: {} asset(s) cooked and {} file(s) copied from {}", cooked, copied, src.string());
 		}
 
-		// xmake already compiled the shaders, the cook just checks they're current and ships them
+		// Builds the shaders so they're current, then ships the build output
 		static ShaderTally CookShaders(const fs::path& outRoot)
 		{
 			ZoneScoped;
@@ -97,22 +97,22 @@ namespace koi::editor
 			ShaderCache& cache = ShaderCache::Get();
 			ShaderTally tally;
 
+			if (const u32 failed = Engine::Get().GetSubsystem<Renderer>().ReloadShaders(false))
+			{
+				KOI_LOG(Cook, Error, "Cook: {} shader variant(s) didn't compile, so the cooked game won't have them", failed);
+			}
+
 			const auto& shaderPaths = Engine::Get().GetSubsystem<Renderer>().GetPipelineCache().CollectShaderPaths();
 			for (const std::string& virtualPath : shaderPaths)
 			{
 				tally.Total++;
-				switch (cache.GetBuildState(virtualPath))
+				if (cache.IsBuilt(virtualPath))
 				{
-					case ShaderBuildState::Missing:
-						KOI_LOG(Cook, Error, "Cook: {} isn't in any Shaders.toml, so the cooked game won't have it", virtualPath);
-						break;
-					case ShaderBuildState::Stale:
-						KOI_LOG(Cook, Warn, "Cook: {} changed since the last build. Run xmake before cooking or the game ships the old version", virtualPath);
-						tally.Ok++;
-						break;
-					case ShaderBuildState::UpToDate:
-						tally.Ok++;
-						break;
+					tally.Ok++;
+				}
+				else
+				{
+					KOI_LOG(Cook, Error, "Cook: {} isn't in any Shaders.toml, so the cooked game won't have it", virtualPath);
 				}
 			}
 
@@ -124,7 +124,7 @@ namespace koi::editor
 				const fs::path dst = outRoot / folder / "Shaders";
 				std::error_code ec;
 				fs::remove_all(dst, ec);  // so variants dropped since the last cook don't linger
-				CopyDir(manifest->parent_path(), dst, { ".pdb" });
+				CopyDir(manifest->parent_path(), dst, { ".pdb", "build.toml" });
 			}
 
 			return tally;

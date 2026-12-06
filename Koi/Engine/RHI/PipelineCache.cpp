@@ -93,19 +93,6 @@ namespace koi
 		return std::unexpected(entry.Error.value_or(PipelineError::CreateFailed));
 	}
 
-	u32 PipelineCache::RebuildAll()
-	{
-		u32 rebuilt = 0;
-		ForEach([&](const auto& key, Entry& entry, const auto&)
-		{
-			Build(key, entry);
-			rebuilt += entry.Error ? 0 : 1;
-		});
-
-		KOI_LOG(Render, Info, "PipelineCache: rebuilt {}/{} pipeline(s)", rebuilt, GetCount());
-		return rebuilt;
-	}
-
 	u32 PipelineCache::RebuildUsing(std::span<const std::string> shaderPaths)
 	{
 		const auto uses = [shaderPaths](ShaderRef shader)

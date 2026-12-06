@@ -109,7 +109,8 @@ namespace koi::editor
 		ImGuiLayer               m_imgui;
 		StatusBar                m_statusBar;
 		GizmoOptions             m_gizmos{};
-		std::optional<bool>      m_pendingShaderReload;  // true reloads all
+		std::optional<bool>      m_pendingShaderReload;  // true rebuilds all
+		bool                     m_pendingCook = false;
 		std::string              m_newSceneName;
 		bool                     m_openNewScene = false;
 

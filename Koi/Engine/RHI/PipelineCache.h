@@ -88,7 +88,6 @@ namespace koi
 		[[nodiscard]] std::expected<BoundPipeline, PipelineError> Get(const ComputePipeline& pipeline);
 
 		// Call at a frame boundary with the GPU idle. Returns how many rebuilt
-		u32 RebuildAll();
 		u32 RebuildUsing(std::span<const std::string> shaderPaths);
 
 		// Every distinct shader of every pipeline requested so far

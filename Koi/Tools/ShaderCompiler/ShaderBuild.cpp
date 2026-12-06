@@ -315,15 +315,15 @@ namespace koi
 			return variants;
 		}
 
-		std::unordered_map<std::string, Record> LoadRecords(const fs::path& manifest)
+		std::unordered_map<std::string, Record> LoadRecords(const fs::path& state)
 		{
 			std::unordered_map<std::string, Record> records;
-			if (!fs::exists(manifest)) return records;
+			if (!fs::exists(state)) return records;
 
 			toml::table root;
 			try
 			{
-				root = toml::parse_file(manifest.string());
+				root = toml::parse_file(state.string());
 			}
 			catch (const toml::parse_error&)
 			{
@@ -412,6 +412,16 @@ namespace koi
 			return text.str();
 		}
 
+		bool WriteIfChanged(const fs::path& path, std::string_view text)
+		{
+			if (std::ifstream in(path, std::ios::binary); in)
+			{
+				const std::string old((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+				if (old == text) return true;
+			}
+			return WriteText(path, text);
+		}
+
 		// Outputs of variants no longer listed, or of old compiles, would otherwise linger and get cooked
 		void RemoveOrphans(const fs::path& outDir, const std::vector<Variant>& variants)
 		{
@@ -466,7 +476,8 @@ namespace koi
 
 		const Mounts mounts(desc);
 		const fs::path manifestPath = desc.OutDir / "Manifest.toml";
-		const auto records = LoadRecords(manifestPath);
+		const fs::path statePath    = desc.OutDir / "Build.toml";
+		const auto records = LoadRecords(statePath);
 
 		std::vector<Variant*> jobs;
 		for (Variant& variant : variants)
@@ -522,7 +533,7 @@ namespace koi
 
 					std::scoped_lock lock(mutex);
 					if (written)
-						report.Compiled.push_back(variant.Name);
+						report.Compiled.push_back(variant.Source);
 					else
 						report.Failures.push_back({ variant.Name, std::format("Couldn't write {}", cso.string()) });
 					continue;
@@ -551,42 +562,45 @@ namespace koi
 				other.get();
 		}
 
-		toml::array shaders;
+		toml::array shaders, state;
 		for (const Variant& variant : variants)
 		{
+			toml::table shader
+			{
+				{ "source",     variant.Source },
+				{ "defines",    ToArray(variant.Combo) },
+				{ "cso",        variant.Base + ".cso" },
+				{ "reflection", variant.Base + std::string(kReflectionExt) },
+				{ "hash",       variant.Hash },
+			};
 			toml::table record
 			{
-				{ "source",       variant.Source },
-				{ "defines",      ToArray(variant.Combo) },
 				{ "cso",          variant.Base + ".cso" },
-				{ "reflection",   variant.Base + std::string(kReflectionExt) },
 				{ "hash",         variant.Hash },
 				{ "args_hash",    variant.ArgsHash },
 				{ "dependencies", ToArray(variant.Dependencies) },
 			};
 			if (!variant.Pdb.empty())
 			{
+				shader.insert("pdb", variant.Pdb);
 				record.insert("pdb", variant.Pdb);
 			}
-			shaders.push_back(std::move(record));
+			shaders.push_back(std::move(shader));
+			state.push_back(std::move(record));
 		}
 
-		const std::string text = std::format("# Written by ksc from {}, so edits here get overwritten\n\n{}",
-			desc.ShadersToml.filename().string(), ToText(toml::table{ { "shader", std::move(shaders) } }));
+		const std::string header = std::format("# Written by ksc from {}, so edits here get overwritten\n\n", desc.ShadersToml.filename().string());
 
-		// Only touched when something changed
-		bool same = false;
-		if (std::ifstream in(manifestPath, std::ios::binary); in)
-		{
-			const std::string old((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-			same = old == text;
-		}
-		if (!same && !WriteText(manifestPath, text))
+		// The manifest goes last, so a reader never sees it name outputs not yet written
+		if (!WriteIfChanged(statePath, header + ToText(toml::table{ { "shader", std::move(state) } })))
+			return Error::Make("Couldn't write {}", statePath.string());
+		if (!WriteIfChanged(manifestPath, header + ToText(toml::table{ { "shader", std::move(shaders) } })))
 			return Error::Make("Couldn't write {}", manifestPath.string());
 
 		RemoveOrphans(desc.OutDir, variants);
 
 		std::ranges::sort(report.Compiled);
+		report.Compiled.erase(std::ranges::unique(report.Compiled).begin(), report.Compiled.end());
 		std::ranges::sort(report.Failures, {}, &ShaderBuildReport::Failure::Name);
 		return report;
 	}

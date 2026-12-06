@@ -1,4 +1,5 @@
 #pragma once
+#include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/Graphics/DebugDraw.h"
 #include "Koi/Engine/Graphics/MaterialTable.h"
 #include "Koi/Engine/Graphics/MaterialTemplateLibrary.h"
@@ -68,7 +69,10 @@ namespace koi
 		void BeginFrame();
 		void EndFrame();
 
-		void ReloadShaders(bool all);
+#if KOI_WITH_EDITOR
+		// Returns how many variants failed
+		u32 ReloadShaders(bool force);
+#endif
 
 	private:
 		friend class SceneRenderer;

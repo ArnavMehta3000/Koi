@@ -4,11 +4,12 @@
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include <algorithm>
-#include <chrono>
 #include <toml++/toml.hpp>
 
 #if KOI_WITH_EDITOR
-#include "Koi/Tools/ShaderCompiler/ShaderCompiler.h"
+#include "Koi/Tools/ShaderCompiler/ShaderBuild.h"
+#include <chrono>
+#include <exception>
 #endif
 
 namespace koi
@@ -37,6 +38,70 @@ namespace koi
 			}
 			return true;
 		}
+
+#if KOI_WITH_EDITOR
+		// The editor mounts each source tree with its build output behind it, the same folders xmake builds into
+		ShaderCache::RebuildResult RunBuilds(bool force)
+		{
+			ZoneScoped;
+
+			std::unordered_map<std::string, std::vector<fs::path>> roots;
+			VirtualFileSystem::Get().ForEachDiskRoot([&](std::string_view scheme, const fs::path& root)
+			{
+				roots[std::string(scheme)].push_back(root);
+			});
+
+			ShaderCache::RebuildResult result;
+			const std::vector<fs::path>& engine = roots["engine"];
+			for (const std::string scheme : { "engine", "project" })
+			{
+				const std::vector<fs::path>& dirs = roots[scheme];
+				if (dirs.size() < 2 || engine.empty()) continue;
+
+				const fs::path shadersToml = dirs[0] / "Content" / "Shaders" / "Shaders.toml";
+				if (!fs::exists(shadersToml)) continue;
+
+				const auto start = std::chrono::steady_clock::now();
+				Result<ShaderBuildReport> report;
+				try
+				{
+					report = ShaderBuild::Run(
+					{
+						.ShadersToml = shadersToml,
+						.Scheme      = scheme,
+						.Root        = dirs[0],
+						.EngineDir   = engine[0],
+						.OutDir      = dirs[1] / "Shaders",
+						.Force       = force,
+					});
+				}
+				catch (const std::exception& e)
+				{
+					report = Error::Make("{}", e.what());
+				}
+
+				if (!report)
+				{
+					KOI_LOG(Shaders, Error, "Couldn't build {}: {}", shadersToml.string(), report.error().Message);
+					++result.Failed;
+					continue;
+				}
+
+				for (const ShaderBuildReport::Failure& failure : report->Failures)
+				{
+					KOI_LOG(Shaders, Error, "{} didn't compile:\n{}", failure.Name, failure.Message);
+				}
+
+				const f64 ms = std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - start).count();
+				KOI_LOG(Shaders, Debug, "Built {}://Shaders: {} variant(s), {} shader(s) recompiled, {} failed in {:.1f} ms",
+					scheme, report->Variants, report->Compiled.size(), report->Failures.size(), ms);
+
+				result.Failed += static_cast<u32>(report->Failures.size());
+				result.Changed.insert(result.Changed.end(), report->Compiled.begin(), report->Compiled.end());
+			}
+			return result;
+		}
+#endif
 	}
 
 	size_t ShaderKey::Hash::operator()(const ShaderKey& key) const noexcept
@@ -123,46 +188,19 @@ namespace koi
 			return &it->second;
 		}
 
+		const auto built = m_built.find(key);
+		if (built == m_built.end())
+		{
+			const std::string_view scheme = virtualPathNoExt.substr(0, virtualPathNoExt.find("://"));
+			KOI_LOG(Shaders, Error, "{} isn't built. List it in {}://Content/Shaders/Shaders.toml", virtualPathNoExt, scheme);
+			return nullptr;
+		}
+
 		Entry entry;
-		if (!LoadBytecode(key, defines, entry))
+		if (!LoadBuilt(built->second, entry))
 			return nullptr;  // failures aren't cached, so a fixed shader loads on the next attempt
 
-		KOI_LOG(Shaders, Trace, "Shader cached: '{}' ({} bytes, {} dependencies)",
-			virtualPathNoExt, entry.Bytecode.size(), entry.Dependencies.size());
-
 		return &m_entries.emplace(key, std::move(entry)).first->second;
-	}
-
-	std::vector<std::string> ShaderCache::InvalidateStale()
-	{
-		m_built.clear();
-		m_manifestsLoaded = false;
-
-		std::vector<std::string> dropped;
-		for (auto it = m_entries.begin(); it != m_entries.end(); )
-		{
-			const fs::path* changed = FindChangedDependency(it->second);
-			if (!changed)
-			{
-				++it;
-				continue;
-			}
-
-			KOI_LOG(Shaders, Debug, "Shader stale: '{}' (changed: {})", it->first.Path, changed->filename().string());
-
-			// One path can have several variants cached, and the caller only wants the path
-			if (std::ranges::find(dropped, it->first.Path) == dropped.end())
-				dropped.push_back(it->first.Path);
-
-			it = m_entries.erase(it);
-		}
-
-		if (dropped.empty())
-		{
-			KOI_LOG(Shaders, Info, "Shader cache: nothing changed on disk");
-		}
-
-		return dropped;
 	}
 
 	bool ShaderCache::IsCompiled(std::string_view virtualPathNoExt) const
@@ -173,27 +211,39 @@ namespace koi
 		});
 	}
 
-	void ShaderCache::InvalidateAll()
-	{
-		KOI_LOG(Shaders, Debug, "Shader cache invalidated ({} entries dropped)", m_entries.size());
-		m_entries.clear();
-		m_built.clear();
-		m_manifestsLoaded = false;
-	}
-
-	ShaderBuildState ShaderCache::GetBuildState(std::string_view virtualPathNoExt)
+	bool ShaderCache::IsBuilt(std::string_view virtualPathNoExt)
 	{
 		LoadManifests();
-
-		ShaderBuildState state = ShaderBuildState::Missing;
-		for (const auto& [key, built] : m_built)
+		return std::ranges::any_of(m_built, [&](const auto& built)
 		{
-			if (key.Path != virtualPathNoExt) continue;
-			if (IsStale(built)) return ShaderBuildState::Stale;
-			state = ShaderBuildState::UpToDate;
-		}
-		return state;
+			return built.first.Path == virtualPathNoExt;
+		});
 	}
+
+#if KOI_WITH_EDITOR
+	ShaderCache::RebuildResult ShaderCache::Rebuild(bool force)
+	{
+		m_builtOnce = true;
+		RebuildResult result = RunBuilds(force);
+
+		std::erase_if(m_entries, [&](const auto& entry)
+		{
+			return std::ranges::contains(result.Changed, entry.first.Path);
+		});
+		m_built.clear();
+		m_manifestsLoaded = false;
+
+		if (result.Failed)
+		{
+			KOI_LOG(Shaders, Error, "{} shader(s) recompiled, {} failed and kept their last good build", result.Changed.size(), result.Failed);
+		}
+		else
+		{
+			KOI_LOG(Shaders, Info, "{} shader(s) recompiled", result.Changed.size());
+		}
+		return result;
+	}
+#endif
 
 	void ShaderCache::LoadManifests()
 	{
@@ -201,6 +251,14 @@ namespace koi
 		m_manifestsLoaded = true;
 
 		ZoneScoped;
+
+#if KOI_WITH_EDITOR
+		// Catches edits made since xmake last built
+		if (!std::exchange(m_builtOnce, true))
+		{
+			std::ignore = RunBuilds(false);
+		}
+#endif
 
 		for (const std::string_view scheme : { "engine", "project" })
 		{
@@ -211,7 +269,7 @@ namespace koi
 				// Projects without a Shaders.toml simply have nothing here
 				if (scheme == "engine")
 				{
-					KOI_LOG(Shaders, Warn, "No prebuilt engine shaders ({} is missing). Build with xmake, until then they compile on first use", manifestPath);
+					KOI_LOG(Shaders, Error, "No engine shaders built ({} is missing)", manifestPath);
 				}
 				continue;
 			}
@@ -260,11 +318,6 @@ namespace koi
 				{
 					built.Reflection = std::string(scheme) + "://Shaders/" + refl;
 				}
-				if (const toml::array* list = (*shader)["dependencies"].as_array())
-				{
-					for (const toml::node& dependency : *list)
-						built.Dependencies.emplace_back(dependency.value_or(std::string_view()));
-				}
 
 				const ShaderKey key
 				{
@@ -276,117 +329,18 @@ namespace koi
 				++count;
 			}
 
-			KOI_LOG(Shaders, Debug, "Found {} prebuilt shader(s) for {}://", count, scheme);
+			KOI_LOG(Shaders, Debug, "Found {} built shader variant(s) for {}://", count, scheme);
 		}
 	}
 
-	const fs::path* ShaderCache::FindChangedDependency(const Entry& entry)
-	{
-		for (const Dependency& dependency : entry.Dependencies)
-		{
-			std::error_code ec;
-			const auto stamp = fs::last_write_time(dependency.Path, ec);
-
-			// A file we can't stat is deleted or mid-write, so treat it as changed
-			if (ec || stamp != dependency.Stamp)
-				return &dependency.Path;
-		}
-		return nullptr;
-	}
-
-	void ShaderCache::AddDependency(Entry& entry, const fs::path& path)
-	{
-		std::error_code ec;
-		entry.Dependencies.push_back(Dependency{ .Path = path, .Stamp = fs::last_write_time(path, ec) });
-	}
-
-	bool ShaderCache::LoadBytecode(const ShaderKey& key, std::span<const ShaderDefine> defines, Entry& outEntry) const
-	{
-#if !KOI_WITH_EDITOR
-		(void)defines;
-		if (const auto it = m_built.find(key); it != m_built.end())
-			return LoadBuilt(it->second, false, outEntry);
-
-		KOI_LOG(Shaders, Error, "{} isn't among the built shaders. Is it missing from Shaders.toml?", key.Path);
-		return false;
-#else
-		// Only the editor has sources on disk, which is what lets it recompile
-		const auto source    = VirtualFileSystem::Get().TryResolveToDisk(key.Path + ".hlsl");
-		const bool hasSource = source && fs::exists(*source);
-
-		if (const auto it = m_built.find(key); it != m_built.end())
-		{
-			if (!hasSource || !IsStale(it->second))
-				return LoadBuilt(it->second, hasSource, outEntry);
-
-			KOI_LOG(Shaders, Debug, "{} changed since the last build, compiling it fresh", key.Path);
-		}
-		else if (hasSource)
-		{
-			KOI_LOG(Shaders, Warn, "{} isn't built by any Shaders.toml, compiling it now. List it there so the build catches its errors", key.Path);
-		}
-
-		if (!hasSource)
-		{
-			KOI_LOG(Shaders, Error, "{} wasn't built and there's no source to compile it from. Is it missing from Shaders.toml?", key.Path);
-			return false;
-		}
-
-		return Compile(key, defines, *source, outEntry);
-#endif
-	}
-
-#if KOI_WITH_EDITOR
-	bool ShaderCache::Compile(const ShaderKey& key, std::span<const ShaderDefine> defines, const fs::path& source, Entry& outEntry) const
-	{
-		ZoneScoped;
-
-		ShaderCompileRequest request{ .Source = source };
-		for (const ShaderDefine& define : defines)
-		{
-			request.Defines.push_back(define.Name + "=" + define.Value);
-		}
-		VirtualFileSystem::Get().ForEachDiskRoot([&](std::string_view scheme, const fs::path& root)
-		{
-			if (scheme == "project" || scheme == "engine")
-				request.IncludeDirs.push_back(root);
-		});
-
-		// In memory only, the build owns Built/Shaders
-		static ShaderCompiler s_compiler;
-
-		const auto start = std::chrono::steady_clock::now();
-		Result<CompiledShader> shader = s_compiler.Compile(request);
-		if (!shader)
-		{
-			KOI_LOG(Shaders, Error, "{} didn't compile:\n{}", key.Path, shader.error().Message);
-			return false;
-		}
-
-		outEntry.Bytecode         = std::move(shader->Bytecode);
-		outEntry.Info.ThreadGroup = shader->Reflection.NumThreads;
-
-		outEntry.Dependencies.reserve(shader->Includes.size() + 1);
-		AddDependency(outEntry, source);
-		for (const fs::path& include : shader->Includes)
-		{
-			AddDependency(outEntry, include);
-		}
-
-		const f64 ms = std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - start).count();
-		KOI_LOG(Shaders, Debug, "Compiled {} in {:.1f} ms", key.Path, ms);
-		return true;
-	}
-#endif
-
-	bool ShaderCache::LoadBuilt(const BuiltShader& built, bool trackDependencies, Entry& outEntry) const
+	bool ShaderCache::LoadBuilt(const BuiltShader& built, Entry& outEntry)
 	{
 		ZoneScoped;
 
 		Result<std::vector<byte>> data = VirtualFileSystem::Get().Read(built.Bytecode);
 		if (!data)
 		{
-			KOI_LOG(Shaders, Error, "Couldn't read {} ({}). The shader build looks incomplete, try rebuilding with xmake", built.Bytecode, data.error().Message);
+			KOI_LOG(Shaders, Error, "Couldn't read {} ({}). It didn't compile, or the build is incomplete", built.Bytecode, data.error().Message);
 			return false;
 		}
 
@@ -397,39 +351,7 @@ namespace koi
 			KOI_LOG(Shaders, Warn, "Couldn't read {}, so {} has no reflection data", built.Reflection, built.Bytecode);
 		}
 
-		// So F5 notices edits made from here on
-		if (trackDependencies)
-		{
-			for (const std::string& dependency : built.Dependencies)
-			{
-				if (const auto path = VirtualFileSystem::Get().TryResolveToDisk(dependency))
-					AddDependency(outEntry, *path);
-			}
-		}
-
-		KOI_LOG(Shaders, Trace, "Loaded prebuilt shader {} ({} bytes)", built.Bytecode, outEntry.Bytecode.size());
+		KOI_LOG(Shaders, Trace, "Loaded shader {} ({} bytes)", built.Bytecode, outEntry.Bytecode.size());
 		return true;
-	}
-
-	bool ShaderCache::IsStale(const BuiltShader& built)
-	{
-		VirtualFileSystem& vfs = VirtualFileSystem::Get();
-
-		std::error_code ec;
-		const auto bytecode = vfs.TryResolveToDisk(built.Bytecode);
-		if (!bytecode) return true;
-
-		const auto builtAt = fs::last_write_time(*bytecode, ec);
-		if (ec) return true;
-
-		for (const std::string& dependency : built.Dependencies)
-		{
-			const auto path = vfs.TryResolveToDisk(dependency);
-			if (!path) return true;
-
-			const auto changedAt = fs::last_write_time(*path, ec);
-			if (ec || changedAt > builtAt) return true;
-		}
-		return false;
 	}
 }
