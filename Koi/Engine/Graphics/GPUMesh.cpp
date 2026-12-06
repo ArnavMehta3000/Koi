@@ -76,6 +76,27 @@ namespace koi
 			}
 
 			CreateBuffers(device, mesh, prepared.Vertices, prepared.Indices, model.SourcePath);
+			mesh.VertexCount = static_cast<u32>(prepared.Vertices.size());
+
+			if (!prepared.Skin.empty())
+			{
+				mesh.SkinBuffer = device.CreateBuffer(BufferDesc
+				{
+					.Size      = prepared.Skin.size_bytes(),
+					.Stride    = sizeof(SkinVertex),
+					.Usage     = BufferUsage::Storage | BufferUsage::CopyDest,
+					.Memory    = MemoryUsage::GpuOnly,
+					.DebugName = fmt::format("{} Skin", model.SourcePath),
+				});
+
+				GfxDevice::UploadContext& upload = device.GetUploadContext();
+				upload.Begin();
+				upload.UploadBuffer(mesh.SkinBuffer, prepared.Skin.data(), prepared.Skin.size_bytes());
+				upload.End();
+
+				mesh.SkinBufferSRV = device.Get(mesh.SkinBuffer)->SRVIndex;
+				mesh.Bones.assign(prepared.Bones.begin(), prepared.Bones.end());
+			}
 			KOI_LOG(Render, Trace, "GPUMesh uploaded from {}: {} draws, {} verts, {} indices",
 				model.SourcePath, mesh.DrawItems.size(), prepared.Vertices.size(), prepared.Indices.size());
 			return mesh;
@@ -111,6 +132,7 @@ namespace koi
 	{
 		device.Destroy(VertexBuffer);
 		device.Destroy(IndexBuffer);
+		if (SkinBuffer) device.Destroy(SkinBuffer);
 
 		AssetCache<Material>& materials = Engine::Get().GetSubsystem<AssetRegistry>().Cache<Material>();
 		for (MaterialHandle handle : Materials)
