@@ -209,7 +209,7 @@ namespace koi::editor
 			ImGui::TableNextColumn();
 			ImGui::AlignTextToFramePadding();
 			ImGui::TextUnformatted(item.Source.filename().string().c_str());
-			ImGui::SetItemTooltip("%s\nLands in its own folder: <name>.kmesh plus a .kmat per material and a .ktex per texture", item.Source.string().c_str());
+			ImGui::SetItemTooltip("%s\nLands in its own folder: <name>.kmesh plus a .kmat per material, a .ktex per texture and, if animated, a .kskel and a .kanim per clip", item.Source.string().c_str());
 
 			ImGui::TableNextColumn();
 			Toggle("##Materials", item.Model.ImportMaterials);

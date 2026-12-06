@@ -94,11 +94,12 @@ namespace koi::editor
 		};
 	}
 
-	bool TangentGenerator::Generate(std::vector<Vertex>& vertices, std::vector<u32>& indices)
+	bool TangentGenerator::Generate(std::vector<Vertex>& vertices, std::vector<u32>& indices, std::vector<SkinVertex>* skin)
 	{
 		ZoneScoped;
 
 		if (indices.empty() || indices.size() % 3 != 0) return false;
+		if (skin && skin->size() != vertices.size()) return false;
 
 		// Unindex: one vertex per triangle corner, so corners that shared a vertex can get different tangents
 		MikkTSpaceGenerator gen;
@@ -112,27 +113,38 @@ namespace koi::editor
 		const SMikkTSpaceContext ctx{ .m_pInterface = MikkTSpaceGenerator::GetInterface(), .m_pUserData = &gen };
 		if (!::genTangSpaceDefault(&ctx)) return false;
 
-		// Weld: corners with identical bytes become one vertex again
-		std::vector<Vertex> welded;
-		std::vector<u32>    weldedIndices;
-		std::unordered_map<std::string_view, u32> indexOf;  // keys view into gen.Corners
+		// Weld: corners with identical bytes (skin included) become one vertex again
+		std::vector<Vertex>     welded;
+		std::vector<SkinVertex> weldedSkin;
+		std::vector<u32>        weldedIndices;
+		std::unordered_map<std::string, u32> indexOf;
 		weldedIndices.reserve(gen.Corners.size());
 		indexOf.reserve(vertices.size());
 
 		static_assert(sizeof(Vertex) == 12 * sizeof(f32), "Padding would break comparing vertices by bytes");
-		for (const Vertex& corner : gen.Corners)
+		static_assert(sizeof(SkinVertex) == 6 * sizeof(u32), "Padding would break comparing vertices by bytes");
+		std::string key;
+		for (size_t i = 0; i < gen.Corners.size(); ++i)
 		{
-			const std::string_view bytes(reinterpret_cast<const char*>(&corner), sizeof(Vertex));
-			const auto [it, isNew] = indexOf.try_emplace(bytes, static_cast<u32>(welded.size()));
+			const Vertex& corner = gen.Corners[i];
+			key.assign(reinterpret_cast<const char*>(&corner), sizeof(Vertex));
+			if (skin)
+			{
+				key.append(reinterpret_cast<const char*>(&(*skin)[indices[i]]), sizeof(SkinVertex));
+			}
+
+			const auto [it, isNew] = indexOf.try_emplace(key, static_cast<u32>(welded.size()));
 			if (isNew)
 			{
 				welded.push_back(corner);
+				if (skin) weldedSkin.push_back((*skin)[indices[i]]);
 			}
 			weldedIndices.push_back(it->second);
 		}
 
 		vertices = std::move(welded);
 		indices  = std::move(weldedIndices);
+		if (skin) *skin = std::move(weldedSkin);
 		return true;
 	}
 
@@ -147,6 +159,12 @@ namespace koi::editor
 			return false;
 		}
 		const PreparedMesh& mesh = **loaded;
+
+		if (mesh.Header->Flags & static_cast<u32>(MeshFlags::Skinned))
+		{
+			KOI_LOG(Import, Error, "Couldn't generate tangents for {}: it's skinned, so reimport it instead", assetPath);
+			return false;
+		}
 
 		std::vector<Vertex>      vertices;
 		std::vector<u32>         indices;

@@ -132,13 +132,15 @@ namespace koi::editor::ui
 	{
 		switch (kind)
 		{
-			case AssetKind::Mesh:     return ICON_FA_SHAPES;
-			case AssetKind::Texture:  return ICON_FA_IMAGE;
-			case AssetKind::Shader:   return ICON_FA_CODE;
-			case AssetKind::Scene:    return ICON_FA_MAP;
-			case AssetKind::Material: return ICON_FA_PALETTE;
-			case AssetKind::Prefab:   return ICON_FA_CUBES;
-			default:                  return ICON_FA_FILE;
+			case AssetKind::Mesh:      return ICON_FA_SHAPES;
+			case AssetKind::Texture:   return ICON_FA_IMAGE;
+			case AssetKind::Shader:    return ICON_FA_CODE;
+			case AssetKind::Scene:     return ICON_FA_MAP;
+			case AssetKind::Material:  return ICON_FA_PALETTE;
+			case AssetKind::Prefab:    return ICON_FA_CUBES;
+			case AssetKind::Skeleton:  return ICON_FA_BONE;
+			case AssetKind::Animation: return ICON_FA_PERSON_RUNNING;
+			default:                   return ICON_FA_FILE;
 		}
 	}
 
