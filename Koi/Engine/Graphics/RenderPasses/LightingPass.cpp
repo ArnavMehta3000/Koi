@@ -57,9 +57,10 @@ namespace koi
 				b.Read(depth);
 				b.Read(shadow.ShadowMap);
 				b.Read(env.IrradianceSH);
+				b.Read(env.Specular);
 				hdr = b.ColorTarget(hdr);
 			},
-			[this, &scene, gbuffer, depth, shadow, env](RasterContext& ctx)
+			[this, &scene, gbuffer, depth, shadow, env, specularMips = env.Specular ? graph.GetDesc(env.Specular).MipLevels : 0](RasterContext& ctx)
 			{
 				GfxDevice& device   = *m_config.Device;
 				const u32 frameSlot = device.GetFrameSlot();
@@ -74,6 +75,8 @@ namespace koi
 				{
 					.SkyRadiance       = env.Radiance,
 					.IrradianceSHIndex = shIndex,
+					.SpecularCubeIndex = ctx.SRV(env.Specular),
+					.SpecularMips      = specularMips,
 					.AlbedoIndex       = ctx.SRV(gbuffer.Albedo),
 					.NormalIndex       = ctx.SRV(gbuffer.Normals),
 					.MaterialIndex     = ctx.SRV(gbuffer.Material),

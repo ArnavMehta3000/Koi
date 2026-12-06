@@ -31,6 +31,8 @@ struct LightingRootConstants
 {
 	Vector3         SkyRadiance;        // sky color * intensity, scales the SH
 	DescriptorIndex IrradianceSHIndex;  // StructuredBuffer<float4>, INVALID_DESCRIPTOR without a sky
+	DescriptorIndex SpecularCubeIndex;  // TextureCube, roughness = mip / (SpecularMips - 1)
+	u32             SpecularMips;
 	DescriptorIndex AlbedoIndex;        // G-buffer SRVs, in the global heap
 	DescriptorIndex NormalIndex;
 	DescriptorIndex MaterialIndex;
@@ -38,7 +40,7 @@ struct LightingRootConstants
 	DescriptorIndex LightBufferIndex;   // StructuredBuffer<GPULight>
 	u32             LightCount;
 };
-KOI_CHECK_SIZE(LightingRootConstants, 40);
+KOI_CHECK_SIZE(LightingRootConstants, 48);
 
 KOI_INTEROP_END
 

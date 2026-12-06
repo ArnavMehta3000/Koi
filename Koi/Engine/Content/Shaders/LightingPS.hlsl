@@ -110,11 +110,20 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	float3 color = 0.0;
 	if (g_root.IrradianceSHIndex != INVALID_DESCRIPTOR)
 	{
-		StructuredBuffer<float4> sh = ResourceDescriptorHeap[g_root.IrradianceSHIndex];
-		float3 irradiance = EvaluateIrradianceSH(sh, N) * g_root.SkyRadiance;
+		StructuredBuffer<float4> sh           = ResourceDescriptorHeap[g_root.IrradianceSHIndex];
+		TextureCube<float4>      specularCube = ResourceDescriptorHeap[g_root.SpecularCubeIndex];
 
 		// Same Lambert 1/pi as the direct lights
-		color += diffuseAlbedo * irradiance / Math::Pi(1.0) * ao;
+		float3 irradiance = EvaluateIrradianceSH(sh, N) * g_root.SkyRadiance;
+		float3 diffuse    = diffuseAlbedo * irradiance / Math::Pi(1.0);
+
+		// Split sum: prefiltered radiance * the BRDF integrated over the hemisphere
+		float3 R           = reflect(-V, N);
+		float  lod         = material.r * (g_root.SpecularMips - 1.0);
+		float3 prefiltered = specularCube.SampleLevel(g_linearClamp, R, lod).rgb * g_root.SkyRadiance;
+		float3 envSpecular = BRDF::EnvironmentTerm(F0, ndotv, roughness);
+
+		color += (diffuse * (1.0 - envSpecular) + prefiltered * envSpecular) * ao;
 	}
 
 	StructuredBuffer<GPULight> lights = ResourceDescriptorHeap[g_root.LightBufferIndex];
