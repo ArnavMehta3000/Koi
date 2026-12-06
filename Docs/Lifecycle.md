@@ -141,7 +141,7 @@ sequenceDiagram
 	R->>R: DebugDraw.Clear
 	R->>Ed: OnOverlayRender: ImGui frame, menu, panels, shortcuts, palette,<br/>FlushShaderReadRequests, clear back buffer, ImGui draw
 	R->>R: resolve GPU timers, back buffer → PRESENT, Submit, Present
-	Eng->>AR: Collect (free assets unused > kUnusedGraceSeconds)
+	Eng->>AR: Collect (free assets nothing references)
 	Eng->>Eng: FrameMark, --timeout check
 	end
 ```
@@ -165,7 +165,7 @@ flowchart LR
 
 ## 3. Shutdown
 
-Starts when `RequestExit` clears `m_isRunning` (window close, File → Exit, `--timeout`, or game code). Teardown is split between
+Starts when `RequestExit` clears `m_isRunning` (window close, File → Exit, `--timeout`, or `QuitGame` from game code standalone). Teardown is split between
 `RunApp`'s tail and scope exit in `RunApplication`; the order matters because the host frees GPU resources in its
 destructor, so the device lives until `~Engine`.
 
