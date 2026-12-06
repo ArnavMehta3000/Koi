@@ -14,7 +14,7 @@ namespace koi::editor
 	};
 	static_assert(sizeof(ModelImportSettings) == 16 && std::is_trivially_copyable_v<ModelImportSettings>);
 
-	inline constexpr u32 kModelImporterVersion = 1;
+	inline constexpr u32 kModelImporterVersion = 2;
 
 	[[nodiscard]] bool IsModelSource(const fs::path& path);
 
@@ -29,6 +29,7 @@ namespace koi::editor
 		ModelImportSettings Settings;
 	};
 
-	// Writes <Name>.kmesh plus a .kmat per material and a .ktex per texture it uses. Runs on an import worker
+	// Writes <Name>.kmesh plus a .kmat per material and a .ktex per texture it uses, and for an animated model
+	// <Name>.kskel and a .kanim per animation. Runs on an import worker
 	[[nodiscard]] bool ImportModel(const ModelImportRequest& request, ImportProgress& progress, std::string& outError);
 }

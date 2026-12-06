@@ -1,8 +1,10 @@
 #include "Koi/Editor/Assets/ModelImporter.h"
 #include "Koi/Editor/Assets/MeshLoader.h"
 #include "Koi/Editor/Assets/TextureImporter.h"
+#include "Koi/Engine/Assets/AnimationFile.h"
 #include "Koi/Engine/Assets/MaterialFile.h"
 #include "Koi/Engine/Assets/MeshFile.h"
+#include "Koi/Engine/Assets/SkeletonFile.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
@@ -93,6 +95,80 @@ namespace koi::editor
 		{
 			return { material.BaseColorTextureIdx, material.MetallicRoughnessTextureIdx, material.NormalTextureIdx,
 			         material.OcclusionTextureIdx, material.EmissiveTextureIdx };
+		}
+
+		// Scale only moves translations: a uniform scale conjugated through an affine matrix leaves its 3x3 alone
+		void ScaleTranslation(Matrix& m, f32 scale)
+		{
+			m._41 *= scale;
+			m._42 *= scale;
+			m._43 *= scale;
+		}
+
+		bool WriteSkeleton(const ModelAsset& model, const fs::path& file, const UUID& id, f32 scale)
+		{
+			std::string strings;
+			std::vector<SkeletonJoint> joints;
+			joints.reserve(model.Joints.size());
+			for (const ImportJoint& joint : model.Joints)
+			{
+				SkeletonJoint& out = joints.emplace_back();
+				out.Parent     = joint.Parent;
+				out.NameOffset = static_cast<u32>(strings.size());
+				out.NameLength = static_cast<u32>(joint.Name.size());
+				strings += joint.Name;
+
+				const Vector3 translation = joint.Translation * scale;
+				std::memcpy(out.Translation, &translation.x, sizeof(out.Translation));
+				std::memcpy(out.Rotation, &joint.Rotation.x, sizeof(out.Rotation));
+				std::memcpy(out.Scale, &joint.Scale.x, sizeof(out.Scale));
+			}
+
+			const SkeletonHeader header{ .JointCount = static_cast<u32>(joints.size()) };
+
+			AssetFileWriter writer(AssetFileType::Skeleton, id);
+			writer.SetImporterVersion(kModelImporterVersion);
+			writer.AddChunkValue(SkeletonChunk::Header, 1, header);
+			writer.AddChunkArray<SkeletonJoint>(SkeletonChunk::Joints, 1, joints);
+			writer.AddChunk(SkeletonChunk::Strings, 1, { reinterpret_cast<const byte*>(strings.data()), strings.size() });
+			return writer.Save(file);
+		}
+
+		bool WriteAnimation(const ImportAnimation& animation, const fs::path& file, const UUID& id, const UUID& skeleton, f32 scale)
+		{
+			std::vector<AnimationChannel> channels;
+			std::vector<f32> times, values;
+			for (const ImportChannel& channel : animation.Channels)
+			{
+				channels.push_back(AnimationChannel
+				{
+					.Joint         = channel.Joint,
+					.Path          = channel.Path,
+					.Interpolation = channel.Interpolation,
+					.KeyCount      = static_cast<u32>(channel.Times.size()),
+					.TimeOffset    = static_cast<u32>(times.size()),
+					.ValueOffset   = static_cast<u32>(values.size())
+				});
+
+				times.insert(times.end(), channel.Times.begin(), channel.Times.end());
+				const f32 valueScale = channel.Path == AnimationPath::Translation ? scale : 1.0f;
+				for (const f32 v : channel.Values) values.push_back(v * valueScale);
+			}
+
+			AnimationHeader header;
+			StoreId(header.Skeleton, skeleton);
+			header.Duration     = animation.Duration;
+			header.ChannelCount = static_cast<u32>(channels.size());
+			header.TimeCount    = static_cast<u32>(times.size());
+			header.ValueCount   = static_cast<u32>(values.size());
+
+			AssetFileWriter writer(AssetFileType::Animation, id);
+			writer.SetImporterVersion(kModelImporterVersion);
+			writer.AddChunkValue(AnimationChunk::Header, 1, header);
+			writer.AddChunkArray<AnimationChannel>(AnimationChunk::Channels, 1, channels);
+			writer.AddChunkArray<f32>(AnimationChunk::Times, 1, times);
+			writer.AddChunkArray<f32>(AnimationChunk::Values, 1, values);
+			return writer.Save(file);
 		}
 
 		struct TextureJob
@@ -243,15 +319,42 @@ namespace koi::editor
 		}
 
 		if (progress.IsCancelled()) return fail("cancelled");
+		const f32  scale    = settings.Scale > 0.0f ? settings.Scale : 1.0f;
+		const bool skeletal = !model->Joints.empty();
+
+		if (skeletal && model->Bones.size() > 0xFFFF)
+			return fail(std::format("it has {} bones, more than the 65535 a skinned vertex can index", model->Bones.size()));
+
+		UUID skeletonId;
+		if (skeletal)
+		{
+			progress.BeginStage("animation");
+			progress.Report("Writing the skeleton and animations", 0.2f);
+			ZoneScopedN("Write skeleton + animations");
+
+			const fs::path skeletonFile = request.Folder / (request.Name + std::string(AssetFile::ExtensionFor(AssetFileType::Skeleton)));
+			skeletonId = IdFor(skeletonFile);
+			if (!WriteSkeleton(*model, skeletonFile, skeletonId, scale)) return fail("couldn't write " + skeletonFile.filename().string());
+
+			NameSet names;
+			for (const ImportAnimation& animation : model->Animations)
+			{
+				const fs::path file = request.Folder / (names.Claim(SafeName(animation.Name, "Animation")) + std::string(AssetFile::ExtensionFor(AssetFileType::Animation)));
+				if (!WriteAnimation(animation, file, IdFor(file), skeletonId, scale)) return fail("couldn't write " + file.filename().string());
+			}
+
+			KOI_LOG(Import, Debug, "{}: wrote a skeleton of {} joint(s) and {} animation(s)", request.Name, model->Joints.size(), model->Animations.size());
+		}
+
 		progress.BeginStage("mesh");
 		progress.Report("Writing the mesh", 0.5f);
 		ZoneNamedN(meshZone, "Write mesh", true);
 
 		// One flat vertex and index buffer, the way the GPU gets it
 		const u32 slotCount = static_cast<u32>(model->Materials.size());
-		const f32 scale     = settings.Scale > 0.0f ? settings.Scale : 1.0f;
 
 		std::vector<Vertex>      vertices;
+		std::vector<SkinVertex>  skin;
 		std::vector<u32>         indices;
 		std::vector<MeshSubmesh> submeshes;
 		Vector3 boundsMin( FLT_MAX), boundsMax(-FLT_MAX);
@@ -269,6 +372,12 @@ namespace koi::editor
 				vertices.push_back(vertex);
 			}
 			indices.insert(indices.end(), mesh.Indices.begin(), mesh.Indices.end());
+
+			if (skeletal)
+			{
+				if (mesh.Skin.size() != mesh.Vertices.size()) return fail(std::format("mesh '{}' lost its skin data on the way in", mesh.Name));
+				skin.insert(skin.end(), mesh.Skin.begin(), mesh.Skin.end());
+			}
 
 			for (const SubMesh& sub : mesh.SubMeshes)
 			{
@@ -306,6 +415,7 @@ namespace koi::editor
 		header.MaterialSlotCount = slotCount;
 		std::memcpy(header.BoundsMin, &boundsMin.x, sizeof(header.BoundsMin));
 		std::memcpy(header.BoundsMax, &boundsMax.x, sizeof(header.BoundsMax));
+		header.Flags             = skeletal ? static_cast<u32>(MeshFlags::Skinned) : 0;
 
 		AssetFileWriter writer(AssetFileType::Mesh, request.Id);
 		writer.SetSourceHash(HashFile(request.Source));
@@ -316,6 +426,23 @@ namespace koi::editor
 		writer.AddChunkArray<MeshSubmesh>(MeshChunk::Submeshes, 1, submeshes);
 		writer.AddChunkArray<MeshMaterialSlot>(MeshChunk::MaterialSlots, 1, slots);
 		writer.AddChunk(MeshChunk::Strings, 1, { reinterpret_cast<const byte*>(strings.data()), strings.size() });
+		if (skeletal)
+		{
+			std::vector<MeshBone> bones;
+			bones.reserve(model->Bones.size());
+			for (const ImportBone& bone : model->Bones)
+			{
+				MeshBone& out = bones.emplace_back(MeshBone{ .InverseBind = bone.InverseBind, .Joint = bone.Joint });
+				ScaleTranslation(out.InverseBind, scale);
+			}
+
+			std::array<byte, 16> skeletonRef{};
+			StoreId(skeletonRef, skeletonId);
+
+			writer.AddChunkArray<SkinVertex>(MeshChunk::Skin, 1, skin);
+			writer.AddChunkArray<MeshBone>(MeshChunk::Bones, 1, bones);
+			writer.AddChunkValue(MeshChunk::Skeleton, 1, skeletonRef);
+		}
 		writer.AddChunkValue(MeshChunk::ImportSettings, 1, settings, ChunkFlags::EditorOnly);
 		writer.AddChunk(MeshChunk::SourcePath, 1, { reinterpret_cast<const byte*>(request.SourceRef.data()), request.SourceRef.size() }, ChunkFlags::EditorOnly);
 
