@@ -51,7 +51,6 @@ namespace koi
 		m_graphicsQueue = CommandQueue(m_device->GetGraphicsQueue());
 
 		m_pipelineCache.Init(*m_device);
-		m_defaultResources.Init(*m_device);
 		m_capture.Init(*m_device);
 		RegisterMaterialTemplates();
 

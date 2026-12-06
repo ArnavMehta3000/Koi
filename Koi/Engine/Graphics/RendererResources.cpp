@@ -13,80 +13,12 @@ namespace koi
 		constexpr std::string_view kFallbackTextureUri = "koi://fallback/checker";
 		constexpr std::string_view kWhiteTextureUri    = "koi://fallback/white";
 		constexpr std::string_view kFallbackMeshPath   = "engine://Content/Meshes/Box.kmesh";
-
-		D3D12_SAMPLER_DESC MakeLinearWrapDesc()
-		{
-			D3D12_SAMPLER_DESC d{};
-			d.Filter   = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-			d.AddressU = d.AddressV = d.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-			d.MaxLOD   = D3D12_FLOAT32_MAX;
-			return d;
-		}
-
-		D3D12_SAMPLER_DESC MakeAnisoWrapDesc()
-		{
-			D3D12_SAMPLER_DESC d = MakeLinearWrapDesc();
-			d.Filter        = D3D12_FILTER_ANISOTROPIC;
-			d.MaxAnisotropy = 16;
-			return d;
-		}
-
-		D3D12_SAMPLER_DESC MakeLinearClampDesc()
-		{
-			D3D12_SAMPLER_DESC d{};
-			d.Filter   = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-			d.AddressU = d.AddressV = d.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-			d.MaxLOD   = D3D12_FLOAT32_MAX;
-			return d;
-		}
-
-		D3D12_SAMPLER_DESC MakeLatLongDesc()
-		{
-			D3D12_SAMPLER_DESC d = MakeLinearWrapDesc();
-			d.AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-			return d;
-		}
-
-		D3D12_SAMPLER_DESC MakePointClampDesc()
-		{
-			D3D12_SAMPLER_DESC d{};
-			d.Filter   = D3D12_FILTER_MIN_MAG_MIP_POINT;
-			d.AddressU = d.AddressV = d.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-			d.MaxLOD   = D3D12_FLOAT32_MAX;
-			return d;
-		}
-
-		D3D12_SAMPLER_DESC MakeShadowCompareDesc()
-		{
-			D3D12_SAMPLER_DESC d{};
-			d.Filter         = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
-			d.AddressU       = d.AddressV = d.AddressW = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
-			d.ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-			// White border = far plane, so anything outside the map compares as lit
-			d.BorderColor[0] = d.BorderColor[1] = d.BorderColor[2] = d.BorderColor[3] = 1.0f;
-			d.MaxLOD         = D3D12_FLOAT32_MAX;
-			return d;
-		}
-	}
-
-	void RendererResources::Init(GfxDevice& device)
-	{
-		KOI_SCOPE("Create default render resources");
-
-		LinearWrapSampler  = device.CreateSampler(MakeLinearWrapDesc());
-		AnisoWrapSampler   = device.CreateSampler(MakeAnisoWrapDesc());
-		LinearClampSampler = device.CreateSampler(MakeLinearClampDesc());
-		LatLongSampler     = device.CreateSampler(MakeLatLongDesc());
-		PointClampSampler  = device.CreateSampler(MakePointClampDesc());
-		ShadowSampler      = device.CreateSampler(MakeShadowCompareDesc());
-
-		KOI_LOG(Render, Debug, "Default samplers created");
 	}
 
 	void RendererResources::RegisterFallbackAssets(GfxDevice& device)
 	{
 		ZoneScoped;
-		// This function cannot be called in Init since it requires the AssetRegistry subsystem, which is constructed after the Renderer (and these resources)
+		// Needs the AssetRegistry, which is constructed after the Renderer
 		AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
 
 		constexpr i32 kSize = 16;
@@ -150,6 +82,5 @@ namespace koi
 		WhiteTexture          = {};
 		WhiteTextureSRV       = INVALID_DESCRIPTOR;
 		FallbackTextureSRV    = INVALID_DESCRIPTOR;
-		// Samplers live in the sampler heap for the device lifetime; no explicit free needed.
 	}
 }

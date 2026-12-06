@@ -64,10 +64,8 @@ struct CaptureRootConstants
 	u32             ChannelMask;   // bit per RGBA channel
 	f32             RangeMin;
 	f32             RangeMax;
-	f32             Near;
-	f32             Far;
 };
-KOI_CHECK_SIZE(CaptureRootConstants, 32);
+KOI_CHECK_SIZE(CaptureRootConstants, 24);
 
 KOI_INTEROP_END
 

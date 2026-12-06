@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/Grid.hlsli"
 
 ConstantBuffer<GridRootConstants> g_root : register(b0);
@@ -24,11 +25,9 @@ float LineCoverage(float2 p, float2 dpdx, float spacing, float widthPx)
 
 PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 {
-	ConstantBuffer<GridConstants> c = ResourceDescriptorHeap[g_root.GridConstantsIndex];
-
 	// Unproject the far plane to get a ray through this pixel
-	float4 farPoint = mul(float4(ndc, 1.0, 1.0), c.InvViewProjection);
-	float3 rayDir   = normalize(farPoint.xyz / farPoint.w - c.CameraPosition);
+	float4 farPoint = mul(float4(ndc, 1.0, 1.0), g_view.InvViewProjection);
+	float3 rayDir   = normalize(farPoint.xyz / farPoint.w - g_view.CameraPosition);
 
 	PSOutput output;
 
@@ -41,7 +40,7 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 		return output;
 	}
 
-	float t = -c.CameraPosition.y / rayDir.y;
+	float t = -g_view.CameraPosition.y / rayDir.y;
 	if (t <= 0.0)
 	{
 		discard;
@@ -50,29 +49,29 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 		return output;
 	}
 
-	float3 hit = c.CameraPosition + rayDir * t;
+	float3 hit = g_view.CameraPosition + rayDir * t;
 
 	// Screen-space footprint of the hit point, for the antialiasing width
 	float2 footprint = float2(
 		length(float2(ddx(hit.x), ddy(hit.x))),
 		length(float2(ddx(hit.z), ddy(hit.z))));
 
-	float thin  = LineCoverage(hit.xz, footprint, c.CellSize, 1.0);
-	float thick = LineCoverage(hit.xz, footprint, c.CellSize * c.ThickEvery, c.MajorLineWidth);
+	float thin  = LineCoverage(hit.xz, footprint, g_root.CellSize, 1.0);
+	float thick = LineCoverage(hit.xz, footprint, g_root.CellSize * g_root.ThickEvery, g_root.MajorLineWidth);
 
 	// Axis lines are the two major lines through the origin
-	float axisX = 1.0 - saturate(abs(hit.z) / max(footprint.y * c.MajorLineWidth, 1e-8));
-	float axisZ = 1.0 - saturate(abs(hit.x) / max(footprint.x * c.MajorLineWidth, 1e-8));
+	float axisX = 1.0 - saturate(abs(hit.z) / max(footprint.y * g_root.MajorLineWidth, 1e-8));
+	float axisZ = 1.0 - saturate(abs(hit.x) / max(footprint.x * g_root.MajorLineWidth, 1e-8));
 
 	// Thin under thick under axes. Coverage alone is the blend weight; each colour's own
 	// alpha is what it reaches at full coverage, so the authored contrast survives
-	float4 color = float4(c.ThinColor.rgb, c.ThinColor.a * thin);
-	color = lerp(color, float4(c.ThickColor.rgb, c.ThickColor.a), thick);
-	color = lerp(color, float4(c.AxisXColor.rgb, c.AxisXColor.a), axisX);
-	color = lerp(color, float4(c.AxisZColor.rgb, c.AxisZColor.a), axisZ);
+	float4 color = float4(g_root.ThinColor.rgb, g_root.ThinColor.a * thin);
+	color = lerp(color, float4(g_root.ThickColor.rgb, g_root.ThickColor.a), thick);
+	color = lerp(color, float4(g_root.AxisXColor.rgb, g_root.AxisXColor.a), axisX);
+	color = lerp(color, float4(g_root.AxisZColor.rgb, g_root.AxisZColor.a), axisZ);
 
 	// Fade with distance from the camera so the horizon dissolves instead of aliasing
-	float fade = 1.0 - saturate((distance(hit, c.CameraPosition) - c.FadeStart) / max(c.FadeEnd - c.FadeStart, 1e-6));
+	float fade = 1.0 - saturate((distance(hit, g_view.CameraPosition) - g_root.FadeStart) / max(g_root.FadeEnd - g_root.FadeStart, 1e-6));
 	color.a *= fade;
 
 	if (color.a <= 0.001)
@@ -84,7 +83,7 @@ PSOutput PSMain(float4 pos : SV_Position, float2 ndc : TEXCOORD0)
 	}
 
 	// Real depth at the hit, so scene geometry occludes the grid through the normal depth test
-	float4 clip = mul(float4(hit, 1.0), c.ViewProjection);
+	float4 clip = mul(float4(hit, 1.0), g_view.ViewProjection);
 
 	output.Color = color;
 	output.Depth = clip.z / clip.w;

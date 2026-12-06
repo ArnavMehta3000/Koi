@@ -27,7 +27,7 @@ namespace koi
 
 	private:
 		// Ortho light-space view-projection fitted to the world bounds
-		bool ComputeLightMatrix(const RenderScene& scene, ViewConstants& light);
+		bool ComputeLightMatrix(const RenderScene& scene, ViewConstants& constants);
 		void Draw(RasterContext& ctx, const RenderScene& scene, u64 lightView);
 
 	private:

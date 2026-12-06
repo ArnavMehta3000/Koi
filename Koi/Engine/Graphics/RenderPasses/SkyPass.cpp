@@ -1,8 +1,6 @@
 #include "Koi/Engine/Graphics/RenderPasses/SkyPass.h"
 #include "Koi/Engine/Content/Shaders/Interop/Sky.hlsli"
 #include "Koi/Engine/Diagnostics/Profiling.h"
-#include "Koi/Engine/Graphics/Camera.h"
-#include "Koi/Engine/Graphics/RendererResources.h"
 
 namespace koi
 {
@@ -19,7 +17,7 @@ namespace koi
 		};
 	}
 
-	void SkyPass::Record(RenderGraph& graph, const RenderView& view, const RenderScene&)
+	void SkyPass::Record(RenderGraph& graph, const RenderView&, const RenderScene&)
 	{
 		ZoneScoped;
 		RGBlackboard& bb = graph.GetBlackboard();
@@ -27,11 +25,10 @@ namespace koi
 		SceneColor*           color = bb.TryGet<SceneColor>();
 		SceneDepth*           depth = bb.TryGet<SceneDepth>();
 		const EnvironmentMap* env   = bb.TryGet<EnvironmentMap>();
-		if (!color || !depth || !env || !m_config.Resources) return;
+		if (!color || !depth || !env) return;
 
 		const RGTexture cube     = env->Cube;
 		const Vector3   radiance = env->Radiance;
-		const Camera&   camera   = *view.Camera;
 
 		graph.AddPass<RasterPass>("Sky",
 			[&](RGBuilder& b)
@@ -40,17 +37,14 @@ namespace koi
 				color->Color = b.ColorTarget(color->Color);
 				depth->Depth = b.DepthTarget(depth->Depth);
 			},
-			[this, cube, radiance, &camera](RasterContext& ctx)
+			[cube, radiance](RasterContext& ctx)
 			{
 				if (!ctx.SetPipeline(kSky)) return;
 
 				ctx.SetRootConstants(SkyRootConstants
 				{
-					.InvViewProjection = camera.ViewProjection.Invert(),
-					.CameraPosition    = camera.Position,
-					.CubeIndex         = ctx.SRV(cube),
-					.Radiance          = radiance,
-					.SamplerIndex      = m_config.Resources->LinearClampSampler,
+					.Radiance  = radiance,
+					.CubeIndex = ctx.SRV(cube),
 				});
 				ctx.Draw(3);
 			});

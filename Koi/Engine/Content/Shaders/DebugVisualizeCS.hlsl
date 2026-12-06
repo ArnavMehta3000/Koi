@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/PostProcess.hlsli"
 
 ConstantBuffer<CaptureRootConstants> g_root : register(b0);
@@ -18,8 +19,8 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 	if (g_root.Mode == CaptureMode::LinearDepth)
 	{
 		// Undo the perspective depth curve, then spread [Near, Far] over [0, 1]
-		const float nearZ = g_root.Near;
-		const float farZ  = g_root.Far;
+		const float nearZ = g_view.NearZ;
+		const float farZ  = g_view.FarZ;
 		const float viewZ = nearZ * farZ / (farZ - value.r * (farZ - nearZ));
 		value = (viewZ - nearZ) / (farZ - nearZ);
 	}

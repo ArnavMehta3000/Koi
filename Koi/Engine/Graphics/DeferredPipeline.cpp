@@ -36,16 +36,8 @@ namespace koi
 			.Resources = defResources,
 		});
 
-		features.Add<LightingPass>(LightingPass::Config
-		{
-			.Device    = device,
-			.Resources = defResources,
-		});
-
-		features.Add<SkyPass>(SkyPass::Config
-		{
-			.Resources = defResources,
-		});
+		features.Add<LightingPass>(LightingPass::Config{ .Device = device });
+		features.Add<SkyPass>();
 
 		features.Add<AutoExposurePass>(AutoExposurePass::Config
 		{
@@ -55,19 +47,14 @@ namespace koi
 
 #if KOI_WITH_EDITOR
 		// Over the tonemapped image, under the debug lines
-		features.Add<GridPass>(GridPass::Config
-		{
-			.Device    = device,
-			.Resources = defResources,
-		});
+		features.Add<GridPass>();
 #endif
 
 #if KOI_DEBUG_DRAW
 		features.Add<DebugDrawPass>(DebugDrawPass::Config
 		{
-			.Device    = device,
-			.Resources = defResources,
-			.Queue     = &renderer.GetDebugDraw(),
+			.Device = device,
+			.Queue  = &renderer.GetDebugDraw(),
 		});
 #endif
 

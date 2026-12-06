@@ -58,10 +58,6 @@ namespace koi
 		m_graph.Reset();
 		if (!view.Camera) return;
 
-		if (m_capture)
-		{
-			m_capture->SetDepthPlanes(view.Camera->Near, view.Camera->Far);
-		}
 		m_output = view.Target.ResolvedColorBuffer;
 		UploadViewConstants(view);
 		m_features.Record(m_graph, view, scene);

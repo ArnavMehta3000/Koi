@@ -1,23 +1,13 @@
 #pragma once
 #include "Koi/Engine/Content/Shaders/Interop/Grid.hlsli"
 #include "Koi/Engine/Core/Reflect.h"
-#include "Koi/Engine/RHI/GpuFrameBuffer.h"
 #include "Koi/Engine/Graphics/RenderFeature.h"
 
 namespace koi
 {
-	class  GfxDevice;
-	struct RendererResources;
-
 	class GridPass
 	{
 	public:
-		struct Config
-		{
-			GfxDevice*               Device    = nullptr;
-			const RendererResources* Resources = nullptr;
-		};
-
 		struct Settings
 		{
 			static constexpr auto kKey     = "Grid";
@@ -38,8 +28,6 @@ namespace koi
 			KOI_REFLECT(Settings, Enabled, CellSize, ThickEvery, FadeStart, FadeEnd, MajorLineWidth, ThinColor, ThickColor, AxisXColor, AxisZColor);
 		};
 
-		explicit GridPass(const Config& config);
-
 		static constexpr std::string_view kName = "Grid";
 
 		// Draws into DisplayColor and SceneDepth; adds nothing while disabled
@@ -49,8 +37,6 @@ namespace koi
 		[[nodiscard]] inline const Settings& GetSettings() const noexcept { return m_settings; }
 
 	private:
-		Config                       m_config;
-		Settings                     m_settings{};
-		GpuFrameBuffer<GridConstants> m_constants;
+		Settings m_settings{};
 	};
 }

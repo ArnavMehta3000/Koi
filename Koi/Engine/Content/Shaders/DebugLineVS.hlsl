@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/DebugDraw.hlsli"
 
 ConstantBuffer<DebugDrawRootConstants> g_root : register(b0);
@@ -14,7 +15,7 @@ VSOutput VSMain(uint vertexId : SV_VertexID)
 	DebugVertex v = vertices[vertexId];
 
 	VSOutput output;
-	output.Position = mul(float4(v.Position, 1.0f), g_root.ViewProjection);
+	output.Position = mul(float4(v.Position, 1.0f), g_view.ViewProjection);
 	output.Color    = float4(
 		 (v.Color        & 0xFF) / 255.0f,
 		((v.Color >>  8) & 0xFF) / 255.0f,

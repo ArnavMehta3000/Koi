@@ -29,19 +29,16 @@ KOI_CHECK_SIZE(GPULight, 120);
 // Root constants for the full-screen deferred lighting pass
 struct LightingRootConstants
 {
-	Matrix          InvViewProjection;   // reconstructs world pos from depth
-	Vector3         CameraPosition;
-	DescriptorIndex AlbedoIndex;         // G-buffer SRVs, in the global heap
+	Vector3         SkyRadiance;        // sky color * intensity, scales the SH
+	DescriptorIndex IrradianceSHIndex;  // StructuredBuffer<float4>, INVALID_DESCRIPTOR without a sky
+	DescriptorIndex AlbedoIndex;        // G-buffer SRVs, in the global heap
 	DescriptorIndex NormalIndex;
 	DescriptorIndex MaterialIndex;
 	DescriptorIndex DepthIndex;
-	DescriptorIndex LightBufferIndex;    // StructuredBuffer<GPULight>
-	Vector3         SkyRadiance;         // sky color * intensity, scales the SH
-	DescriptorIndex IrradianceSHIndex;   // StructuredBuffer<float4>, INVALID_DESCRIPTOR without a sky
+	DescriptorIndex LightBufferIndex;   // StructuredBuffer<GPULight>
 	u32             LightCount;
-	DescriptorIndex ShadowSamplerIndex;  // comparison sampler, in the global sampler heap
 };
-KOI_CHECK_SIZE(LightingRootConstants, 120);
+KOI_CHECK_SIZE(LightingRootConstants, 40);
 
 KOI_INTEROP_END
 

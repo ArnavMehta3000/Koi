@@ -4,8 +4,6 @@
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/Graphics/RenderScene.h"
-#include "Koi/Engine/Graphics/Camera.h"
-#include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/RHI/Device.h"
 
 namespace koi
@@ -31,10 +29,9 @@ namespace koi
 		m_lightBuffer.Init(*m_config.Device, BufferUsage::Storage, 16, "GPULight");
 	}
 
-	void LightingPass::Record(RenderGraph& graph, const RenderView& view, const RenderScene& scene)
+	void LightingPass::Record(RenderGraph& graph, const RenderView&, const RenderScene& scene)
 	{
 		ZoneScoped;
-		const Camera& camera = *view.Camera;
 		RGBlackboard& bb = graph.GetBlackboard();
 
 		const GBufferData* gbufferData = bb.TryGet<GBufferData>();
@@ -62,30 +59,27 @@ namespace koi
 				b.Read(env.IrradianceSH);
 				hdr = b.ColorTarget(hdr);
 			},
-			[this, &scene, &camera, gbuffer, depth, shadow, env](RasterContext& ctx)
+			[this, &scene, gbuffer, depth, shadow, env](RasterContext& ctx)
 			{
 				GfxDevice& device   = *m_config.Device;
 				const u32 frameSlot = device.GetFrameSlot();
 
 				GatherLights(scene, shadow.LightViewProjection, ctx.SRV(shadow.ShadowMap));
 				const DescriptorIndex shIndex = ctx.SRV(env.IrradianceSH);
-				if ((m_lights.empty() && shIndex == INVALID_DESCRIPTOR) || !m_config.Resources || !ctx.SetPipeline(kLighting)) return;
+				if ((m_lights.empty() && shIndex == INVALID_DESCRIPTOR) || !ctx.SetPipeline(kLighting)) return;
 
 				const DescriptorIndex lightBufferIndex = m_lightBuffer.Upload(frameSlot, std::span<const GPULight>(m_lights));
 
 				ctx.SetRootConstants(LightingRootConstants
 				{
-					.InvViewProjection  = camera.ViewProjection.Invert(),
-					.CameraPosition     = camera.Position,
-					.AlbedoIndex        = ctx.SRV(gbuffer.Albedo),
-					.NormalIndex        = ctx.SRV(gbuffer.Normals),
-					.MaterialIndex      = ctx.SRV(gbuffer.Material),
-					.DepthIndex         = ctx.SRV(depth),
-					.LightBufferIndex   = lightBufferIndex,
-					.SkyRadiance        = env.Radiance,
-					.IrradianceSHIndex  = shIndex,
-					.LightCount         = static_cast<u32>(m_lights.size()),
-					.ShadowSamplerIndex = m_config.Resources->ShadowSampler,
+					.SkyRadiance       = env.Radiance,
+					.IrradianceSHIndex = shIndex,
+					.AlbedoIndex       = ctx.SRV(gbuffer.Albedo),
+					.NormalIndex       = ctx.SRV(gbuffer.Normals),
+					.MaterialIndex     = ctx.SRV(gbuffer.Material),
+					.DepthIndex        = ctx.SRV(depth),
+					.LightBufferIndex  = lightBufferIndex,
+					.LightCount        = static_cast<u32>(m_lights.size()),
 				});
 				ctx.Draw(3);
 			});

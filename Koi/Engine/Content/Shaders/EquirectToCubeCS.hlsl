@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/Environment.hlsli"
 
 #include "CubeMap.hlsli"
@@ -19,11 +20,10 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 	if (any(id.xy >= g_root.FaceSize)) return;
 
 	Texture2D<float4>        image = ResourceDescriptorHeap[g_root.ImageIndex];
-	SamplerState             samp  = SamplerDescriptorHeap[g_root.SamplerIndex];
 	RWTexture2DArray<float4> cube  = ResourceDescriptorHeap[g_root.CubeIndex];
 
 	float2 uv  = (float2(id.xy) + 0.5) / g_root.FaceSize * 2.0 - 1.0;
 	float3 dir = normalize(CubeFaceDirection(id.z, uv));
 
-	cube[id] = float4(image.SampleLevel(samp, DirectionToLatLong(dir, g_root.Rotation), 0).rgb, 1.0);
+	cube[id] = float4(image.SampleLevel(g_latLong, DirectionToLatLong(dir, g_root.Rotation), 0).rgb, 1.0);
 }

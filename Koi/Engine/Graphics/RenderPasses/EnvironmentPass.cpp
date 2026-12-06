@@ -94,11 +94,10 @@ namespace koi
 					if (!ctx.SetPipeline(kEquirectToCube)) return;
 					ctx.SetRootConstants(EquirectToCubeRootConstants
 					{
-						.ImageIndex   = imageIndex,
-						.SamplerIndex = m_config.Resources->LatLongSampler,
-						.CubeIndex    = ctx.UAV(cube),
-						.FaceSize     = faceSize,
-						.Rotation     = key.Rotation,
+						.ImageIndex = imageIndex,
+						.CubeIndex  = ctx.UAV(cube),
+						.FaceSize   = faceSize,
+						.Rotation   = key.Rotation,
 					});
 
 					const auto& group = ctx.GetThreadGroup();
@@ -120,10 +119,9 @@ namespace koi
 					if (m_baked != key || !ctx.SetPipeline(kSHProject)) return;
 					ctx.SetRootConstants(SHProjectRootConstants
 					{
-						.CubeIndex    = ctx.SRV(cube),
-						.SamplerIndex = m_config.Resources->LinearClampSampler,
-						.OutputIndex  = ctx.UAV(sh),
-						.SampleSize   = samples,
+						.CubeIndex   = ctx.SRV(cube),
+						.OutputIndex = ctx.UAV(sh),
+						.SampleSize  = samples,
 					});
 					ctx.Dispatch(1);
 					m_projected = key;

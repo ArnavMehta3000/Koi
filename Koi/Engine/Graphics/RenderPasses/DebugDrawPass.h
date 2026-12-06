@@ -5,17 +5,15 @@
 
 namespace koi
 {
-	class  GfxDevice;
-	struct RendererResources;
+	class GfxDevice;
 
 	class DebugDrawPass
 	{
 	public:
 		struct Config
 		{
-			GfxDevice*               Device    = nullptr;
-			const RendererResources* Resources = nullptr;
-			const DebugDrawQueue*    Queue     = nullptr;
+			GfxDevice*            Device = nullptr;
+			const DebugDrawQueue* Queue  = nullptr;
 		};
 
 		explicit DebugDrawPass(const Config& config);

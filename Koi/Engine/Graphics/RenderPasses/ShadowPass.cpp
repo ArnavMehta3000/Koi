@@ -70,7 +70,7 @@ namespace koi
 		graph.GetBlackboard().Add(ShadowData{ .ShadowMap = shadowMap, .LightViewProjection = m_lightViewProjection });
 	}
 
-	bool ShadowPass::ComputeLightMatrix(const RenderScene& scene, ViewConstants& light)
+	bool ShadowPass::ComputeLightMatrix(const RenderScene& scene, ViewConstants& constants)
 	{
 		// Returns false when there is no caster
 
@@ -114,8 +114,8 @@ namespace koi
 		const Matrix proj = Matrix::CreateOrthographic(radius * 2.0f, radius * 2.0f, 0.0f, radius * 4.0f);
 
 		const f32 resolution = static_cast<f32>(m_config.Resolution);
-		ViewData::Aim(light, view, proj, Vector2(resolution, resolution), 0.0f, radius * 4.0f);
-		m_lightViewProjection = light.ViewProjection;
+		ViewData::Aim(constants, view, proj, Vector2(resolution, resolution), 0.0f, radius * 4.0f);
+		m_lightViewProjection = constants.ViewProjection;
 
 		// The ortho volume as a world-space box. BoundingFrustum only understands perspective
 		// projections, so a directional light has to cull against a box instead
@@ -125,7 +125,7 @@ namespace koi
 				Vector3(0.0f, 0.0f, -radius * 2.0f),
 				Vector3(radius, radius, radius * 2.0f)));
 
-		volume.Transform(volume, light.InvView);
+		volume.Transform(volume, constants.InvView);
 
 		m_cullVolume = CullVolume(volume);
 		return true;

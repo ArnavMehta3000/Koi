@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/Lighting.hlsli"
 #include "SH9.hlsli"
 #include "External/ml.hlsli"
@@ -12,8 +13,7 @@ float SampleShadow(GPULight light, float3 worldPos, float3 N, float ndotl)
 {
 	if (light.ShadowMapIndex == INVALID_DESCRIPTOR) return 1.0;
 
-	Texture2D<float>       shadowMap  = ResourceDescriptorHeap[light.ShadowMapIndex];
-	SamplerComparisonState shadowSamp = SamplerDescriptorHeap[g_root.ShadowSamplerIndex];
+	Texture2D<float> shadowMap = ResourceDescriptorHeap[light.ShadowMapIndex];
 
 	float2 texelSize;
 	shadowMap.GetDimensions(texelSize.x, texelSize.y);
@@ -41,7 +41,7 @@ float SampleShadow(GPULight light, float3 worldPos, float3 N, float ndotl)
 		[unroll]
 		for (int x = -1; x <= 1; ++x)
 		{
-			sum += shadowMap.SampleCmpLevelZero(shadowSamp, uv + float2(x, y) * texelSize, reference);
+			sum += shadowMap.SampleCmpLevelZero(g_shadowCompare, uv + float2(x, y) * texelSize, reference);
 		}
 	}
 
@@ -88,7 +88,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 
 	// Reconstruct world position from clip space
 	float4 clip     = float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
-	float4 world    = mul(clip, g_root.InvViewProjection);
+	float4 world    = mul(clip, g_view.InvViewProjection);
 	float3 worldPos = world.xyz / world.w;
 
 	float4 albedoSample = albedoTex.Load(texel);
@@ -101,7 +101,7 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	float2 material  = materialTex.Load(texel).rg;
 	float roughness  = max(material.r, kMinRoughness);
 	float metallic   = material.g;
-	float3 V         = normalize(g_root.CameraPosition - worldPos);
+	float3 V         = normalize(g_view.CameraPosition - worldPos);
 
 	float ndotv = max(dot(N, V), 1e-4);
 

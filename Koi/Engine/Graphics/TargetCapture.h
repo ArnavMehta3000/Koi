@@ -31,9 +31,6 @@ namespace koi
 		[[nodiscard]] inline const std::optional<Target>& GetWatched() const noexcept { return m_target; }
 		[[nodiscard]] inline CaptureSettings& GetSettings() noexcept { return m_settings; }
 
-		// Linear depth needs the planes of the camera that rendered it
-		inline void SetDepthPlanes(f32 nearZ, f32 farZ) noexcept { m_near = nearZ; m_far = farZ; }
-
 		// Invalid unless the watched target was captured this frame
 		[[nodiscard]] TextureHandle GetPreview() const;
 
@@ -46,8 +43,6 @@ namespace koi
 		GfxDevice*            m_device = nullptr;
 		std::optional<Target> m_target;
 		CaptureSettings       m_settings;
-		f32                   m_near          = 0.1f;
-		f32                   m_far           = 1000.0f;
 		TextureHandle         m_preview;
 		u64                   m_capturedFrame = ~0ull;
 	};

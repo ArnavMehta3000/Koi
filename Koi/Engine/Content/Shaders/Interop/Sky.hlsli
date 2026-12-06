@@ -6,13 +6,10 @@ KOI_INTEROP_BEGIN
 
 struct SkyRootConstants
 {
-	Matrix          InvViewProjection;  // clip -> world, to rebuild the view ray
-	Vector3         CameraPosition;
-	DescriptorIndex CubeIndex;          // the environment TextureCube, rotation baked in
-	Vector3         Radiance;           // color * intensity, multiplies the cube
-	DescriptorIndex SamplerIndex;
+	Vector3         Radiance;   // color * intensity, multiplies the cube
+	DescriptorIndex CubeIndex;  // the environment TextureCube, rotation baked in
 };
-KOI_CHECK_SIZE(SkyRootConstants, 96);
+KOI_CHECK_SIZE(SkyRootConstants, 16);
 
 KOI_INTEROP_END
 

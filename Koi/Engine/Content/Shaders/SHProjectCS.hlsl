@@ -1,3 +1,4 @@
+#include "Common.hlsli"
 #include "Interop/Environment.hlsli"
 
 #include "CubeMap.hlsli"
@@ -44,7 +45,6 @@ void FinalizeSH(inout float3 sh[SH9_COEFFICIENT_COUNT], float weightSum)
 void CSMain(uint thread : SV_GroupIndex)
 {
 	TextureCube<float4> cube = ResourceDescriptorHeap[g_root.CubeIndex];
-	SamplerState        samp = SamplerDescriptorHeap[g_root.SamplerIndex];
 
 	float3 sh[SH9_COEFFICIENT_COUNT];
 	[unroll]
@@ -66,7 +66,7 @@ void CSMain(uint thread : SV_GroupIndex)
 		float2 uv  = (float2(texel % size, texel / size) + 0.5) * texelSize - 1.0;
 		float3 dir = normalize(CubeFaceDirection(face, uv));
 
-		AccumulateSample(dir, uv, texelSize, cube.SampleLevel(samp, dir, 0).rgb, sh, weightSum);
+		AccumulateSample(dir, uv, texelSize, cube.SampleLevel(g_linearClamp, dir, 0).rgb, sh, weightSum);
 	}
 
 	[unroll]

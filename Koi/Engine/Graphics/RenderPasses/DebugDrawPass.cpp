@@ -1,8 +1,6 @@
 #include "Koi/Engine/Graphics/RenderPasses/DebugDrawPass.h"
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
-#include "Koi/Engine/Graphics/Camera.h"
-#include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/RHI/Device.h"
 
 namespace koi
@@ -30,7 +28,6 @@ namespace koi
 	void DebugDrawPass::Record(RenderGraph& graph, const RenderView& view, const RenderScene&)
 	{
 		ZoneScoped;
-		const Camera& camera = *view.Camera;
 		RGBlackboard& bb = graph.GetBlackboard();
 
 		DisplayColor* color = bb.TryGet<DisplayColor>();
@@ -46,7 +43,7 @@ namespace koi
 					depth->Depth = b.DepthTarget(depth->Depth);
 				}
 			},
-			[this, &camera](RasterContext& ctx)
+			[this](RasterContext& ctx)
 			{
 				const std::span<const DebugVertex> vertices = m_config.Queue->GetVertices();
 				if (vertices.empty()) return;
@@ -55,11 +52,7 @@ namespace koi
 				const DescriptorIndex vertexBufferIndex = m_vertexBuffer.Upload(frameSlot, vertices);
 				if (vertexBufferIndex == INVALID_DESCRIPTOR || !ctx.SetPipeline(kDebugLines)) return;
 
-				ctx.SetRootConstants(DebugDrawRootConstants
-				{
-					.ViewProjection    = camera.ViewProjection,
-					.VertexBufferIndex = vertexBufferIndex,
-				});
+				ctx.SetRootConstants(DebugDrawRootConstants{ .VertexBufferIndex = vertexBufferIndex });
 				ctx.Draw(static_cast<u32>(vertices.size()));
 			});
 	}

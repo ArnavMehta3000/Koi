@@ -75,7 +75,7 @@ namespace koi
 				b.Read(written);
 				preview = b.Write(preview);
 			},
-			[written, preview, width, height, settings = m_settings, nearZ = m_near, farZ = m_far](ComputeContext& ctx)
+			[written, preview, width, height, settings = m_settings](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kCapture)) return;
 
@@ -87,8 +87,6 @@ namespace koi
 					.ChannelMask  = settings.Channels,
 					.RangeMin     = settings.RangeMin,
 					.RangeMax     = settings.RangeMax,
-					.Near         = nearZ,
-					.Far          = farZ,
 				});
 
 				const auto& group = ctx.GetThreadGroup();

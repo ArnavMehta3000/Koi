@@ -7,7 +7,6 @@ namespace koi
 {
 	class  RenderScene;
 	class  GfxDevice;
-	struct RendererResources;
 
 	class LightingPass
 	{
@@ -16,8 +15,7 @@ namespace koi
 
 		struct Config
 		{
-			GfxDevice*               Device    = nullptr;
-			const RendererResources* Resources = nullptr;
+			GfxDevice* Device = nullptr;
 		};
 
 		explicit LightingPass(const Config& config);
