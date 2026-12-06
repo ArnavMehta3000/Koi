@@ -1,6 +1,7 @@
 #pragma once
 #include "Koi/Engine/Assets/AssetCache.h"
 #include "Koi/Engine/Assets/AssetIndex.h"
+#include "Koi/Engine/Resources/AnimationAsset.h"
 #include "Koi/Engine/Resources/MaterialAsset.h"
 #include "Koi/Engine/Resources/MeshAsset.h"
 #include "Koi/Engine/Resources/PrefabAsset.h"
@@ -43,5 +44,5 @@ namespace koi
 	};
 
 	// A class rather than an alias so it can be forward declared
-	class AssetRegistry : public AssetRegistryFor<PrefabTemplate, GPUMesh, GPUTexture, Material> {};
+	class AssetRegistry : public AssetRegistryFor<PrefabTemplate, GPUMesh, GPUTexture, Material, Skeleton, AnimationClip> {};
 }
