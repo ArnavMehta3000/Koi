@@ -21,6 +21,17 @@ struct DownsampleCubeRootConstants
 };
 KOI_CHECK_SIZE(DownsampleCubeRootConstants, 12);
 
+struct PrefilterCubeRootConstants
+{
+	DescriptorIndex EnvironmentIndex;  // TextureCube, full mip chain
+	DescriptorIndex OutputIndex;       // RWTexture2DArray, one mip of the specular cube
+	u32             OutputSize;        // that mip's face size
+	u32             SourceSize;        // environment mip 0 face size
+	u32             SourceMips;
+	f32             Roughness;         // as stored in the G-buffer
+};
+KOI_CHECK_SIZE(PrefilterCubeRootConstants, 24);
+
 // L2 spherical harmonics: StructuredBuffer<float4> of this many RGB coefficients, w unused
 static const u32 SH9_COEFFICIENT_COUNT = 9;
 static const u32 SH_PROJECT_GROUP_SIZE = 16;  // one 16x16 group projects the whole cube

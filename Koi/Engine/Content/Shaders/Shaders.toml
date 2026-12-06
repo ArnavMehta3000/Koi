@@ -32,6 +32,7 @@ shaders = [
 	"EquirectToCubeCS.hlsl",
 	"DownsampleCubeCS.hlsl",
 	"SHProjectCS.hlsl",
+	"PrefilterCubeCS.hlsl",
 	"FullscreenVS.hlsl",
 	"TonemapCS.hlsl",
 	"HistogramClearCS.hlsl",

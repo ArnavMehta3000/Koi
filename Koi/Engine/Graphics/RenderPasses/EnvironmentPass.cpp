@@ -17,10 +17,19 @@ namespace koi
 		constexpr ComputePipeline kEquirectToCube{ .ComputeShader = "engine://Content/Shaders/EquirectToCubeCS" };
 		constexpr ComputePipeline kDownsample    { .ComputeShader = "engine://Content/Shaders/DownsampleCubeCS" };
 		constexpr ComputePipeline kSHProject     { .ComputeShader = "engine://Content/Shaders/SHProjectCS" };
+		constexpr ComputePipeline kPrefilter     { .ComputeShader = "engine://Content/Shaders/PrefilterCubeCS" };
 
 		constexpr u32 kMinFaceSize      = 32;
 		constexpr u32 kMaxFaceSize      = 1024;  // 48 MB at RGBA16F
 		constexpr u32 kSHSamplesPerEdge = 256;   // dense enough not to skip a small HDR sun
+		constexpr u32 kMaxSpecularSize  = 256;
+		constexpr u32 kSpecularMips     = 6;     // roughness 0, 0.2, ... 1
+
+		u32 GroupCount(const ComputeContext& ctx, u32 size, u32 axis)
+		{
+			const u32 group = ctx.GetThreadGroup()[axis];
+			return (size + group - 1) / group;
+		}
 	}
 
 	EnvironmentPass::~EnvironmentPass()
@@ -30,6 +39,10 @@ namespace koi
 		if (m_cube)
 		{
 			m_config.Device->Destroy(m_cube);
+		}
+		if (m_specularCube)
+		{
+			m_config.Device->Destroy(m_specularCube);
 		}
 		if (m_irradianceSH)
 		{
@@ -49,26 +62,35 @@ namespace koi
 		const u32 faceSize = image ? std::clamp(std::bit_ceil(image->Width / 4), kMinFaceSize, kMaxFaceSize) : kMinFaceSize;
 		const u32 mipCount = std::bit_width(faceSize);  // down to 1x1
 
+		const u32 specularSize = std::min(faceSize, kMaxSpecularSize);
+		const u32 specularMips = std::min(kSpecularMips, u32(std::bit_width(specularSize)));
+
 		const Texture* existing = m_config.Device->Get(m_cube);
 		if (!existing || existing->Desc.Width != faceSize)
 		{
-			if (m_cube)
+			const auto recreate = [&](TextureHandle& cube, u32 size, u32 mips, std::string_view name)
 			{
-				m_config.Device->Destroy(m_cube);
-			}
-			m_cube = m_config.Device->CreateTexture(TextureDesc
-			{
-				.Width        = faceSize,
-				.Height       = faceSize,
-				.DepthOrArray = 6,
-				.MipLevels    = mipCount,
-				.Format       = Format::R16G16B16A16_FLOAT,
-				.Usage        = TextureUsage::ShaderRead | TextureUsage::ShaderWrite,
-				.Cube         = true,
-				.DebugName    = "Environment Cube",
-			});
+				if (cube)
+				{
+					m_config.Device->Destroy(cube);
+				}
+				cube = m_config.Device->CreateTexture(TextureDesc
+				{
+					.Width        = size,
+					.Height       = size,
+					.DepthOrArray = 6,
+					.MipLevels    = mips,
+					.Format       = Format::R16G16B16A16_FLOAT,
+					.Usage        = TextureUsage::ShaderRead | TextureUsage::ShaderWrite,
+					.Cube         = true,
+					.DebugName    = name,
+				});
+			};
+			recreate(m_cube, faceSize, mipCount, "Environment Cube");
+			recreate(m_specularCube, specularSize, specularMips, "Specular Cube");
 			m_baked.reset();
 			m_projected.reset();
+			m_prefiltered.reset();
 		}
 
 		if (!m_irradianceSH)
@@ -82,7 +104,8 @@ namespace koi
 			});
 		}
 
-		RGTexture cube = graph.ImportTexture(m_cube, "EnvironmentCube");
+		RGTexture cube     = graph.ImportTexture(m_cube, "EnvironmentCube");
+		RGTexture specular = graph.ImportTexture(m_specularCube, "SpecularCube");
 		RGBuffer  sh   = graph.ImportBuffer(m_irradianceSH, "IrradianceSH");
 
 		const BakeKey key{ .Image = sky.Image, .Loaded = image != nullptr, .Rotation = sky.Data.Rotation };
@@ -103,8 +126,7 @@ namespace koi
 						.Rotation   = key.Rotation,
 					});
 
-					const auto groups = [&](u32 size, u32 axis) { return (size + ctx.GetThreadGroup()[axis] - 1) / ctx.GetThreadGroup()[axis]; };
-					ctx.Dispatch(groups(faceSize, 0), groups(faceSize, 1), 6);
+					ctx.Dispatch(GroupCount(ctx, faceSize, 0), GroupCount(ctx, faceSize, 1), 6);
 
 					// Every mip stays in UAV state: each one reads the last through its UAV
 					if (!ctx.SetPipeline(kDownsample)) return;
@@ -118,7 +140,7 @@ namespace koi
 							.DestIndex   = ctx.UAV(cube, mip),
 							.DestSize    = size,
 						});
-						ctx.Dispatch(groups(size, 0), groups(size, 1), 6);
+						ctx.Dispatch(GroupCount(ctx, size, 0), GroupCount(ctx, size, 1), 6);
 					}
 					m_baked = key;
 				});
@@ -146,9 +168,41 @@ namespace koi
 				});
 		}
 
+		if (m_prefiltered != key)
+		{
+			graph.AddPass<ComputePass>("Prefilter Specular",
+				[&](RGBuilder& b)
+				{
+					b.Read(cube);
+					specular = b.Write(specular);
+				},
+				[this, key, cube, specular, faceSize, mipCount, specularSize, specularMips](ComputeContext& ctx)
+				{
+					if (m_baked != key || !ctx.SetPipeline(kPrefilter)) return;
+
+					// Each mip only reads the environment cube, so no barriers between them
+					for (u32 mip = 0; mip < specularMips; ++mip)
+					{
+						const u32 size = specularSize >> mip;
+						ctx.SetRootConstants(PrefilterCubeRootConstants
+						{
+							.EnvironmentIndex = ctx.SRV(cube),
+							.OutputIndex      = ctx.UAV(specular, mip),
+							.OutputSize       = size,
+							.SourceSize       = faceSize,
+							.SourceMips       = mipCount,
+							.Roughness        = f32(mip) / f32(std::max(specularMips - 1, 1u)),
+						});
+						ctx.Dispatch(GroupCount(ctx, size, 0), GroupCount(ctx, size, 1), 6);
+					}
+					m_prefiltered = key;
+				});
+		}
+
 		graph.GetBlackboard().Add(EnvironmentMap
 		{
 			.Cube         = cube,
+			.Specular     = specular,
 			.IrradianceSH = sh,
 			.Radiance     = sky.Data.Color * sky.Data.Intensity,
 		});

@@ -37,8 +37,10 @@ namespace koi
 
 		Config                 m_config;
 		TextureHandle          m_cube;
+		TextureHandle          m_specularCube;
 		BufferHandle           m_irradianceSH;
 		std::optional<BakeKey> m_baked;
-		std::optional<BakeKey> m_projected;  // what m_irradianceSH was projected from
+		std::optional<BakeKey> m_projected;    // what m_irradianceSH was projected from
+		std::optional<BakeKey> m_prefiltered;  // what m_specularCube was filtered from
 	};
 }
