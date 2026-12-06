@@ -1,4 +1,5 @@
 #include "Koi/Engine/ECS/World.h"
+#include "Koi/Engine/Animation/AnimationPlayer.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/Exception.h"
@@ -68,6 +69,7 @@ namespace koi
 
 		m_ecs         = std::make_unique<ECS>(*this);
 		m_renderScene = std::make_unique<RenderScene>(*m_ecs);
+		m_animation   = std::make_unique<AnimationPlayer>();
 
 		ConfigureComponentHooks();
 		if (kind == WorldKind::Game)
@@ -422,6 +424,7 @@ namespace koi
 		if (!Engine::Get().IsPlaying())
 		{
 			m_ecs->Sync();
+			m_animation->Update(*m_ecs, dt, false);
 			PropagateTransforms();
 			m_renderScene->Sync();
 			return;
@@ -447,6 +450,7 @@ namespace koi
 		{
 			KOI_SCOPE("Frame Systems");
 			m_ecs->RunPhases(false, dt);
+			m_animation->Update(*m_ecs, dt, true);
 			PropagateTransforms();
 			m_renderScene->Sync();
 		}

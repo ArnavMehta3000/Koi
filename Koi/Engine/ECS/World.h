@@ -16,6 +16,7 @@ namespace toml { inline namespace v3 { class table; } }
 
 namespace koi
 {
+	class AnimationPlayer;
 	class EntityBuilder;
 	class IObserver;
 	class ISystem;
@@ -69,6 +70,7 @@ namespace koi
 		[[nodiscard]] inline ECS&               GetECS()               { return *m_ecs;       }
 		[[nodiscard]] inline const ECS&         GetECS()         const { return *m_ecs;       }
 		[[nodiscard]] inline const RenderScene& GetRenderScene() const { return *m_renderScene; }
+		[[nodiscard]] inline const AnimationPlayer& GetAnimation() const { return *m_animation; }
 
 		// Writes back to the scene file this world was loaded from
 		Result<void> Save();
@@ -120,6 +122,7 @@ namespace koi
 		std::vector<std::unique_ptr<ISystem>>   m_systems;
 		std::vector<std::unique_ptr<IObserver>> m_observers;
 		std::unique_ptr<RenderScene>            m_renderScene;
+		std::unique_ptr<AnimationPlayer>        m_animation;
 		std::unique_ptr<ECS>                    m_ecs;
 		f32                                     m_fixedStep        = 1.0f / 60.0f;
 		f32                                     m_fixedAccumulator = 0.0f;

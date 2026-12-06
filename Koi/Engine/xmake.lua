@@ -1,7 +1,7 @@
 -- From Koi subdir
 local kCoreDirs     = { "Core", "Diagnostics", "IO", "Logging", "Math", "Memory", "Text" }
 local kPlatformDirs = { "Platform" }
-local kEngineDirs   = { "ECS", "Graphics", "Resources", "Runtime" }
+local kEngineDirs   = { "Animation", "ECS", "Graphics", "Resources", "Runtime" }
 
 -- `skip` names a subfolder of the dir that belongs to another target (ECS/Core is Koi.ECS)
 local function add_dirs(dirs, skip)
