@@ -12,8 +12,9 @@ namespace koi
 	public:
 		struct Config
 		{
-			GfxDevice*            Device = nullptr;
-			const DebugDrawQueue* Queue  = nullptr;
+			GfxDevice*            Device  = nullptr;
+			const DebugDrawQueue* Queue   = nullptr;
+			const DebugDrawQueue* Overlay = nullptr;  // optional, drawn on top
 		};
 
 		explicit DebugDrawPass(const Config& config);
@@ -26,5 +27,6 @@ namespace koi
 	private:
 		Config                      m_config;
 		GpuFrameBuffer<DebugVertex> m_vertexBuffer;
+		GpuFrameBuffer<DebugVertex> m_overlayBuffer;
 	};
 }

@@ -33,6 +33,7 @@ namespace koi
 	namespace DebugDraw
 	{
 		[[nodiscard]] DebugDrawQueue& Queue();
+		[[nodiscard]] DebugDrawQueue& Overlay();  // Drawn after Queue() with no depth test, so it shows through geometry
 
 #if KOI_DEBUG_DRAW
 		inline void Line(const Vector3& a, const Vector3& b, const Color& color)   { Queue().Line(a, b, color); }

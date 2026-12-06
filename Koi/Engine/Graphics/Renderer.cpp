@@ -183,6 +183,7 @@ namespace koi
 			scene->Execute(cmd);
 		}
 		m_debugDraw.Clear();  // after the pass consumed it, so ImGui-time pushes (inspectors) survive into the next frame
+		m_debugOverlay.Clear();
 
 		if (m_overlay)
 		{

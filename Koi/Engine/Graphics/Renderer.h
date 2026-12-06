@@ -52,6 +52,7 @@ namespace koi
 		[[nodiscard]] const PipelineCache&     GetPipelineCache() const noexcept    { return m_pipelineCache;    }
 		[[nodiscard]] DebugDrawQueue&          GetDebugDraw() noexcept              { return m_debugDraw;        }
 		[[nodiscard]] const DebugDrawQueue&    GetDebugDraw() const noexcept        { return m_debugDraw;        }
+		[[nodiscard]] DebugDrawQueue&          GetDebugOverlay() noexcept           { return m_debugOverlay;     }
 		[[nodiscard]] SceneRenderer&           GetMainSceneRenderer() noexcept      { return *m_mainScene;       }
 
 		[[nodiscard]] CommandList* GetCommandList() noexcept;
@@ -108,6 +109,7 @@ namespace koi
 		std::vector<SceneRenderer*>      m_submitted;  // this frame's views, executed in order by EndFrame
 		IRendererOverlay*                m_overlay   = nullptr;
 		DebugDrawQueue                   m_debugDraw;
+		DebugDrawQueue                   m_debugOverlay;
 		std::optional<fs::path>          m_screenshot;  // requested for this frame
 		std::vector<TextureHandle>       m_shaderReadRequests;  // per-frame, cleared in BeginFrame
 		u32                              m_shaderGeneration = 0;

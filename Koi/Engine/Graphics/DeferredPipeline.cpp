@@ -57,7 +57,8 @@ namespace koi
 		features.Add<DebugDrawPass>(DebugDrawPass::Config
 		{
 			.Device = device,
-			.Queue  = &renderer.GetDebugDraw(),
+			.Queue   = &renderer.GetDebugDraw(),
+			.Overlay = &renderer.GetDebugOverlay(),
 		});
 #endif
 

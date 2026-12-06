@@ -367,21 +367,21 @@ namespace koi::editor
 				{
 					Vector3 direction = Vector3::TransformNormal(axis, m);
 					direction.Normalize();
-					DebugDraw::Line(from, from + direction * 0.15f, color);
+					DebugDraw::Overlay().Line(from, from + direction * 0.15f, color);
 				};
 
 				for (u32 j = 0; j < pose.size(); ++j)
 				{
-					const Matrix  world = pose[j] * xform.World;
-					const Vector3 joint = Vector3::Transform(Vector3::Zero, world);
-					DebugDraw::Sphere(joint, 0.02f, Color(0.3f, 1.0f, 0.5f, 1.0f));
-					Axis(joint, world, Vector3::UnitX, Color(1.0f, 0.2f, 0.2f, 1.0f));
-					Axis(joint, world, Vector3::UnitY, Color(0.2f, 1.0f, 0.2f, 1.0f));
-					Axis(joint, world, Vector3::UnitZ, Color(0.3f, 0.5f, 1.0f, 1.0f));
+					const Matrix  jointWorld = pose[j] * xform.World;
+					const Vector3 joint = Vector3::Transform(Vector3::Zero, jointWorld);
+					DebugDraw::Overlay().Sphere(joint, 0.02f, Color(0.3f, 1.0f, 0.5f, 1.0f));
+					Axis(joint, jointWorld, Vector3::UnitX, Color(1.0f, 0.2f, 0.2f, 1.0f));
+					Axis(joint, jointWorld, Vector3::UnitY, Color(0.2f, 1.0f, 0.2f, 1.0f));
+					Axis(joint, jointWorld, Vector3::UnitZ, Color(0.3f, 0.5f, 1.0f, 1.0f));
 
 					if (const i32 parent = skeleton->Parents[j]; parent >= 0)
 					{
-						DebugDraw::Line(Vector3::Transform(Vector3::Zero, pose[parent] * xform.World), joint, Color(0.3f, 1.0f, 0.5f, 1.0f));
+						DebugDraw::Overlay().Line(Vector3::Transform(Vector3::Zero, pose[parent] * xform.World), joint, Color(0.3f, 1.0f, 0.5f, 1.0f));
 					}
 				}
 			});
