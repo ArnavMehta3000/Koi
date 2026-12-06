@@ -1,5 +1,5 @@
 #pragma author Koi
-#pragma description Koi binary asset (.kmesh, .ktex, .kmat)
+#pragma description Koi binary asset (.kmesh, .ktex, .kmat, .kskel, .kanim)
 #pragma magic [ 4B 4F 49 41 ] @ 0x00
 #pragma endian little
 #pragma array_limit 0x10000000
@@ -8,7 +8,7 @@
 import std.mem;
 import std.string;
 
-// Mirrors Koi/Engine/Assets/{AssetFile,MeshFile,TextureFile,MaterialFile}.h; keep them in step
+// Mirrors Koi/Engine/Assets/{AssetFile,MeshFile,TextureFile,MaterialFile,SkeletonFile,AnimationFile}.h; keep them in step
 namespace koi
 {
 	enum AssetFileType : u16
@@ -146,7 +146,15 @@ namespace koi
 		padding : 29;
 	};
 
+	bitfield MeshFlags
+	{
+		Skinned : 1;
+		padding : 31;
+	};
+
 	enum VertexLayout : u32 { Interleaved = 1 };
+	enum AnimationPath : u8 { Translation, Rotation, Scale };
+	enum AnimationInterpolation : u8 { Step, Linear, CubicSpline };
 	enum TextureKind : u8 { Color, Linear, NormalMap, Grayscale, HDR };
 	enum MaterialValueType : u8 { Float, Float2, Float3, Float4, Texture };
 	enum MaterialAlphaMode : u8 { Opaque, Mask, Blend };
@@ -202,7 +210,7 @@ namespace koi
 		u32          IndexCount;
 		u32          SubmeshCount;
 		u32          MaterialSlotCount;
-		u32          Flags;
+		MeshFlags    Flags;
 		Vector3      BoundsMin;
 		Vector3      BoundsMax;
 	};
@@ -237,6 +245,26 @@ namespace koi
 
 	fn format_slot(MeshMaterialSlot s) { return std::format("{} -> {}", koi::read_name(s.NameOffset, s.NameLength), koi::format_uuid(s.Material)); };
 
+	struct SkinVertex
+	{
+		Vector4 Weights;
+		u16     Joints[4];
+	} [[static, format("koi::format_skin")]];
+
+	fn format_skin(SkinVertex v)
+	{
+		return std::format("{} {} {} {} @ {:.3f} {:.3f} {:.3f} {:.3f}", v.Joints[0], v.Joints[1], v.Joints[2], v.Joints[3],
+			v.Weights.x, v.Weights.y, v.Weights.z, v.Weights.w);
+	};
+
+	struct MeshBone
+	{
+		Vector4 InverseBind[4];  // rows
+		u32     Joint;
+	} [[static, format("koi::format_bone")]];
+
+	fn format_bone(MeshBone b) { return std::format("joint {}", b.Joint); };
+
 	struct ModelImportSettings
 	{
 		float Scale;
@@ -244,6 +272,51 @@ namespace koi
 		padding[3];
 		u32   Reserved[2];
 	};
+
+	// Skeleton
+
+	struct SkeletonHeader
+	{
+		u32 JointCount;
+		u32 Flags;
+	};
+
+	struct SkeletonJoint
+	{
+		s32     Parent;
+		u32     NameOffset;
+		u32     NameLength;
+		Vector3 Translation;
+		Vector4 Rotation;
+		Vector3 Scale;
+		if (NameLength > 0) char Name[NameLength] @ koi::strings() + NameOffset;
+	} [[format("koi::format_joint")]];
+
+	fn format_joint(SkeletonJoint j) { return std::format("{} (parent {})", koi::read_name(j.NameOffset, j.NameLength), j.Parent); };
+
+	// Animation
+
+	struct AnimationHeader
+	{
+		UUID  Skeleton;
+		float Duration;
+		u32   ChannelCount;
+		u32   TimeCount;
+		u32   ValueCount;
+	};
+
+	struct AnimationChannel
+	{
+		u32                    Joint;
+		AnimationPath          Path;
+		AnimationInterpolation Interpolation;
+		u16                    Reserved;
+		u32                    KeyCount;
+		u32                    TimeOffset;
+		u32                    ValueOffset;
+	} [[format("koi::format_channel")]];
+
+	fn format_channel(AnimationChannel c) { return std::format("joint {} {}, {} {} key(s)", c.Joint, c.Path, c.KeyCount, c.Interpolation); };
 
 	// Texture
 
@@ -343,6 +416,15 @@ namespace koi
 			(AssetFileType::Mesh, 0x4D425553):     MeshSubmesh Data[Size / 40] @ Offset;        // SUBM
 			(AssetFileType::Mesh, 0x544C534D):     MeshMaterialSlot Data[Size / 24] @ Offset;   // MSLT
 			(AssetFileType::Mesh, 0x53504D49):     ModelImportSettings Data @ Offset;           // IMPS
+			(AssetFileType::Mesh, 0x4E494B53):     SkinVertex Data[Size / 24] @ Offset;         // SKIN
+			(AssetFileType::Mesh, 0x454E4F42):     MeshBone Data[Size / 68] @ Offset;           // BONE
+			(AssetFileType::Mesh, 0x4C454B53):     UUID Data @ Offset;                          // SKEL
+			(AssetFileType::Skeleton, 0x44484B53): SkeletonHeader Data @ Offset;                // SKHD
+			(AssetFileType::Skeleton, 0x53544E4A): SkeletonJoint Data[Size / 52] @ Offset;      // JNTS
+			(AssetFileType::Animation, 0x44484E41): AnimationHeader Data @ Offset;              // ANHD
+			(AssetFileType::Animation, 0x4E484341): AnimationChannel Data[Size / 20] @ Offset;  // ACHN
+			(AssetFileType::Animation, 0x4D495441): float Data[Size / 4] @ Offset;              // ATIM
+			(AssetFileType::Animation, 0x4C415641): float Data[Size / 4] @ Offset;              // AVAL
 			(AssetFileType::Texture, 0x44485854):  TextureHeader Data @ Offset;                 // TXHD
 			(AssetFileType::Texture, 0x52535854):  TextureSubresourceLayout Data[Size / 24] @ Offset;  // TXSR
 			(AssetFileType::Texture, 0x53504D49):  TextureImportSettings Data @ Offset;         // IMPS
