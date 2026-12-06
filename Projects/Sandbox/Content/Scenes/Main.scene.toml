@@ -10,7 +10,7 @@ name = 'Post Process'
     min_log_luminance = -7.65
 
     [entity.PostProcess.tonemap]
-    operator = 'AgX'
+    operator = 'PBRNeutral'
 
     [entity.Transform]
     position = [ 0.0, 0.0, 0.0 ]
@@ -156,7 +156,10 @@ name = 'Skinned'
     clip = '0f1098f0-f8ba-4391-9888-83014dcad705'
     loop = true
     playing = true
-    speed = 1.0
+    speed = 2.0
+
+    [entity.Material]
+    id = 'c26b16f7-e1d9-572e-81c3-7e687a13ca8f'
 
     [entity.Mesh]
     id = 'e8e4bd46-bd00-4272-8cd3-9377851b8342'
