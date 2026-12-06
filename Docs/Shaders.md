@@ -54,7 +54,8 @@ The `KoiShaders` rule runs `ksc` (`Koi/Tools/ShaderCompiler`) during the normal 
 - a `.cso` per variant
 - a `.refl.toml` per variant: stage, entry, model, the dxc shader hash and `numthreads` (compute). Editor builds also write the required features, input/output signatures (plus `render_targets` and `depth_output` for pixel shaders), cbuffers with every variable and struct member offset, and bound resources
 - `PDB/<hash>.pdb` for variants built with `debug = "pdb"`
-- `Manifest.toml`, listing each variant's source, defines, outputs, hash, every file it includes and a hash of its compile arguments
+- `Manifest.toml`, listing each variant's source, defines, outputs and hash. It's what the game reads
+- `Build.toml`, the build's own record: every file a variant includes and a hash of its compile arguments. Cook leaves it out
 
 It only recompiles a variant when its source, an included file, its arguments or the dxc version changed. `xmake -r` recompiles everything. Outputs for shaders you remove from `Shaders.toml` are deleted, so they don't end up in a cooked build by mistake.
 
@@ -72,6 +73,8 @@ See [Rendering](Rendering.md) for root constants, the shared Interop structs and
 
 ## F5 in the editor
 
-The editor compiles too. **F5** recompiles every shader whose source or includes are newer than its `.cso`, then rebuilds the pipelines that use it. **Shift+F5** recompiles everything. If a shader fails to compile, the errors are logged and any pass using it draws nothing until you fix it.
+**F5** runs the same build as xmake, inside the editor and into the same folder, then rebuilds the pipelines of the shaders it recompiled. **Shift+F5** recompiles everything. The editor also runs it once at startup, which catches edits made since the last xmake build.
 
-Shaders that F5 compiled aren't seen by Cook; Cook only takes what the xmake build produced. It warns if a built shader is stale or missing, so **build before you Cook**. A shader that F5 compiles but `Shaders.toml` doesn't list works in the editor and is missing from the shipped game.
+If a shader fails to compile, the errors are logged and the editor keeps using its last good build. A shader missing from `Shaders.toml` doesn't load at all: the log names the `Shaders.toml` to add it to.
+
+Cook runs the build first, so the cooked game always gets current shaders.

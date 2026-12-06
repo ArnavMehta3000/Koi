@@ -127,7 +127,7 @@ Shaders go in your project's `Content/Shaders/Shaders.toml` (see [Shaders](Shade
 - `Content/Shaders/External/ml.hlsli` (vendored [NVIDIA MathLib](https://github.com/NVIDIA-RTX/MathLib)) has the common helpers: `Math::`, `Color::`, `Packing::`, `Sequence::`, `BRDF::`, `ImportanceSampling::`, `SphericalHarmonics::`. Its `Geometry::` matrix functions assume column vectors; Koi's are row vectors (`mul(v, M)`).
 - Root constants are capped at 32 `u32`s. For anything bigger, upload a constant buffer (`GpuFrameBuffer<T>`, see `GridPass`) and pass its index.
 
-F5 in the editor recompiles changed shaders and rebuilds their pipelines, so you don't need to restart.
+F5 in the editor runs the shader build and rebuilds the pipelines of what it recompiled, so you don't need to restart.
 
 ## Post-process settings
 

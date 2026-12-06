@@ -71,7 +71,7 @@ struct PhysicsModule
 - **Play** snapshots the world to TOML. **Stop** restores it.
 - **Import** turns glTFs and images into Koi's binary formats on background jobs.
 - **Cook** writes the content a standalone build needs. See [Packaging](Packaging.md).
-- **F5** recompiles shaders that changed. See [Shaders](Shaders.md).
+- **F5** runs the shader build and rebuilds the pipelines that changed. See [Shaders](Shaders.md).
 
 A game hooks into the editor from its `Editor/` folder with an `EditorExtension`. That's where it registers inspectors, panels and commands. See [Editor extensions](EditorExtensions.md), and [Customization](Customization.md) for everything a game can change.
 
