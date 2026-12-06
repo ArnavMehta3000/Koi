@@ -186,7 +186,7 @@ namespace koi
 	{
 		KOI_ASSERT(Engine::Get().GetPlayState() != PlayState::Edit, "Persistent entities only exist during play");
 		KOI_ASSERT(!e.GetParent(), "Only a top-level entity can be made persistent");
-		e.Add<Persistent>();
+		e.SetFlag(EntityFlag::Persistent);
 		KOI_LOG(Scene, Trace, "'{}' now persists across scene loads", e.GetName());
 	}
 
@@ -197,7 +197,7 @@ namespace koi
 		{
 			top = parent;
 		}
-		return top.Has<Persistent>();
+		return top.HasFlag(EntityFlag::Persistent);
 	}
 
 	void World::LoadFromTable(const toml::table& scene)

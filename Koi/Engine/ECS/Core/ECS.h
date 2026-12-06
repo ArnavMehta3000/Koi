@@ -29,7 +29,8 @@ namespace koi
 
 	enum class EntityFlag : u8
 	{
-		NoSave = 1u << 0,  // left out of scene files (incl children)
+		NoSave     = 1u << 0,  // left out of scene files (incl children)
+		Persistent = 1u << 1,  // a top-level entity that survives scene loads during play (World::MakePersistent)
 	};
 }
 KOI_ENABLE_ENUM_FLAGS(koi::EntityFlag);
