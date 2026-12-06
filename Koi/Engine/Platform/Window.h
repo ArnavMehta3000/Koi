@@ -51,8 +51,8 @@ namespace koi
 		explicit Window(const WindowDesc& desc);
 		~Window();
 
-		[[nodiscard]] bool ShouldClose() const noexcept { return m_shouldClose; }
-		void RequestClose() noexcept { m_shouldClose = true; }
+		// Same as the user closing it
+		void RequestClose() { if (m_onClose) m_onClose(); }
 
 		void SetMode(WindowMode newMode);
 		void SetTitle(std::string_view title);
@@ -105,7 +105,6 @@ namespace koi
 		u32            m_height      = 0;
 		WindowMode     m_mode        = WindowMode::Windowed;
 		bool           m_resizable   = true;
-		bool           m_shouldClose = false;
 		std::string    m_title;
 
 		// Outer rect to return to when leaving a fullscreen mode

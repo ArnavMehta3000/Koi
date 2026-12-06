@@ -94,6 +94,7 @@ namespace koi::editor
 		m_context.Add<InspectorRegistry>()->RegisterBuiltins();
 		m_play     = m_context.Add<PlaySession>();
 		m_undo     = m_context.Add<UndoStack>();
+		Engine::Get().SetQuitGameHandler([this] { m_pendingStop = true; });
 		m_scenes   = m_context.Add<SceneFiles>();
 		m_commands = m_context.Add<CommandRegistry>();
 		RegisterCommands();
@@ -127,7 +128,7 @@ namespace koi::editor
 		m_commands->Register({ .Id = "file.cook", .Label = "Cook", .Icon = ICON_FA_BOX,
 			.Execute = [this] { m_pendingCook = true; }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.exit", .Label = "Exit", .Icon = ICON_FA_RIGHT_FROM_BRACKET,
-			.Execute = [] { Engine::Get().RequestExit(); } });
+			.Execute = [] { Engine::Get().GetWindow().RequestClose(); } });
 
 		const auto canEdit = [] { return Engine::Get().GetPlayState() == PlayState::Edit && !ImGui::GetIO().WantTextInput; };
 
@@ -304,6 +305,11 @@ namespace koi::editor
 			m_play->ReportFailure(e);
 			m_play->Stop();
 		}
+
+		if (std::exchange(m_pendingStop, false) && Engine::Get().GetPlayState() != PlayState::Edit)
+		{
+			m_play->Stop();
+		}
 	}
 
 	void EditorApp::HostRender()
@@ -390,6 +396,7 @@ namespace koi::editor
 	void EditorApp::HostShutdown()
 	{
 		Engine::Get().GetWindow().SetDropCallback({});
+		Engine::Get().SetQuitGameHandler({});
 		SaveEditorState();
 		ShutdownExtensions();
 		m_context.Shutdown();  // cancels running imports and waits for them

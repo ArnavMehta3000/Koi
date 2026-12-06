@@ -111,6 +111,7 @@ namespace koi::editor
 		GizmoOptions             m_gizmos{};
 		std::optional<bool>      m_pendingShaderReload;  // true rebuilds all
 		bool                     m_pendingCook = false;
+		bool                     m_pendingStop = false;  // the game quit; stopped once its tick is done
 		std::string              m_newSceneName;
 		bool                     m_openNewScene = false;
 

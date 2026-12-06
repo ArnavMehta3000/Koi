@@ -2,6 +2,7 @@
 #include "Koi/Engine/Core/Types.h"
 #include "Koi/Engine/Runtime/Timer.h"
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string_view>
 
@@ -60,7 +61,10 @@ namespace koi
 		}
 
 		void RunApp(IAppHost& host);
-		void RequestExit() { m_isRunning = false; }
+
+		// What game code calls to leave the game: exits, unless a handler (the editor's Stop) replaces that
+		void QuitGame() { m_quitGameHandler ? m_quitGameHandler() : RequestExit(); }
+		void SetQuitGameHandler(std::function<void()> handler) { m_quitGameHandler = std::move(handler); }
 
 		[[nodiscard]] inline const Desc& GetDesc() const { return m_desc; }
 
@@ -76,6 +80,7 @@ namespace koi
 		[[nodiscard]] inline bool IsPlaying() const { return m_playState == PlayState::Playing; }
 
 	private:
+		void RequestExit() { m_isRunning = false; }
 		void BeginFrame();
 		void Tick(IAppHost& host);
 		void EndFrame();
@@ -97,6 +102,8 @@ namespace koi
 		Timer     m_timer;
 		bool      m_isRunning = true;
 		PlayState m_playState = PlayState::Edit;
+
+		std::function<void()> m_quitGameHandler;
 	};
 
 	template<> [[nodiscard]] InputManager&  Engine::GetSubsystem<InputManager>();

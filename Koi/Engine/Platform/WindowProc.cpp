@@ -53,8 +53,7 @@ namespace koi
 		case WM_CLOSE:
 		{
 			KOI_LOG(Platform, Debug, "Window close requested: '{}'", m_title);
-			m_shouldClose = true;
-			if (m_onClose) m_onClose();
+			RequestClose();
 			return 0;  // destroyed by the destructor, not DefWindowProc
 		}
 
