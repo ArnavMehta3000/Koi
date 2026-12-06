@@ -1,4 +1,4 @@
-set_xmakever("3.1.1")
+set_xmakever("3.1.3")
 add_rules("plugin.compile_commands.autoupdate")
 set_policy("generator.compile_commands", true)
 
