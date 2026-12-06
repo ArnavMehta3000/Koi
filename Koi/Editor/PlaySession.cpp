@@ -51,7 +51,7 @@ namespace koi::editor
 		AssetCache<GPUMesh>& meshes     = assets.Cache<GPUMesh>();
 		AssetCache<Material>& materials = assets.Cache<Material>();
 
-		m_snapshot     = world.SaveToTable();
+		m_snapshot     = world.SaveToTable(SaveScope::Snapshot);
 		m_snapshotPath = world.GetSourcePath();
 
 		// Hold a reference to everything the snapshot names. Stop tears the world down

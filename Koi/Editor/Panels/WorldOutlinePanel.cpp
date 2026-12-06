@@ -140,7 +140,17 @@ namespace koi::editor
 			}
 			else
 			{
+				const bool unsaved = entity.HasFlag(EntityFlag::NoSave);
+				if (unsaved)
+				{
+					ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+				}
 				open = ImGui::TreeNodeEx(nodeId, flags, "%s  %s", EntityIcon(entity), label);
+				if (unsaved)
+				{
+					ImGui::PopStyleColor();
+					ImGui::SetItemTooltip("Not saved with the scene");
+				}
 
 				if (ImGui::IsItemClicked())
 					m_selection->Select(entity);
