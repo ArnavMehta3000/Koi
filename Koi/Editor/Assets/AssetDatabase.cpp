@@ -64,8 +64,27 @@ namespace koi::editor
 
 		std::ranges::sort(m_entries, {}, &AssetEntry::VirtualPath);
 
-		for (const AssetEntry& entry : m_entries) m_folders.push_back(entry.Folder);
-		std::ranges::sort(m_folders);
+		// A folder holding only subfolders still needs its own row, or the tree indents its children under a stranger
+		for (const AssetEntry& entry : m_entries)
+		{
+			std::string_view folder = entry.Folder;
+			m_folders.emplace_back(folder);
+			while (std::ranges::count(folder, '/') > 3)  // up to the top folders, "scheme://Content/<Name>"
+			{
+				folder = folder.substr(0, folder.find_last_of('/'));
+				m_folders.emplace_back(folder);
+			}
+		}
+
+		// '/' sorts before every other character
+		std::ranges::sort(m_folders, [](std::string_view a, std::string_view b)
+		{
+			return std::ranges::lexicographical_compare(a, b, [](char x, char y)
+			{
+				const auto key = [](char c) { return c == '/' ? 0 : static_cast<unsigned char>(c); };
+				return key(x) < key(y);
+			});
+		});
 		m_folders.erase(std::ranges::unique(m_folders).begin(), m_folders.end());
 
 		KOI_LOG(AssetDB, Debug, "Asset browser found {} file(s) across {} folder(s)", m_entries.size(), m_folders.size());
