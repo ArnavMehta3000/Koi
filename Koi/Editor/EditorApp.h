@@ -48,6 +48,7 @@ namespace koi::editor
 		bool Lights          = true;
 		bool CameraFrustum   = false;
 		bool ShadowVolume    = false;
+		bool Skeletons       = true;
 	};
 
 	class EditorApp
@@ -90,6 +91,7 @@ namespace koi::editor
 		void DrawLightGizmos();
 		void DrawCameraFrustum();
 		void DrawShadowVolume();
+		void DrawSkeletons();
 
 		// Per-project editor state in <project>/.koi/Editor.toml, one [panels.<Name>] table per panel
 		[[nodiscard]] fs::path EditorStatePath() const;

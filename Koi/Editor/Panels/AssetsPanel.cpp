@@ -55,6 +55,12 @@ namespace koi::editor
 			case AssetKind::Prefab:
 				return resident(engine.GetSubsystem<AssetRegistry>().Cache<PrefabTemplate>().IsResident(entry.Key()));
 
+			case AssetKind::Skeleton:
+				return resident(engine.GetSubsystem<AssetRegistry>().Cache<Skeleton>().IsResident(entry.Key()));
+
+			case AssetKind::Animation:
+				return resident(engine.GetSubsystem<AssetRegistry>().Cache<AnimationClip>().IsResident(entry.Key()));
+
 			case AssetKind::Shader:
 			{
 				// ShaderCache keys without the extension; the database entry carries it

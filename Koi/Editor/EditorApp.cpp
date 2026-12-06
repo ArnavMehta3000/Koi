@@ -24,6 +24,7 @@
 #include "Koi/Editor/Toasts.h"
 #include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
+#include "Koi/Engine/Animation/AnimationPlayer.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/World.h"
 #include "Koi/Engine/Graphics/DebugDraw.h"
@@ -330,6 +331,7 @@ namespace koi::editor
 		if (m_gizmos.Lights)          DrawLightGizmos();
 		if (m_gizmos.CameraFrustum)   DrawCameraFrustum();
 		if (m_gizmos.ShadowVolume)    DrawShadowVolume();
+		if (m_gizmos.Skeletons)       DrawSkeletons();
 	}
 
 	void EditorApp::DrawSelectionBounds()
@@ -345,6 +347,31 @@ namespace koi::editor
 				if (!mesh) return;
 
 				DebugDraw::Box(mesh->Bounds, xform.World, Color(1.0f, 0.6f, 0.1f, 1.0f));
+			});
+	}
+
+	void EditorApp::DrawSkeletons()
+	{
+		World& world = m_game->GetWorld();
+		world.GetECS()
+			.Query<const WorldTransform, const Animator>()
+			.With<Selected>()
+			.Each([&](const WorldTransform& xform, const Animator& animator)
+			{
+				const Skeleton* skeleton = world.GetAnimation().FindSkeleton(animator.Clip);
+				const std::vector<Matrix>& pose = *animator.Pose;
+				if (!skeleton || pose.size() != skeleton->JointCount()) return;
+
+				for (u32 j = 0; j < pose.size(); ++j)
+				{
+					const Vector3 joint = Vector3::Transform(Vector3::Zero, pose[j] * xform.World);
+					DebugDraw::Sphere(joint, 0.02f, Color(0.3f, 1.0f, 0.5f, 1.0f));
+
+					if (const i32 parent = skeleton->Parents[j]; parent >= 0)
+					{
+						DebugDraw::Line(Vector3::Transform(Vector3::Zero, pose[parent] * xform.World), joint, Color(0.3f, 1.0f, 0.5f, 1.0f));
+					}
+				}
 			});
 	}
 
@@ -614,6 +641,7 @@ namespace koi::editor
 		ImGui::MenuItem("Lights",           nullptr, &m_gizmos.Lights);
 		ImGui::MenuItem("Camera Frustum",   nullptr, &m_gizmos.CameraFrustum);
 		ImGui::MenuItem("Shadow Volume",    nullptr, &m_gizmos.ShadowVolume);
+		ImGui::MenuItem("Skeletons",        nullptr, &m_gizmos.Skeletons);
 
 		ImGui::EndMenu();
 	}
