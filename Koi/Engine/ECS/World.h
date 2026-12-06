@@ -28,6 +28,12 @@ namespace koi
 		Preview,  // Asset viewers, thumbnails, etc. (no game systems/observers)
 	};
 
+	enum class SaveScope : u8
+	{
+		File,      // what a scene file holds: skips NoSave entities
+		Snapshot,  // everything, for restoring in-process
+	};
+
 	class World
 	{
 	public:
@@ -66,7 +72,7 @@ namespace koi
 
 		// Writes back to the scene file this world was loaded from
 		Result<void> Save();
-		[[nodiscard]] toml::table SaveToTable();
+		[[nodiscard]] toml::table SaveToTable(SaveScope scope = SaveScope::File);
 		void Clear();
 
 		// Steps FixedUpdate systems as many times as dt covers, then runs the frame pipeline once

@@ -22,6 +22,46 @@
 
 namespace koi
 {
+	namespace
+	{
+		bool IsSaved(Entity e)
+		{
+			for (; e; e = e.GetParent())
+			{
+				if (e.HasFlag(EntityFlag::NoSave)) return false;
+			}
+			return true;
+		}
+
+		toml::array FlagNames(EntityFlags flags)
+		{
+			toml::array names;
+			for (const refl::EnumEntry<EntityFlag>& entry : refl::EnumEntries<EntityFlag>())
+			{
+				if (flags.Has(entry.Value)) names.push_back(std::string(entry.Name));
+			}
+			return names;
+		}
+
+		EntityFlags FlagsFromNames(const toml::array& names, std::string_view entity)
+		{
+			EntityFlags flags;
+			for (const toml::node& node : names)
+			{
+				const std::string_view name = node.value_or(std::string_view());
+				if (const std::optional<EntityFlag> flag = refl::EnumFromName<EntityFlag>(name))
+				{
+					flags.Set(*flag);
+				}
+				else
+				{
+					KOI_LOG(Scene, Warn, "Scene entity '{}' has unknown flag '{}'", entity, name);
+				}
+			}
+			return flags;
+		}
+	}
+
 	World::World(WorldKind kind)
 	{
 		ZoneScoped;
@@ -199,6 +239,11 @@ namespace koi
 
 			e.Set<SceneOrder>({ i });
 
+			if (const toml::array* flags = (*entityTable)["flags"].as_array())
+			{
+				e.SetFlags(FlagsFromNames(*flags, name));
+			}
+
 			// Load components (use registry for this)
 			for (const std::unique_ptr<IComponentType>& component : components)
 			{
@@ -304,7 +349,7 @@ namespace koi
 		return {};
 	}
 
-	toml::table World::SaveToTable()
+	toml::table World::SaveToTable(SaveScope scope)
 	{
 		ZoneScoped;
 
@@ -316,7 +361,7 @@ namespace koi
 		std::vector<Entity> ordered;
 		m_ecs->Each<const Transform>([&](Entity e, const Transform&)
 		{
-			ordered.push_back(e);
+			if (scope == SaveScope::Snapshot || IsSaved(e)) ordered.push_back(e);
 		});
 		std::ranges::stable_sort(ordered, {}, [](Entity e) { return OrderKey(e); });
 
@@ -334,6 +379,11 @@ namespace koi
 
 			entity.insert("id", ids.at(e.GetId()));
 			entity.insert("name", std::string(e.GetName()));
+
+			if (const EntityFlags flags = e.GetFlags(); !flags.IsEmpty())
+			{
+				entity.insert("flags", FlagNames(flags));
+			}
 
 			if (const Entity parent = e.GetParent(); parent)
 			{
