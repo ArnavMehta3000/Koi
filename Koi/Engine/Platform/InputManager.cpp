@@ -148,39 +148,42 @@ namespace koi
 		}
 	}
 
-	f32 InputManager::GetAction(std::string_view name) const noexcept
+	const InputManager::ActionState& InputManager::FindAction(std::string_view name) const noexcept
 	{
 		for (size_t i = 0; i < m_config.Actions.size(); ++i)
 		{
-			if (m_config.Actions[i].Name == name) return m_actions[i].Value;
+			if (m_config.Actions[i].Name == name) return m_actions[i];
 		}
-		return 0.0f;
+
+		if (std::ranges::find(m_unknownActions, name) == m_unknownActions.end())
+		{
+			m_unknownActions.emplace_back(name);
+			KOI_LOG(Input, Warn, "No input action '{}' in the project's [input.actions] (stale cook?)", name);
+		}
+
+		static constexpr ActionState kNone{};
+		return kNone;
+	}
+
+	f32 InputManager::GetAction(std::string_view name) const noexcept
+	{
+		return FindAction(name).Value;
 	}
 
 	bool InputManager::IsActionDown(std::string_view name) const noexcept
 	{
-		for (size_t i = 0; i < m_config.Actions.size(); ++i)
-		{
-			if (m_config.Actions[i].Name == name) return m_actions[i].Down;
-		}
-		return false;
+		return FindAction(name).Down;
 	}
 
 	bool InputManager::IsActionPressed(std::string_view name) const noexcept
 	{
-		for (size_t i = 0; i < m_config.Actions.size(); ++i)
-		{
-			if (m_config.Actions[i].Name == name) return m_actions[i].Down && !m_actions[i].DownPrev;
-		}
-		return false;
+		const ActionState& action = FindAction(name);
+		return action.Down && !action.DownPrev;
 	}
 
 	bool InputManager::IsActionReleased(std::string_view name) const noexcept
 	{
-		for (size_t i = 0; i < m_config.Actions.size(); ++i)
-		{
-			if (m_config.Actions[i].Name == name) return !m_actions[i].Down && m_actions[i].DownPrev;
-		}
-		return false;
+		const ActionState& action = FindAction(name);
+		return !action.Down && action.DownPrev;
 	}
 }

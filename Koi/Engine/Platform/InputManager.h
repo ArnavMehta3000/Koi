@@ -4,6 +4,8 @@
 #include "Koi/Engine/Platform/Keyboard.h"
 #include "Koi/Engine/Platform/Mouse.h"
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace koi
 {
@@ -57,6 +59,10 @@ namespace koi
 		struct ActionState { f32 Value = 0.0f; bool Down = false; bool DownPrev = false; };
 		InputConfig              m_config;
 		std::vector<ActionState> m_actions;
+
+		// Logs a missing action once and reads it as idle
+		[[nodiscard]] const ActionState& FindAction(std::string_view name) const noexcept;
+		mutable std::vector<std::string> m_unknownActions;
 
 		bool    m_gameFocused = true;
 		bool    m_appActive   = true;
