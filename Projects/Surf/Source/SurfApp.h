@@ -13,5 +13,6 @@ namespace game
 		void OnRegisterComponents() override;
 		void OnRegisterSystems() override;
 		void OnRegisterModules() override { Modules::Register(); }
+		void OnTick(koi::f32 dt) override;
 	};
 }

@@ -81,7 +81,7 @@ void SandboxApp::OnTick(koi::f32 /*dt*/)
 	koi::InputManager& input = engine.GetSubsystem<koi::InputManager>();
 
 	if (input.IsActionPressed("Quit"))
-		engine.RequestExit();
+		engine.QuitGame();
 
 	// Cycles through [scenes.list]
 	if (input.IsActionPressed("NextScene"))

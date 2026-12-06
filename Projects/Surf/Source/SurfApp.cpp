@@ -1,10 +1,12 @@
 #include "SurfApp.h"
 #include "Components/Obstacle.h"
 #include "Components/PlayerMover.h"
+#include "Koi/Engine/Runtime/Engine.h"
 #include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/ObserverRegistry.h"
 #include "Koi/Engine/ECS/PrefabRegistry.h"
 #include "Koi/Engine/ECS/SystemRegistry.h"
+#include "Koi/Engine/Platform/InputManager.h"
 
 std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::CommandLine& cmd)
 {
@@ -31,5 +33,14 @@ namespace game
 		registry.Register<ObstacleMoveSystem>();
 
 		koi::ObserverRegistry::Get().Register<ObstacleHitObserver>();
+	}
+
+	void SurfApp::OnTick([[maybe_unused]] koi::f32 dt)
+	{
+		koi::Engine& engine = *GetEngine();
+		if (engine.GetSubsystem<koi::InputManager>().IsActionPressed("Quit"))
+		{
+			engine.QuitGame();
+		}
 	}
 }

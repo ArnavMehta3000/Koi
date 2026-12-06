@@ -7,7 +7,7 @@ title  = "Koi Surfing Game"
 mode   = "fullscreen"
 width  = 1280
 height = 720
-vsync  = false
+vsync  = true
 
 [logging]
 file       = "Logs/Surf.log"  # relative to <project>/.koi (editor) or the exe (runtime); empty disables
@@ -37,3 +37,6 @@ buttons = [ "Left", "A" ]
 
 [input.actions.MoveRight]
 positive = [ "Right", "D" ]
+
+[input.actions.Quit]
+buttons = [ "Escape", "Gamepad.Start" ]
