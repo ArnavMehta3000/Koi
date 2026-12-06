@@ -362,10 +362,22 @@ namespace koi::editor
 				const std::vector<Matrix>& pose = *animator.Pose;
 				if (!skeleton || pose.size() != skeleton->JointCount()) return;
 
+				// Axes as well as bones: a joint that only spins in place doesn't move its point
+				const auto Axis = [](const Vector3& from, const Matrix& m, const Vector3& axis, const Color& color)
+				{
+					Vector3 direction = Vector3::TransformNormal(axis, m);
+					direction.Normalize();
+					DebugDraw::Line(from, from + direction * 0.15f, color);
+				};
+
 				for (u32 j = 0; j < pose.size(); ++j)
 				{
-					const Vector3 joint = Vector3::Transform(Vector3::Zero, pose[j] * xform.World);
+					const Matrix  world = pose[j] * xform.World;
+					const Vector3 joint = Vector3::Transform(Vector3::Zero, world);
 					DebugDraw::Sphere(joint, 0.02f, Color(0.3f, 1.0f, 0.5f, 1.0f));
+					Axis(joint, world, Vector3::UnitX, Color(1.0f, 0.2f, 0.2f, 1.0f));
+					Axis(joint, world, Vector3::UnitY, Color(0.2f, 1.0f, 0.2f, 1.0f));
+					Axis(joint, world, Vector3::UnitZ, Color(0.3f, 0.5f, 1.0f, 1.0f));
 
 					if (const i32 parent = skeleton->Parents[j]; parent >= 0)
 					{
