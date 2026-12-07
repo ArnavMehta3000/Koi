@@ -61,17 +61,17 @@ void SandboxApp::HostInit()
 	AppBase::HostInit();
 }
 
-void SandboxApp::OnRegisterComponents()
+void SandboxApp::OnRegisterComponents(koi::ComponentRegistry& components)
 {
-	RegisterSpinComponent();
-	RegisterPlayerControllerComponent();
+	RegisterSpinComponent(components);
+	RegisterPlayerControllerComponent(components);
 }
 
-void SandboxApp::OnRegisterSystems()
+void SandboxApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
 {
-	RegisterSpinSystem();
-	RegisterPlayerControllerSystem();
-	RegisterTravellerObserver();
+	RegisterSpinSystem(systems);
+	RegisterPlayerControllerSystem(systems);
+	RegisterTravellerObserver(observers);
 }
 
 void SandboxApp::OnTick(koi::f32 /*dt*/)

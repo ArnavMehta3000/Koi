@@ -21,12 +21,12 @@ void PlayerControllerSystem::Each(const koi::SystemContext& ctx, koi::Entity, ko
 	}
 }
 
-void RegisterPlayerControllerComponent()
+void RegisterPlayerControllerComponent(koi::ComponentRegistry& components)
 {
-	koi::ComponentRegistry::Get().Register<koi::ComponentType<PlayerController>>(51);
+	components.Register<koi::ComponentType<PlayerController>>(51);
 }
 
-void RegisterPlayerControllerSystem()
+void RegisterPlayerControllerSystem(koi::SystemRegistry& systems)
 {
-	koi::SystemRegistry::Get().Register<PlayerControllerSystem>();
+	systems.Register<PlayerControllerSystem>();
 }

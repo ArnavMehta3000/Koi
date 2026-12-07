@@ -15,24 +15,22 @@ std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::Command
 
 namespace game
 {
-	void SurfApp::OnRegisterComponents()
+	void SurfApp::OnRegisterComponents(koi::ComponentRegistry& components)
 	{
-		koi::ComponentRegistry& registry = koi::ComponentRegistry::Get();
-		registry.Register<koi::ComponentType<PlayerMover>>(50);
-		registry.Register<koi::ComponentType<Obstacle>>(51);
-		registry.Register<koi::ComponentType<ObstacleSpawner>>(52);
+		components.Register<koi::ComponentType<PlayerMover>>(50);
+		components.Register<koi::ComponentType<Obstacle>>(51);
+		components.Register<koi::ComponentType<ObstacleSpawner>>(52);
 
 		koi::PrefabRegistry::Get().Register<ObstaclePrefab>();
 	}
 
-	void SurfApp::OnRegisterSystems()
+	void SurfApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
 	{
-		koi::SystemRegistry& registry = koi::SystemRegistry::Get();
-		registry.Register<PlayerMoverSystem>();
-		registry.Register<ObstacleSpawnSystem>();
-		registry.Register<ObstacleMoveSystem>();
+		systems.Register<PlayerMoverSystem>();
+		systems.Register<ObstacleSpawnSystem>();
+		systems.Register<ObstacleMoveSystem>();
 
-		koi::ObserverRegistry::Get().Register<ObstacleHitObserver>();
+		observers.Register<ObstacleHitObserver>();
 	}
 
 	void SurfApp::OnTick([[maybe_unused]] koi::f32 dt)

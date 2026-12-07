@@ -11,7 +11,7 @@ void TravellerObserver::On(const koi::SceneLoaded&, koi::Entity e, Traveller& tr
 	KOI_LOG(Traveller, Info, "'{}' survived into '{}' ({} loads)", e.GetName(), koi::World::From(e.GetECS()).GetSourcePath(), traveller.Loads);
 }
 
-void RegisterTravellerObserver()
+void RegisterTravellerObserver(koi::ObserverRegistry& observers)
 {
-	koi::ObserverRegistry::Get().Register<TravellerObserver>();
+	observers.Register<TravellerObserver>();
 }

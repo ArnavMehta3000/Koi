@@ -4,7 +4,7 @@
 class {{Name}}App : public koi::AppBase
 {
 public:
-	void OnRegisterComponents() override;
+	void OnRegisterComponents(koi::ComponentRegistry& components) override;
 	void OnInit() override;
 	void OnTick(koi::f32 dt) override;
 };

@@ -14,7 +14,10 @@
 namespace koi
 {
 	class CommandLine;
+	class ComponentRegistry;
 	class Engine;
+	class ObserverRegistry;
+	class SystemRegistry;
 	class World;
 
 	struct AppCreateDesc
@@ -58,9 +61,9 @@ namespace koi
 		void HostBeginPlay() override;
 		void HostEndPlay() override;
 
-		// All run before the startup scene loads; register with ComponentRegistry / SystemRegistry
-		virtual void OnRegisterComponents() {}
-		virtual void OnRegisterSystems() {}
+		// All run before the startup scene loads
+		virtual void OnRegisterComponents(ComponentRegistry& /*components*/) {}
+		virtual void OnRegisterSystems(SystemRegistry& /*systems*/, ObserverRegistry& /*observers*/) {}
 		// After the game's systems, so game fixed-step systems run before a module's: `Modules::Register()`
 		virtual void OnRegisterModules() {}
 

@@ -1,5 +1,7 @@
 #pragma once
+#include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/System.h"
+#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Math/Transform.h"
 #include "Koi/Engine/Core/ReflectSerializer.h"
 
@@ -20,5 +22,5 @@ public:
 	void Each(const koi::SystemContext& ctx, koi::Entity e, koi::Transform& xform, const Spin& spin) override;
 };
 
-void RegisterSpinComponent();
-void RegisterSpinSystem();
+void RegisterSpinComponent(koi::ComponentRegistry& components);
+void RegisterSpinSystem(koi::SystemRegistry& systems);

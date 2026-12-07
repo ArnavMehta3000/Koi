@@ -1,4 +1,5 @@
 #include "{{Name}}App.h"
+#include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Runtime/Engine.h"
 
@@ -7,7 +8,7 @@ std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::Command
 	return std::make_unique<{{Name}}App>();
 }
 
-void {{Name}}App::OnRegisterComponents()
+void {{Name}}App::OnRegisterComponents([[maybe_unused]] koi::ComponentRegistry& components)
 {
 	// Register game components here (see Projects/Sandbox/Source/Components)
 }

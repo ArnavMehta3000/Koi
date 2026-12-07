@@ -1,5 +1,6 @@
 #pragma once
 #include "Koi/Engine/ECS/Observer.h"
+#include "Koi/Engine/ECS/ObserverRegistry.h"
 
 // Test component for persistent entities
 struct Traveller
@@ -13,4 +14,4 @@ public:
 	void On(const koi::SceneLoaded& event, koi::Entity e, Traveller& traveller) override;
 };
 
-void RegisterTravellerObserver();
+void RegisterTravellerObserver(koi::ObserverRegistry& observers);

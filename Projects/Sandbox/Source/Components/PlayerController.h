@@ -1,5 +1,7 @@
 #pragma once
+#include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/System.h"
+#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Math/Transform.h"
 #include "Koi/Engine/Core/ReflectSerializer.h"
 
@@ -19,5 +21,5 @@ public:
 	void Each(const koi::SystemContext& ctx, koi::Entity e, koi::Transform& xform, const PlayerController& controller) override;
 };
 
-void RegisterPlayerControllerComponent();
-void RegisterPlayerControllerSystem();
+void RegisterPlayerControllerComponent(koi::ComponentRegistry& components);
+void RegisterPlayerControllerSystem(koi::SystemRegistry& systems);

@@ -19,12 +19,12 @@ void SpinSystem::Each(const koi::SystemContext& ctx, koi::Entity, koi::Transform
 	xform.Rotation = koi::Quaternion::Concatenate(xform.Rotation, delta);
 }
 
-void RegisterSpinComponent()
+void RegisterSpinComponent(koi::ComponentRegistry& components)
 {
-	koi::ComponentRegistry::Get().Register<koi::ComponentType<Spin>>(50);
+	components.Register<koi::ComponentType<Spin>>(50);
 }
 
-void RegisterSpinSystem()
+void RegisterSpinSystem(koi::SystemRegistry& systems)
 {
-	koi::SystemRegistry::Get().Register<SpinSystem>();
+	systems.Register<SpinSystem>();
 }

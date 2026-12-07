@@ -2,6 +2,9 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
+#include "Koi/Engine/ECS/ComponentRegistry.h"
+#include "Koi/Engine/ECS/ObserverRegistry.h"
+#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/ECS/World.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
@@ -35,8 +38,8 @@ namespace koi
 	{
 		KOI_LOG(Engine, Debug, "Initializing application: {}", m_desc.AppName);
 
-		OnRegisterComponents();
-		OnRegisterSystems();
+		OnRegisterComponents(ComponentRegistry::Get());
+		OnRegisterSystems(SystemRegistry::Get(), ObserverRegistry::Get());
 		OnRegisterModules();
 
 		// A World builds its systems on construction (World::BuildSystems)
