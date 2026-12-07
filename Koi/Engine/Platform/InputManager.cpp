@@ -9,13 +9,7 @@
 
 namespace koi
 {
-	InputManager* InputManager::s_instance = nullptr;
-
-	InputManager::InputManager()
-	{
-		KOI_ASSERT(s_instance == nullptr, "InputManager already exists");
-		s_instance = this;
-	}
+	InputManager::InputManager() = default;
 
 	InputManager::~InputManager()
 	{
@@ -31,7 +25,6 @@ namespace koi
 			};
 			::RegisterRawInputDevices(devices, 2, sizeof(RAWINPUTDEVICE));
 		}
-		s_instance = nullptr;
 	}
 
 	void InputManager::Init(Window& window, const InputConfig& config)

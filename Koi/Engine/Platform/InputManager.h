@@ -68,7 +68,5 @@ namespace koi
 		bool    m_appActive   = true;
 		Window* m_window      = nullptr;
 		u32     m_hookId      = 0;
-
-		static InputManager* s_instance;
 	};
 }
