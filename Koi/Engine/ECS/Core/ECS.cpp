@@ -125,25 +125,18 @@ namespace koi
 		if (id >= m_phases.size()) m_phases.resize(id + 1);
 		m_phases[id] = std::make_unique<PhaseData>(PhaseData{ .Name = name, .FixedStep = fixedStep, .Anchor = anchor, .AnchorAfter = after });
 
-		auto pos = m_phaseOrder.end();
+		size_t index = m_phaseOrder.size();
 		if (anchor != kNoPhase)
 		{
-			pos = std::ranges::find(m_phaseOrder, anchor);
-			if (after)
+			const auto anchorOf = [&](u32 phase) -> std::optional<u32>
 			{
-				// Land after the anchor and anything already placed after it
-				const auto placedUnder = [&](u32 phase)
-				{
-					for (u32 a = m_phases[phase]->Anchor; a != kNoPhase; a = m_phases[a]->Anchor)
-					{
-						if (a == anchor) return true;
-					}
-					return false;
-				};
-				for (++pos; pos != m_phaseOrder.end() && placedUnder(*pos); ++pos) { /* Empty on purpose */ }
-			}
+				const u32 a = m_phases[phase]->Anchor;
+				return a != kNoPhase ? std::optional(a) : std::nullopt;
+			};
+			// The anchor is always registered first
+			index = *utils::PlacementIndex<u32>(m_phaseOrder, anchor, after, anchorOf);
 		}
-		m_phaseOrder.insert(pos, id);
+		m_phaseOrder.insert(m_phaseOrder.begin() + index, id);
 
 		KOI_LOG(ECS, Trace, "Phase '{}' registered{}{}{}", name, anchor == kNoPhase ? "" : (after ? " after '" : " before '"),
 			anchor == kNoPhase ? "" : m_phases[anchor]->Name, anchor == kNoPhase ? "" : "'");

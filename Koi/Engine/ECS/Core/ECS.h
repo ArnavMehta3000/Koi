@@ -2,6 +2,7 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/EnumFlags.h"
 #include "Koi/Engine/Core/Handle.h"
+#include "Koi/Engine/Core/Placement.h"
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Core/TypeIndex.h"
 #include "Koi/Engine/Core/Types.h"
@@ -41,10 +42,6 @@ namespace koi
 
 	template<typename T>
 	concept Component = std::is_object_v<T> && std::move_constructible<std::remove_const_t<T>>;
-
-	// Placement of a custom phase
-	template<typename P> struct After  { using Anchor = P; static constexpr bool kAfter = true; };
-	template<typename P> struct Before { using Anchor = P; static constexpr bool kAfter = false; };
 
 	template<typename Placement = void, bool FixedStep = false>
 	struct Phase
