@@ -71,7 +71,7 @@ namespace koi
 	void AppBase::HostRenderInto(const std::optional<RenderView>& view)
 	{
 		if (view)
-			m_engine->GetSubsystem<Renderer>().GetMainSceneRenderer().Submit(*view, m_world->GetRenderScene());
+			m_engine->GetSubsystem<Renderer>().GetMainViewRenderer().Submit(*view, m_world->GetRenderScene());
 
 		OnRender();
 	}

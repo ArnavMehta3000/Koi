@@ -8,7 +8,7 @@ namespace koi
 {
 	// Blackboard entries passes publish for each other
 
-	// the camera's b1, set by SceneRenderer
+	// the camera's b1, set by ViewRenderer
 	struct ViewData
 	{
 		ViewConstants Constants;

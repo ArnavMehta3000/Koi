@@ -113,6 +113,7 @@ namespace koi::editor
 		// Owned by m_context, cached for access
 		PanelManager*    m_panels        = nullptr;
 		CommandRegistry* m_commands      = nullptr;
+		Grid*            m_grid          = nullptr;
 		ImportQueue*     m_importQueue   = nullptr;
 		PlaySession*     m_play          = nullptr;
 		SceneFiles*      m_scenes        = nullptr;

@@ -19,6 +19,7 @@
 #include "Koi/Editor/Panels/SceneViewport.h"
 #include "Koi/Editor/Panels/WorldOutlinePanel.h"
 #include "Koi/Editor/PlaySession.h"
+#include "Koi/Editor/Rendering/Grid.h"
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
@@ -30,7 +31,6 @@
 #include "Koi/Engine/Graphics/DebugDraw.h"
 #include "Koi/Engine/Graphics/GPUMesh.h"
 #include "Koi/Engine/Graphics/Renderer.h"
-#include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/ShadowPass.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
 #include "Koi/Engine/RHI/CommandList.h"
@@ -100,6 +100,7 @@ namespace koi::editor
 		m_commands = m_context.Add<CommandRegistry>();
 		RegisterCommands();
 
+		m_grid   = m_context.Add<Grid>();
 		m_panels = m_context.Add<PanelManager>();
 		m_panels->Add<WorldOutlinePanel>();
 		m_panels->Add<InspectorPanel>();
@@ -423,7 +424,7 @@ namespace koi::editor
 
 	void EditorApp::DrawShadowVolume()
 	{
-		FeatureList& features = Engine::Get().GetSubsystem<Renderer>().GetMainSceneRenderer().GetFeatures();
+		FeatureList& features = Engine::Get().GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures();
 
 		const ShadowPass* shadow = features.Find<ShadowPass>();
 		if (!shadow || !shadow->HasShadow()) return;
@@ -645,9 +646,7 @@ namespace koi::editor
 	{
 		if (!ImGui::BeginMenu("Gizmos")) return;
 
-		// The grid lives in a pass, so its own Settings is the toggle; see the Grid panel
-		if (GridPass* grid = Engine::Get().GetSubsystem<Renderer>().GetMainSceneRenderer().GetFeatures().Find<GridPass>())
-			ImGui::MenuItem("Grid", nullptr, &grid->GetSettings().Enabled);
+		ImGui::MenuItem("Grid",             nullptr, &m_grid->GetSettings().Enabled);
 
 		ImGui::MenuItem("Selection Bounds", nullptr, &m_gizmos.SelectionBounds);
 		ImGui::MenuItem("Lights",           nullptr, &m_gizmos.Lights);

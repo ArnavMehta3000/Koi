@@ -2,10 +2,8 @@
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/RenderPasses/AutoExposurePass.h"
 #include "Koi/Engine/Graphics/RenderPasses/BlitPass.h"
-#include "Koi/Engine/Graphics/RenderPasses/DebugDrawPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/EnvironmentPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/GBufferPass.h"
-#include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/LightingPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/ShadowPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/SkinningPass.h"
@@ -51,20 +49,6 @@ namespace koi
 			.Device = device,
 		});
 		features.Add<TonemapPass>();
-
-#if KOI_WITH_EDITOR
-		// Over the tonemapped image, under the debug lines
-		features.Add<GridPass>();
-#endif
-
-#if KOI_DEBUG_DRAW
-		features.Add<DebugDrawPass>(DebugDrawPass::Config
-		{
-			.Device = device,
-			.Queue   = &renderer.GetDebugDraw(),
-			.Overlay = &renderer.GetDebugOverlay(),
-		});
-#endif
 
 		features.Add<BlitPass>();
 	}

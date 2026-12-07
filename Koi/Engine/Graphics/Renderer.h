@@ -32,6 +32,8 @@ namespace koi
 		: NonCopyable
 		, NonMovable
 	{
+		friend class ViewRenderer;
+
 	public:
 		using PipelineBuildFunc = void (*)(Renderer&, FeatureList&);
 
@@ -55,12 +57,23 @@ namespace koi
 		[[nodiscard]] DebugDrawQueue&          GetDebugDraw() noexcept              { return m_debugDraw;        }
 		[[nodiscard]] const DebugDrawQueue&    GetDebugDraw() const noexcept        { return m_debugDraw;        }
 		[[nodiscard]] DebugDrawQueue&          GetDebugOverlay() noexcept           { return m_debugOverlay;     }
-		[[nodiscard]] SceneRenderer&           GetMainSceneRenderer() noexcept      { return *m_mainScene;       }
+		[[nodiscard]] ViewRenderer&            GetMainViewRenderer() noexcept       { return *m_mainScene;       }
 
 		[[nodiscard]] CommandList* GetCommandList() noexcept;
 
 		void RegisterPipeline(std::string name, PipelineBuildFunc build);
 		[[nodiscard]] PipelineBuildFunc FindPipeline(std::string_view name) const;
+
+		// Placed After<Feature> / Before<Feature> | Every view rebuilds its pipeline when the set changes
+		template <FeaturePlacement P>
+		u32 AddViewExtension(std::string_view name, ViewExtension add)
+		{
+			using Anchor = typename P::Anchor;
+			return AddViewExtension(name, FeatureList::TypeOf<Anchor>(), Anchor::kName, P::kAfter, std::move(add));
+		}
+		void RemoveViewExtension(u32 id);
+		void ApplyViewExtensions(FeatureList& features, std::string_view pipeline) const;
+		[[nodiscard]] u32 GetViewExtensionGeneration() const noexcept { return m_extensionGeneration; }
 
 		void SetOverlay(IRendererOverlay* overlay) noexcept { m_overlay = overlay; }
 
@@ -81,18 +94,28 @@ namespace koi
 #endif
 
 	private:
-		friend class SceneRenderer;
-		void Enqueue(SceneRenderer& scene);
-		void Dequeue(SceneRenderer& scene);
+		void Enqueue(ViewRenderer& scene);
+		void Dequeue(ViewRenderer& scene);
 		void TakeScreenshot(TextureHandle target);
 
 		void RegisterMaterialTemplates();
+		u32  AddViewExtension(std::string_view name, u32 anchor, std::string_view anchorName, bool after, ViewExtension add);
 
 	private:
 		struct FrameContext
 		{
 			CommandAllocator Allocator;
 			CommandList      List;
+		};
+
+		struct ViewExtensionEntry
+		{
+			u32              Id = 0;
+			std::string      Name;
+			u32              Anchor = 0;
+			std::string_view AnchorName;
+			bool             After  = true;
+			ViewExtension    Add;
 		};
 
 		using PipelineMap = std::unordered_map<std::string, PipelineBuildFunc>;
@@ -108,8 +131,11 @@ namespace koi
 		MaterialTemplateLibrary          m_materialTemplates;
 		TargetCapture                    m_capture;
 		PipelineMap                      m_pipelines;
-		std::unique_ptr<SceneRenderer>   m_mainScene;
-		std::vector<SceneRenderer*>      m_submitted;  // this frame's views, executed in order by EndFrame
+		std::vector<ViewExtensionEntry>  m_extensions;
+		u32                              m_nextExtensionId     = 1;
+		u32                              m_extensionGeneration = 0;
+		std::unique_ptr<ViewRenderer>    m_mainScene;
+		std::vector<ViewRenderer*>       m_submitted;  // this frame's views, executed in order by EndFrame
 		IRendererOverlay*                m_overlay   = nullptr;
 		DebugDrawQueue                   m_debugDraw;
 		DebugDrawQueue                   m_debugOverlay;

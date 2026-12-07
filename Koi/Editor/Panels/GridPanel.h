@@ -2,19 +2,13 @@
 #include "Koi/Editor/Core/Panel.h"
 #include <IconsFontAwesome6.h>
 
-namespace koi
-{
-	class Renderer;
-	class GridPass;
-}
-
 namespace koi::editor
 {
 	class EditorContext;
+	class Grid;
 	class UndoStack;
 
-	// Settings for the ground grid. Edits the pass's own Settings, which is the single
-	// source of truth, so the Gizmos menu toggle and this panel cannot disagree
+	// Settings for the ground grid, the same ones the Gizmos menu toggles
 	class GridPanel : public Panel
 	{
 	public:
@@ -28,9 +22,7 @@ namespace koi::editor
 		void LoadState(const toml::table& state) override;
 
 	private:
-		[[nodiscard]] GridPass* FindPass() const;
-
-		Renderer*  m_renderer = nullptr;
-		UndoStack* m_undo     = nullptr;
+		Grid*      m_grid = nullptr;
+		UndoStack* m_undo = nullptr;
 	};
 }

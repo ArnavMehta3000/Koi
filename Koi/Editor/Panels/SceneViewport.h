@@ -57,7 +57,7 @@ namespace koi::editor
 
 		[[nodiscard]] bool IsGameCamera() const { return m_cameraMode == ViewportCamera::Game; }
 
-		// What the main SceneRenderer draws this frame: the scene camera, or the game's in game view
+		// What the main ViewRenderer draws this frame: the scene camera, or the game's in game view
 		[[nodiscard]] std::optional<RenderView> GetView() const;
 
 	private:

@@ -1,6 +1,8 @@
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/Graphics/DeferredPipeline.h"
+#include "Koi/Engine/Graphics/RenderPasses/BlitPass.h"
+#include "Koi/Engine/Graphics/RenderPasses/DebugDrawPass.h"
 #include "Koi/Engine/Graphics/Screenshot.h"
 #include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/RHI/GpuProfiling.h"
@@ -127,7 +129,20 @@ namespace koi
 		m_materials.Set(MaterialTable::kFallbackSlot, FallbackMaterialRow(m_defaultResources.FallbackTextureSRV));
 
 		RegisterPipeline("Deferred", &DeferredPipeline::Build);
-		m_mainScene = std::make_unique<SceneRenderer>(*this, "Deferred");
+
+#if KOI_DEBUG_DRAW
+		AddViewExtension<Before<BlitPass>>(DebugDrawPass::kName, [this](FeatureList& features)
+		{
+			features.Add<DebugDrawPass>(DebugDrawPass::Config
+			{
+				.Device  = m_device.get(),
+				.Queue   = &m_debugDraw,
+				.Overlay = &m_debugOverlay,
+			});
+		});
+#endif
+
+		m_mainScene = std::make_unique<ViewRenderer>(*this, "Deferred");
 		m_mainScene->SetCapture(&m_capture);
 	}
 
@@ -177,7 +192,7 @@ namespace koi
 		}
 
 		const bool mainSubmitted = std::ranges::contains(m_submitted, m_mainScene.get());
-		for (SceneRenderer* scene : std::exchange(m_submitted, {}))
+		for (ViewRenderer* scene : std::exchange(m_submitted, {}))
 		{
 			KOI_GPU_EVENT(cmd, "%s (%s)", scene == m_mainScene.get() ? "Main View" : "Preview View", scene->GetPipeline().c_str());
 			scene->Execute(cmd);
@@ -250,7 +265,36 @@ namespace koi
 		return it != m_pipelines.end() ? it->second : nullptr;
 	}
 
-	void Renderer::Enqueue(SceneRenderer& scene)
+	u32 Renderer::AddViewExtension(std::string_view name, u32 anchor, std::string_view anchorName, bool after, ViewExtension add)
+	{
+		const u32 id = m_nextExtensionId++;
+		m_extensions.push_back({ .Id = id, .Name = std::string(name), .Anchor = anchor, .AnchorName = anchorName, .After = after, .Add = std::move(add) });
+		++m_extensionGeneration;
+		return id;
+	}
+
+	void Renderer::RemoveViewExtension(u32 id)
+	{
+		if (std::erase_if(m_extensions, [id](const ViewExtensionEntry& e) { return e.Id == id; }) > 0)
+		{
+			++m_extensionGeneration;
+		}
+	}
+
+	void Renderer::ApplyViewExtensions(FeatureList& features, std::string_view pipeline) const
+	{
+		for (const ViewExtensionEntry& extension : m_extensions)
+		{
+			FeatureList added;
+			extension.Add(added);
+			if (!features.Splice(added, extension.Anchor, extension.After))
+			{
+				KOI_LOG(Render, Debug, "View extension '{}' skipped: pipeline '{}' has no '{}'", extension.Name, pipeline, extension.AnchorName);
+			}
+		}
+	}
+
+	void Renderer::Enqueue(ViewRenderer& scene)
 	{
 		if (!std::ranges::contains(m_submitted, &scene))
 		{
@@ -258,7 +302,7 @@ namespace koi
 		}
 	}
 
-	void Renderer::Dequeue(SceneRenderer& scene)
+	void Renderer::Dequeue(ViewRenderer& scene)
 	{
 		std::erase(m_submitted, &scene);
 	}

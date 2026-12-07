@@ -21,6 +21,7 @@ namespace koi::editor
 	class UndoStack;
 	class SceneFiles;
 	class CommandRegistry;
+	class Grid;
 	class PanelManager;
 
 	template<typename... Ts>
@@ -51,6 +52,7 @@ namespace koi::editor
 		UndoStack,
 		SceneFiles,
 		CommandRegistry,
+		Grid,
 		PanelManager>;
 
 	class EditorContext : public NonCopyable, public NonMovable

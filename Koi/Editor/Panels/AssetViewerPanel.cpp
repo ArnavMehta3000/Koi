@@ -5,7 +5,7 @@
 #include "Koi/Engine/Assets/AssetTypes.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/Renderer.h"
-#include "Koi/Engine/Graphics/SceneRenderer.h"
+#include "Koi/Engine/Graphics/ViewRenderer.h"
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Runtime/Engine.h"
 #include <utility>
@@ -60,11 +60,11 @@ namespace koi::editor
 		const ViewportTarget* target = PrepareFrame();
 		if (!target) return;
 
-		if (!m_sceneRenderer)
+		if (!m_viewRenderer)
 		{
-			m_sceneRenderer = std::make_unique<SceneRenderer>(*m_renderer, "Deferred");
+			m_viewRenderer = std::make_unique<ViewRenderer>(*m_renderer, "Deferred");
 		}
-		m_sceneRenderer->Submit(RenderView{ .Camera = &m_camera, .Target = *target }, m_preview.GetRenderScene());
+		m_viewRenderer->Submit(RenderView{ .Camera = &m_camera, .Target = *target }, m_preview.GetRenderScene());
 	}
 
 	void AssetViewerPanel::OnWindowGui()

@@ -1,43 +1,32 @@
 #include "Koi/Editor/Panels/GridPanel.h"
 #include "Koi/Editor/Core/EditorContext.h"
+#include "Koi/Editor/Rendering/Grid.h"
 #include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
-#include "Koi/Engine/Graphics/RenderPasses/GridPass.h"
-#include "Koi/Engine/Graphics/Renderer.h"
-#include "Koi/Engine/Runtime/Engine.h"
 #include "Koi/Engine/Core/ReflectSerializer.h"
 #include <imgui.h>
 
 namespace koi::editor
 {
 	GridPanel::GridPanel(EditorContext* ctx)
-		: m_renderer(&Engine::Get().GetSubsystem<Renderer>())
+		: m_grid(ctx->Get<Grid>())
 		, m_undo(ctx->Get<UndoStack>())
 	{
 	}
 
-	GridPass* GridPanel::FindPass() const
-	{
-		return m_renderer ? m_renderer->GetMainSceneRenderer().GetFeatures().Find<GridPass>() : nullptr;
-	}
-
 	void GridPanel::SaveState(toml::table& state) const
 	{
-		if (const GridPass* pass = FindPass())
-		{
-			state = Serializer<GridPass::Settings>::Serialize(pass->GetSettings());
-		}
+		state = Serializer<GridSettings>::Serialize(m_grid->GetSettings());
 	}
 
 	void GridPanel::LoadState(const toml::table& state)
 	{
-		GridPass* pass = FindPass();
-		if (!pass || state.empty()) return;
+		if (state.empty()) return;
 
-		if (auto settings = Serializer<GridPass::Settings>::Deserialize(state))
+		if (auto settings = Serializer<GridSettings>::Deserialize(state))
 		{
-			pass->GetSettings() = *settings;
+			m_grid->GetSettings() = *settings;
 		}
 	}
 
@@ -45,15 +34,8 @@ namespace koi::editor
 	{
 		ZoneScoped;
 
-		GridPass* pass = FindPass();
-		if (!pass)
-		{
-			ui::EmptyState(ICON_FA_BORDER_ALL, "The active render pipeline has no grid pass");
-			return;
-		}
-
-		GridPass::Settings& s = pass->GetSettings();
-		UndoWatch<ValueAt<GridPass::Settings>> watch = m_undo->Watch("Grid Settings", ValueAt(&s));
+		GridSettings& s = m_grid->GetSettings();
+		UndoWatch<ValueAt<GridSettings>> watch = m_undo->Watch("Grid Settings", ValueAt(&s));
 
 		ImGui::Checkbox("Enabled", &s.Enabled);
 		ImGui::BeginDisabled(!s.Enabled);
@@ -89,7 +71,7 @@ namespace koi::editor
 		if (ImGui::Button("Reset to Defaults"))
 		{
 			const bool wasEnabled = s.Enabled;
-			s = GridPass::Settings{};
+			s = GridSettings{};
 			s.Enabled = wasEnabled;
 		}
 	}
