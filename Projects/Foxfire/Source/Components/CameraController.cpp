@@ -9,6 +9,7 @@ namespace ff
 {
 	void CameraControllerSystem::Each(const koi::SystemContext& ctx, koi::Entity, koi::Transform& transform, CameraController& camera)
 	{
+		ZoneScoped;
 		const koi::InputManager& input = ctx.Input;
 		const koi::f32 yawInput   = input.GetAction("CameraYaw");
 		const koi::f32 pitchInput = input.GetAction("CameraPitch");

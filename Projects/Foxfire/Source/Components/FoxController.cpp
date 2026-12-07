@@ -2,6 +2,7 @@
 #include "Components/CameraController.h"
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Math/Scalar.h"
+#include "Koi/Engine/Diagnostics/Profiling.h"
 #include <algorithm>
 #include <cmath>
 
@@ -9,6 +10,7 @@ namespace ff
 {
 	void FoxControllerSystem::Each(const koi::SystemContext& ctx, koi::Entity, koi::Transform& transform, FoxController& fox, koi::Animator& animator)
 	{
+		ZoneScoped;
 		const koi::InputManager& input = ctx.Input;
 		const koi::Vector2 move(input.GetAction("MoveX"), input.GetAction("MoveY"));
 		const bool sprint = input.IsActionDown("Sprint");
