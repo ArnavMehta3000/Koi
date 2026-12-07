@@ -1,13 +1,12 @@
 #include "Components/PlayerMover.h"
 #include "Koi/Engine/Platform/InputManager.h"
-#include "Koi/Engine/Runtime/Engine.h"
 #include <algorithm>
 
 namespace game
 {
 	void PlayerMoverSystem::Each(const koi::SystemContext& ctx, koi::Entity, koi::Transform& transform, PlayerMover& mover)
 	{
-		const koi::InputManager& input = koi::Engine::Get().GetSubsystem<koi::InputManager>();
+		const koi::InputManager& input = ctx.Input;
 
 		const koi::i32 lane = std::clamp(
 			*mover.Lane - (input.IsActionPressed("MoveLeft") ? 1 : 0) + (input.IsActionPressed("MoveRight") ? 1 : 0),

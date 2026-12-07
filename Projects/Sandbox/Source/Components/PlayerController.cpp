@@ -2,12 +2,11 @@
 #include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Platform/InputManager.h"
-#include "Koi/Engine/Runtime/Engine.h"
 #include "Koi/Engine/Math/Scalar.h"
 
 void PlayerControllerSystem::Each(const koi::SystemContext& ctx, koi::Entity, koi::Transform& xform, const PlayerController& controller)
 {
-	const koi::InputManager& input = koi::Engine::Get().GetSubsystem<koi::InputManager>();
+	const koi::InputManager& input = ctx.Input;
 	const koi::f32 dt = ctx.DeltaTime;
 
 	// Top down movement
