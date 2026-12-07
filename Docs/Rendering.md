@@ -1,12 +1,12 @@
 # Customizing the renderer
 
-A `SceneRenderer` renders one view with a **pipeline**: an ordered list of **features**. Every frame, each feature records passes into that view's **render graph**. The graph creates temporary textures, inserts barriers, binds render targets and then executes the passes.
+A `ViewRenderer` renders one view with a **pipeline**: an ordered list of **features**. Every frame, each feature records passes into that view's **render graph**. The graph creates temporary textures, inserts barriers, binds render targets and then executes the passes.
 
-The engine's default is `DeferredPipeline::Build`: Shadow → GBuffer → Environment → Lighting → Sky → AutoExposure → Tonemap → Grid → DebugDraw → Blit. Environment bakes the `Sky` component into a cubemap and its SH9 irradiance, which Lighting uses for ambient light and Sky draws behind the scene. Grid is only in `editor-*` modes, and DebugDraw is left out of `game-release`. The source for each one is in `Koi/Engine/Graphics/RenderPasses/`.
+The engine's default is `DeferredPipeline::Build`: Shadow → GBuffer → Environment → Lighting → Sky → AutoExposure → Tonemap → Blit. Environment bakes the `Sky` component into a cubemap and its SH9 irradiance, which Lighting uses for ambient light and Sky draws behind the scene. DebugDraw is an engine view extension placed before Blit, left out of `game-release`; the editor adds its Grid after Tonemap. The source for each one is in `Koi/Engine/Graphics/RenderPasses/`.
 
 ## Swapping the pipeline
 
-A pipeline is just a function, registered with the `Renderer` under a name. A `SceneRenderer` is built from one, and `SetPipeline(name)` rebuilds its features from another:
+A pipeline is just a function, registered with the `Renderer` under a name. A `ViewRenderer` is built from one, and `SetPipeline(name)` rebuilds its features from another:
 
 ```cpp
 void MyPipeline(koi::Renderer& renderer, koi::FeatureList& features)
@@ -18,12 +18,26 @@ void MyPipeline(koi::Renderer& renderer, koi::FeatureList& features)
 // in OnInit
 koi::Renderer& renderer = GetEngine()->GetSubsystem<koi::Renderer>();
 renderer.RegisterPipeline("MyPipeline", &MyPipeline);
-renderer.GetMainSceneRenderer().SetPipeline("MyPipeline");
+renderer.GetMainViewRenderer().SetPipeline("MyPipeline");
 ```
 
-The order you add features in is the order they run. You can also skip `DeferredPipeline::Build` and add only the engine features you want. To reach a feature later, for example to change its settings, use `renderer.GetMainSceneRenderer().GetFeatures().Find<GridPass>()`.
+The order you add features in is the order they run. You can also skip `DeferredPipeline::Build` and add only the engine features you want. To reach a feature later, for example to change its settings, use `renderer.GetMainViewRenderer().GetFeatures().Find<AutoExposurePass>()`.
 
-Every view has its own `SceneRenderer`, so its own feature instances: the game world uses the main one, and an editor preview creates another (`std::make_unique<SceneRenderer>(renderer, "Deferred")`). Call `Submit(view, scene)` each frame to record it; the `Renderer` executes every submitted view at the end of the frame, in order. `ViewFlags` on the `RenderView` turn on the grid and the shared debug lines.
+Every view has its own `ViewRenderer`, so its own feature instances: the game world uses the main one, and an editor preview creates another (`std::make_unique<ViewRenderer>(renderer, "Deferred")`). Call `Submit(view, scene)` each frame to record it; the `Renderer` executes every submitted view at the end of the frame, in order. `ViewFlags` on the `RenderView` turn on the grid and the shared debug lines.
+
+## View extensions
+
+To add a feature to every view without writing a pipeline, register a view extension anchored to a feature, with the same `After<T>` / `Before<T>` that place ECS phases. Once a pipeline is built, its features are spliced in next to the anchor; extensions sharing an anchor keep registration order. A pipeline without the anchor goes without the extension (logged at Debug), and every view rebuilds when extensions are added or removed:
+
+```cpp
+u32 id = renderer.AddViewExtension<koi::After<koi::TonemapPass>>("Outline", [&settings](koi::FeatureList& features)
+{
+	features.Add<OutlinePass>(&settings);
+});
+renderer.RemoveViewExtension(id);  // when its owner goes away
+```
+
+Each view gets its own feature instance, so keep shared settings outside it and hand the feature a pointer. Pipelines need nothing to support extensions; a custom one that keeps the engine's Tonemap and Blit gets the grid and debug lines for free.
 
 ## Writing a feature
 
@@ -46,7 +60,7 @@ Features never point at each other. They share data through the graph's blackboa
 
 | Entry | Published by | What it holds |
 |---|---|---|
-| `ViewData` | SceneRenderer, before any feature | The camera's `ViewConstants`, the same data `b1` holds |
+| `ViewData` | ViewRenderer, before any feature | The camera's `ViewConstants`, the same data `b1` holds |
 | `ShadowData` | Shadow | Shadow map and light matrix. Missing when nothing casts a shadow |
 | `GBufferData` | GBuffer | Albedo, normals, material |
 | `SceneDepth` | GBuffer | D32 depth |
@@ -146,4 +160,4 @@ A new effect adds its own struct to `PostProcess` (give it an `operator==` for u
 
 ## Exposing settings to the editor
 
-For editor-only settings that aren't scene content, give your feature a settings struct with `kKey` and `KOI_REFLECT(...)`. An editor panel can then draw it with `utils::DrawReflected` and save it with `Serializer<T>`. `GridPass::Settings` and `Koi/Editor/Panels/GridPanel.cpp` are a full example. See [Editor extensions](EditorExtensions.md).
+For editor-only settings that aren't scene content, give your feature a settings struct with `kKey` and `KOI_REFLECT(...)`. An editor panel can then draw it with `utils::DrawReflected` and save it with `Serializer<T>`. `Koi/Editor/Rendering/Grid.h` (settings, feature and its view extension) and `Koi/Editor/Panels/GridPanel.cpp` are a full example. See [Editor extensions](EditorExtensions.md).

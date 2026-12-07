@@ -36,7 +36,7 @@ Koi is split into the engine, the editor, optional modules, and your game. Every
 - **App host.** `IAppHost` is the seam between the engine and whatever it runs. `AppBase` implements it and owns the `World`. Your game subclasses `AppBase` and overrides its `On*` hooks.
 - **ECS.** Koi has its own sparse-set ECS, owned by `World`. Components register through `ComponentRegistry`, systems through `SystemRegistry`, and observers through `ObserverRegistry`. Entities have names and a parent/child hierarchy: `Transform` is local to the parent, and `WorldTransform` is rebuilt from it every frame. A camera is just an entity with `Transform` and `CameraComponent`.
 - **Scenes.** Scenes are TOML files. The `Serializer<T>` framework writes components to and from TOML: `KOI_REFLECT` derives it from the struct, or you write a specialization by hand. See [Components](Components.md).
-- **Rendering.** The `Renderer` owns the D3D12 device, swapchain and shared resources. Each view is a `SceneRenderer` with its own features and render graph. It draws a `RenderScene`, which the `World` keeps in sync, and never sees the `World` itself. The deferred pipeline runs its features in order: Shadow, GBuffer, Lighting, AutoExposure, Tonemap, Grid, DebugDraw, Blit. Features never reference each other; they pass data through the graph's blackboard. Resources are bindless. See [Rendering](Rendering.md).
+- **Rendering.** The `Renderer` owns the D3D12 device, swapchain and shared resources. Each view is a `ViewRenderer` with its own features and render graph. It draws a `RenderScene`, which the `World` keeps in sync, and never sees the `World` itself. The deferred pipeline runs its features in order: Skinning, Shadow, GBuffer, Environment, Lighting, Sky, AutoExposure, Tonemap, Blit; debug lines and the editor grid join through view extensions. Features never reference each other; they pass data through the graph's blackboard. Resources are bindless. See [Rendering](Rendering.md).
 - **Assets.** At runtime the engine only reads `.kmesh`, `.kmat` and `.ktex`. Each file has a UUID, and `AssetIndex` maps UUIDs to paths. Caches are refcounted and hand out handles. See [Assets](Assets.md).
 - **Input.** Keyboard and mouse use raw input, and gamepads use GameInput. Game code reads named actions from `[input.actions]`, never raw keys. See [Input](Input.md).
 - **Play state.** The engine tracks `Edit`, `Playing` or `Paused`. See [Play mode](PlayMode.md).
@@ -65,7 +65,7 @@ struct PhysicsModule
 
 `EditorApp` wraps your game's `AppBase` and draws the editor over the frame. It owns an `EditorContext`: a set of services looked up by type (`Selection`, `AssetDatabase`, `InspectorRegistry`, `PlaySession`, `PanelHost` and more), fetched with `ctx.Get<T>()`.
 
-- **Viewports.** `SceneViewport` shows the game world. `AssetViewerPanel` previews an asset with its own small scene and `SceneRenderer`.
+- **Viewports.** `SceneViewport` shows the game world. `AssetViewerPanel` previews an asset with its own small scene and `ViewRenderer`.
 - **Panels** derive `editor::Panel` and save their own state to `.koi/Editor.toml`.
 - **Commands** live in the `CommandRegistry`, which drives menus, shortcuts and the Ctrl+K palette.
 - **Play** snapshots the world to TOML. **Stop** restores it.

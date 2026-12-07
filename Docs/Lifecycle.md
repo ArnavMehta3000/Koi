@@ -48,7 +48,7 @@ sequenceDiagram
 	Eng->>Ed: SetWindow
 	Ed->>App: SetWindow
 	Eng->>Sub: Input.Init (raw input, actions)
-	Eng->>Sub: Renderer.Init (swapchain, frame cmd list, materials, "Deferred" main SceneRenderer)
+	Eng->>Sub: Renderer.Init (swapchain, frame cmd list, materials, "Deferred" main ViewRenderer)
 	Eng->>Sub: Assets.Init (AssetIndex::Rebuild)
 	Eng->>Eng: window close callback → RequestExit
 
@@ -81,7 +81,7 @@ sequenceDiagram
 		participant Eng as Engine
 		participant In as InputManager / Window
 		participant R as Renderer
-		participant SR as SceneRenderer(s)
+		participant SR as ViewRenderer(s)
 		participant AR as AssetRegistry
 	end
 	box Editor
@@ -125,10 +125,10 @@ sequenceDiagram
 	Eng->>Ed: HostRender
 	Ed->>P: SceneViewport.PrepareFrame
 	Ed->>App: HostRenderInto(viewport view)
-	App->>SR: main SceneRenderer.Submit(view, RenderScene): features record graph, Enqueue
+	App->>SR: main ViewRenderer.Submit(view, RenderScene): features record graph, Enqueue
 	App->>App: OnRender
 	Ed->>Ed: QueueGizmos (DebugDraw)
-	Ed->>P: Panels.RenderAll (asset viewer submits its own SceneRenderer)
+	Ed->>P: Panels.RenderAll (asset viewer submits its own ViewRenderer)
 	end
 
 	rect rgba(128,128,128,0.08)
@@ -210,7 +210,7 @@ sequenceDiagram
 
 	Run->>Eng: ~Engine
 	Eng->>Sub: AssetRegistry.Shutdown (ReleaseAll every cache), destroy
-	Eng->>Sub: ~Renderer: WaitForIdle, SceneRenderer, capture, frame ctx,<br/>swapchain, materials, PipelineCache, default resources, device
+	Eng->>Sub: ~Renderer: WaitForIdle, ViewRenderer, capture, frame ctx,<br/>swapchain, materials, PipelineCache, default resources, device
 	Eng->>Sub: ~InputManager
 	Eng->>Eng: destroy Window, s_instance = null
 	Run->>Run: ~LoggerScope → Logger::Shutdown (also outlives catch handlers)
