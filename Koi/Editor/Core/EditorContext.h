@@ -1,100 +1,100 @@
 #pragma once
 #include "Koi/Engine/Core/Assert.h"
-#include "Koi/Engine/Core/TypeIndex.h"
 #include "Koi/Engine/Core/Types.h"
 #include <concepts>
+#include <cstddef>
 #include <memory>
+#include <tuple>
+#include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace koi { class AppBase; }
 
 namespace koi::editor
 {
+	class Selection;
+	class Toasts;
+	class AssetDatabase;
+	class ImportQueue;
+	class InspectorRegistry;
+	class PlaySession;
+	class UndoStack;
+	class SceneFiles;
+	class CommandRegistry;
+	class PanelManager;
+
+	template<typename... Ts>
+	struct ServiceList
+	{
+		using Storage = std::tuple<std::unique_ptr<Ts>...>;
+
+		template<typename T>
+		static constexpr bool kContains = (std::is_same_v<T, Ts> || ...);
+
+		template<typename T>
+		static consteval std::size_t IndexOf()
+		{
+			std::size_t index = 0;
+			((std::is_same_v<T, Ts> ? false : (++index, true)) && ...);
+			return index;
+		}
+	};
+
+	// Every editor service, in the order EditorApp adds them; destroyed in reverse
+	using EditorServices = ServiceList<
+		Selection,
+		Toasts,
+		AssetDatabase,
+		ImportQueue,
+		InspectorRegistry,
+		PlaySession,
+		UndoStack,
+		SceneFiles,
+		CommandRegistry,
+		PanelManager>;
+
 	class EditorContext : public NonCopyable, public NonMovable
 	{
 	public:
-		explicit EditorContext(AppBase* game) : m_game(game) {}
+		explicit EditorContext(AppBase* game);
 		~EditorContext();
 
 		[[nodiscard]] AppBase* GetGame() const { return m_game; }
 
-		template <typename T, typename... Args>
+		template<typename T, typename... Args>
 		T* Add(Args&&... args)
 		{
-			KOI_ASSERT(!TryGet<T>(), "Editor service added twice");
+			static_assert(EditorServices::kContains<T>, "Not an editor service: list it in EditorServices");
+			KOI_ASSERT(m_added == EditorServices::IndexOf<T>(), "Editor services must be added in EditorServices order");
 
-			std::unique_ptr<T> service;
+			std::unique_ptr<T>& slot = std::get<std::unique_ptr<T>>(m_services);
 			if constexpr (std::constructible_from<T, EditorContext*, Args...>)
 			{
-				service = std::make_unique<T>(this, std::forward<Args>(args)...);  // Created with this (EditorContext) as first arg
+				slot = std::make_unique<T>(this, std::forward<Args>(args)...);
 			}
 			else
 			{
-				service = std::make_unique<T>(std::forward<Args>(args)...);  // Created with no this as first arg
+				slot = std::make_unique<T>(std::forward<Args>(args)...);
 			}
-
-			T* raw = service.get();
-			Entry& entry = m_services.emplace_back(Entry
-			{
-				.Key     = Key<T>(),
-				.Service = Owned(service.release(), [](void* p) { delete static_cast<T*>(p); }),
-			});
-
-			// If T has an OnShutdown function, then we can invoke it at destruction time
-			if constexpr (requires(T& t) { t.OnShutdown(); })
-			{
-				entry.Shutdown = [](void* p) { static_cast<T*>(p)->OnShutdown(); };
-			}
-
-			if constexpr (requires(T& t, f32 dt) { t.OnTick(dt); })
-			{
-				entry.Tick = [](void* p, f32 dt) { static_cast<T*>(p)->OnTick(dt); };
-			}
-
-			return raw;
+			++m_added;
+			return slot.get();
 		}
 
-		template <typename T>
-		[[nodiscard]] T* TryGet() const
-		{
-			for (const Entry& entry : m_services)
-			{
-				if (entry.Key == Key<T>()) return static_cast<T*>(entry.Service.get());
-			}
-			return nullptr;
-		}
-
-		template <typename T>
+		template<typename T>
 		[[nodiscard]] T* Get() const
 		{
-			T* service = TryGet<T>();
-			KOI_ASSERT(service, "Editor service was never added");
+			static_assert(EditorServices::kContains<T>, "Not an editor service: list it in EditorServices");
+			T* service = std::get<std::unique_ptr<T>>(m_services).get();
+			KOI_ASSERT(service, "Editor service was used before it was added");
 			return service;
 		}
 
-		void Tick(f32 dt);  // in insertion order
-		void Shutdown();
+		void Tick(f32 dt);  // in list order
+		void Shutdown();    // in reverse
 
 	private:
-		using Owned = std::unique_ptr<void, void (*)(void*)>;  // A unique pointer with a custom deleter
-
-		struct Entry
-		{
-			u32         Key = ~0u;
-			Owned       Service{ nullptr, nullptr };
-			void      (*Shutdown)(void*) = nullptr;
-			void      (*Tick)(void*, f32) = nullptr;
-		};
-
-		template <typename T>
-		[[nodiscard]] static u32 Key()
-		{
-			return koi::internal::TypeIndex<EditorContext, T>();
-		}
-
-	private:
-		AppBase*           m_game = nullptr;
-		std::vector<Entry> m_services;
+		AppBase*                m_game = nullptr;
+		EditorServices::Storage m_services;
+		std::size_t             m_added = 0;
 	};
 }

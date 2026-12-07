@@ -24,13 +24,6 @@ namespace koi::editor
 {
 	namespace fs = std::filesystem;
 
-	class CommandRegistry;
-	class ImportQueue;
-	class PanelManager;
-	class PlaySession;
-	class SceneFiles;
-	class Toasts;
-	class UndoStack;
 	class SceneViewport;
 
 	struct EditorConfig
