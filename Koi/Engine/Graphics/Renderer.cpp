@@ -50,7 +50,7 @@ namespace koi
 
 		m_graphicsQueue = CommandQueue(m_device->GetGraphicsQueue());
 
-		m_pipelineCache.Init(*m_device);
+		m_pipelineCache.Init(*m_device, m_shaderCache);
 		m_capture.Init(*m_device);
 		RegisterMaterialTemplates();
 
@@ -271,7 +271,7 @@ namespace koi
 #if KOI_WITH_EDITOR
 	u32 Renderer::ReloadShaders(bool force)
 	{
-		const ShaderCache::RebuildResult result = ShaderCache::Get().Rebuild(force);
+		const ShaderCache::RebuildResult result = m_shaderCache.Rebuild(force);
 		if (!result.Changed.empty())
 		{
 			// Nothing recompiled means nothing to rebuild and no reason to stall

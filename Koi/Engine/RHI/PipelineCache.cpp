@@ -36,9 +36,10 @@ namespace koi
 		}
 	}
 
-	void PipelineCache::Init(GfxDevice& device)
+	void PipelineCache::Init(GfxDevice& device, ShaderCache& shaders)
 	{
-		m_device = &device;
+		m_device  = &device;
+		m_shaders = &shaders;
 	}
 
 	void PipelineCache::Shutdown()
@@ -128,7 +129,7 @@ namespace koi
 	{
 		ZoneScoped;
 		const RasterPipeline& pipeline = key.Pipeline;
-		ShaderCache&          shaders  = ShaderCache::Get();
+		ShaderCache&          shaders  = *m_shaders;
 		entry.Name = DebugName(pipeline);
 
 		PipelineDesc desc
@@ -166,7 +167,7 @@ namespace koi
 
 		const ComputePipelineDesc desc
 		{
-			.ComputeShader = ShaderCache::Get().GetShader(pipeline.ComputeShader.Path),
+			.ComputeShader = m_shaders->GetShader(pipeline.ComputeShader.Path),
 			.DebugName     = entry.Name,
 		};
 
@@ -181,7 +182,7 @@ namespace koi
 		}
 		else
 		{
-			entry.Info = ShaderCache::Get().GetInfo(pipeline.ComputeShader.Path);
+			entry.Info = m_shaders->GetInfo(pipeline.ComputeShader.Path);
 		}
 		Report(entry);
 	}

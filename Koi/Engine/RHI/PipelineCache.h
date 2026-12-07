@@ -13,6 +13,7 @@
 namespace koi
 {
 	class GfxDevice;
+	class ShaderCache;
 
 	// A shader by virtual path (w/o ext)
 	struct ShaderRef
@@ -80,7 +81,7 @@ namespace koi
 	class PipelineCache : NonCopyable
 	{
 	public:
-		void Init(GfxDevice& device);
+		void Init(GfxDevice& device, ShaderCache& shaders);
 		void Shutdown();
 
 		// Builds on first use. A failure is remembered until a reload touches one of its shaders
@@ -128,7 +129,8 @@ namespace koi
 		}
 
 	private:
-		GfxDevice*                                                   m_device = nullptr;
+		GfxDevice*                                                   m_device  = nullptr;
+		ShaderCache*                                                 m_shaders = nullptr;
 		std::unordered_map<Key, Entry, utils::FieldHash>             m_raster;
 		std::unordered_map<ComputePipeline, Entry, utils::FieldHash> m_compute;
 		std::set<std::string, std::less<>>                           m_paths;  // what the stored keys' ShaderRefs view

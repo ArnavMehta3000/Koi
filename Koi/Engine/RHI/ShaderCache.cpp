@@ -147,12 +147,6 @@ namespace koi
 		return hash;
 	}
 
-	ShaderCache& ShaderCache::Get()
-	{
-		static ShaderCache instance;
-		return instance;
-	}
-
 	std::span<const byte> ShaderCache::GetShader(std::string_view virtualPathNoExt, std::span<const ShaderDefine> defines)
 	{
 		const Entry* entry = Find(virtualPathNoExt, defines);

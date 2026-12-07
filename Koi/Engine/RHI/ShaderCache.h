@@ -31,8 +31,6 @@ namespace koi
 	class ShaderCache : public NonCopyable
 	{
 	public:
-		static ShaderCache& Get();
-
 		// *VS -> Vertex, *PS -> Pixel, etc
 		[[nodiscard]] static ShaderType InferType(std::string_view path);
 
@@ -76,8 +74,6 @@ namespace koi
 			std::string Bytecode;
 			std::string Reflection;
 		};
-
-		ShaderCache() = default;
 
 		void LoadManifests();
 		[[nodiscard]] const Entry* Find(std::string_view virtualPathNoExt, std::span<const ShaderDefine> defines);

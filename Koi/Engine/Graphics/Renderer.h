@@ -4,6 +4,7 @@
 #include "Koi/Engine/Graphics/MaterialTable.h"
 #include "Koi/Engine/Graphics/MaterialTemplateLibrary.h"
 #include "Koi/Engine/RHI/PipelineCache.h"
+#include "Koi/Engine/RHI/ShaderCache.h"
 #include "Koi/Engine/Graphics/RendererOverlay.h"
 #include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/Graphics/RenderFeature.h"
@@ -48,6 +49,7 @@ namespace koi
 		[[nodiscard]] TargetCapture&           GetTargetCapture() noexcept          { return m_capture;          }
 		[[nodiscard]] MaterialTable&           GetMaterialTable() noexcept          { return m_materials;        }
 		[[nodiscard]] MaterialTemplateLibrary& GetMaterialTemplates() noexcept      { return m_materialTemplates;}
+		[[nodiscard]] ShaderCache&             GetShaderCache() noexcept            { return m_shaderCache;      }
 		[[nodiscard]] PipelineCache&           GetPipelineCache() noexcept          { return m_pipelineCache;    }
 		[[nodiscard]] const PipelineCache&     GetPipelineCache() const noexcept    { return m_pipelineCache;    }
 		[[nodiscard]] DebugDrawQueue&          GetDebugDraw() noexcept              { return m_debugDraw;        }
@@ -99,6 +101,7 @@ namespace koi
 		CommandQueue                     m_graphicsQueue;
 		std::optional<RenderWindow>      m_renderWindow;
 		std::unique_ptr<FrameContext>    m_frameContext;
+		ShaderCache                      m_shaderCache;
 		PipelineCache                    m_pipelineCache;
 		RendererResources                m_defaultResources;
 		MaterialTable                    m_materials;

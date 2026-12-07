@@ -94,15 +94,16 @@ namespace koi::editor
 		{
 			ZoneScoped;
 
-			ShaderCache& cache = ShaderCache::Get();
+			Renderer&    renderer = Engine::Get().GetSubsystem<Renderer>();
+			ShaderCache& cache    = renderer.GetShaderCache();
 			ShaderTally tally;
 
-			if (const u32 failed = Engine::Get().GetSubsystem<Renderer>().ReloadShaders(false))
+			if (const u32 failed = renderer.ReloadShaders(false))
 			{
 				KOI_LOG(Cook, Error, "Cook: {} shader variant(s) didn't compile, so the cooked game won't have them", failed);
 			}
 
-			const auto& shaderPaths = Engine::Get().GetSubsystem<Renderer>().GetPipelineCache().CollectShaderPaths();
+			const auto& shaderPaths = renderer.GetPipelineCache().CollectShaderPaths();
 			for (const std::string& virtualPath : shaderPaths)
 			{
 				tally.Total++;

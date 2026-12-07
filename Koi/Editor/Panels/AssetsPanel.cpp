@@ -8,8 +8,8 @@
 #include "Koi/Editor/Panels/AssetViewerPanel.h"
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/UI/UI.h"
+#include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
-#include "Koi/Engine/RHI/ShaderCache.h"
 #include "Koi/Engine/Runtime/Engine.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -66,7 +66,7 @@ namespace koi::editor
 				// ShaderCache keys without the extension; the database entry carries it
 				std::string_view path = entry.VirtualPath;
 				if (const size_t dot = path.find_last_of('.'); dot != std::string_view::npos) path = path.substr(0, dot);
-				return resident(ShaderCache::Get().IsCompiled(path));
+				return resident(engine.GetSubsystem<Renderer>().GetShaderCache().IsCompiled(path));
 			}
 
 			default:
