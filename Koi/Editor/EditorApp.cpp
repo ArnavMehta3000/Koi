@@ -358,7 +358,7 @@ namespace koi::editor
 			.With<Selected>()
 			.Each([&](const WorldTransform& xform, const Animator& animator)
 			{
-				const Skeleton* skeleton = world.GetAnimation().FindSkeleton(animator.Clip);
+				const Skeleton* skeleton = world.GetAnimation().FindSkeleton(animator);
 				const std::vector<Matrix>& pose = *animator.Pose;
 				if (!skeleton || pose.size() != skeleton->JointCount()) return;
 

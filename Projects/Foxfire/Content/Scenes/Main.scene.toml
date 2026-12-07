@@ -15,10 +15,24 @@ id = 1
 name = 'Fox'
 
     [entity.Animator]
-    clip = '8d407005-9c04-42b7-8513-0c019b539ae9'
     loop = true
     playing = true
     speed = 1.0
+
+        [entity.Animator.source.Blend1D]
+        parameter = 0.0
+
+            [[entity.Animator.source.Blend1D.entries]]
+            clip = '04afd9a2-78fe-4cc1-873c-91c34cee41df'
+            threshold = 0.0
+
+            [[entity.Animator.source.Blend1D.entries]]
+            clip = '8d407005-9c04-42b7-8513-0c019b539ae9'
+            threshold = 0.5
+
+            [[entity.Animator.source.Blend1D.entries]]
+            clip = 'c8925606-5c69-4dd0-808e-76d19da29bbe'
+            threshold = 1.0
 
     [entity.Material]
     id = '0076e9ac-6b91-4639-93b8-8ae68525195c'

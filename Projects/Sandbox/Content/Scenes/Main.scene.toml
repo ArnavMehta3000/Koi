@@ -153,10 +153,12 @@ id = 9
 name = 'Skinned'
 
     [entity.Animator]
-    clip = '0f1098f0-f8ba-4391-9888-83014dcad705'
     loop = true
     playing = true
     speed = 2.0
+
+        [entity.Animator.source.Clip]
+        clip = '0f1098f0-f8ba-4391-9888-83014dcad705'
 
     [entity.Material]
     id = 'c26b16f7-e1d9-572e-81c3-7e687a13ca8f'

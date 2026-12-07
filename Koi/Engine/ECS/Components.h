@@ -1,4 +1,5 @@
 #pragma once
+#include "Koi/Engine/Animation/JointPose.h"
 #include "Koi/Engine/Assets/AssetHandles.h"
 #include "Koi/Engine/Content/Shaders/Interop/Lighting.hlsli"
 #include "Koi/Engine/Content/Shaders/Interop/PostProcess.hlsli"
@@ -6,6 +7,7 @@
 #include "Koi/Engine/Core/UUID.h"
 #include "Koi/Engine/Math/MathTypes.h"
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace koi
@@ -33,22 +35,93 @@ namespace koi
 		MaterialHandle Handle;
 	};
 
-	// Plays one .kanim on the entity's skeleton
+	struct AnimatorBlendEntry
+	{
+		UUID Clip;
+		f32  Threshold = 0.0f;  // the Parameter at which this clip plays alone
+
+		bool operator==(const AnimatorBlendEntry&) const = default;
+
+		KOI_REFLECT(AnimatorBlendEntry, Clip, Threshold);
+	};
+
+	// Plays one clip
+	struct AnimatorClip
+	{
+		static constexpr std::string_view kKey = "Clip";
+
+		UUID Clip;
+
+		bool operator==(const AnimatorClip&) const = default;
+
+		KOI_REFLECT(AnimatorClip, Clip);
+	};
+
+	// Parameter picks a mix of the two entries either side of it
+	struct AnimatorBlend1D
+	{
+		static constexpr std::string_view kKey = "Blend1D";
+
+		std::vector<AnimatorBlendEntry> Entries;
+		f32                             Parameter = 0.0f;  // set by game code
+
+		bool operator==(const AnimatorBlend1D&) const = default;
+
+		KOI_REFLECT(AnimatorBlend1D, Entries, Parameter);
+	};
+
+	using AnimatorSource = std::variant<AnimatorClip, AnimatorBlend1D>;
+
+	// Poses the entity's skeleton from .kanim clips
 	struct Animator
 	{
 		static constexpr std::string_view kKey = "Animator";
 		static constexpr std::string_view kCategory = "Rendering";
 
-		UUID Clip;
-		f32  Speed   = 1.0f;
-		bool Loop    = true;
-		bool Playing = true;
+		AnimatorSource Source;
+		f32            Speed   = 1.0f;
+		bool           Loop    = true;
+		bool           Playing = true;
 
-		Transient<f32>                 Time;
-		Transient<f32>                 Duration;  // of the loaded clip, 0 until it loads
-		Transient<std::vector<Matrix>> Pose;      // model space, one per skeleton joint
+		Transient<f32>                    Time;         // seconds into a clip, or the shared 0-1 phase of a blend
+		Transient<f32>                    Duration;     // of what plays: the clip, or the blend's mix of lengths
+		Transient<std::vector<Matrix>>    Pose;         // model space, one per skeleton joint
+		Transient<std::vector<JointPose>> Locals;       // the last pose relative to parents, what a fade starts from
+		Transient<std::vector<JointPose>> FadeFrom;
+		Transient<f32>                    FadeLength;
+		Transient<f32>                    FadeElapsed;
 
-		KOI_REFLECT(Animator, Clip, Speed, Loop, Playing, Time, Duration, Pose);
+		template <typename T>
+		[[nodiscard]] T* GetIf() { return std::get_if<T>(&Source); }
+
+		// Switches to clip, fading out of whatever played before. Asking for what already plays does nothing
+		void Play(const UUID& clip, f32 fadeSeconds = 0.2f)
+		{
+			if (const AnimatorClip* current = GetIf<AnimatorClip>(); current && current->Clip == clip) return;
+			Switch(AnimatorClip{ .Clip = clip }, fadeSeconds);
+		}
+
+		// Fades into a blend; one already playing keeps its entries and only has its Parameter set
+		void PlayBlend(AnimatorBlend1D blend, f32 fadeSeconds = 0.2f)
+		{
+			if (AnimatorBlend1D* current = GetIf<AnimatorBlend1D>(); current && current->Entries == blend.Entries)
+			{
+				current->Parameter = blend.Parameter;
+				return;
+			}
+			Switch(std::move(blend), fadeSeconds);
+		}
+
+		void Switch(AnimatorSource source, f32 fadeSeconds)
+		{
+			Source       = std::move(source);
+			*Time        = 0.0f;
+			*FadeFrom    = *Locals;
+			*FadeLength  = fadeSeconds;
+			*FadeElapsed = 0.0f;
+		}
+
+		KOI_REFLECT(Animator, Source, Speed, Loop, Playing, Time, Duration, Pose, Locals, FadeFrom, FadeLength, FadeElapsed);
 	};
 
 	struct CameraComponent

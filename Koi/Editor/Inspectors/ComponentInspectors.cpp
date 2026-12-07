@@ -1,6 +1,7 @@
 #include "Koi/Editor/Inspectors/ComponentInspectors.h"
 #include "Koi/Editor/Inspectors/ReflectInspector.h"
 #include "Koi/Editor/UI/UI.h"
+#include "Koi/Engine/Core/Patterns/Match.h"
 #include "Koi/Engine/Graphics/RenderPasses/AutoExposurePass.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/Assets/AssetTypes.h"
@@ -158,41 +159,91 @@ namespace koi::editor
 		if (!ui::BeginPropertyGrid("##animator")) return;
 
 		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
-		const AssetIndexEntry* bound = index.Find(animator->Clip);
-		const std::string path = bound ? bound->VirtualPath : std::string();
-		const std::string name = bound ? fs::path(path).stem().string() : (animator->Clip.is_nil() ? std::string() : std::string("Missing"));
-
-		ui::PropertyLabel("Clip", "A .kanim, imported with its model");
-		std::string dropped;
-		if (ui::AssetField("##Clip", ui::AssetKindIcon(AssetKind::Animation), name, path, dropped, true))
+		const auto ClipField = [&](const char* id, UUID& clip)
 		{
+			const AssetIndexEntry* bound = index.Find(clip);
+			const std::string path = bound ? bound->VirtualPath : std::string();
+			const std::string name = bound ? fs::path(path).stem().string() : (clip.is_nil() ? std::string() : std::string("Missing"));
+
+			std::string dropped;
+			if (!ui::AssetField(id, ui::AssetKindIcon(AssetKind::Animation), name, path, dropped, true)) return false;
+
 			const AssetIndexEntry* entry = dropped.empty() ? nullptr : index.FindByPath(dropped);
-			if (dropped.empty() || (entry && entry->Type == AssetFileType::Animation))
-			{
-				animator->Clip  = entry ? entry->Id : UUID{};
-				*animator->Time = 0.0f;
-			}
-			else
+			if (!dropped.empty() && (!entry || entry->Type != AssetFileType::Animation))
 			{
 				KOI_LOG(Editor, Warn, "Dropped asset is not an animation: {}", dropped);
+				return false;
 			}
+			clip = entry ? entry->Id : UUID{};
+			return true;
+		};
+
+		if (utils::DrawVariantPicker("Mode", animator->Source))
+		{
+			*animator->Time = 0.0f;
 		}
+
+		std::visit(Match
+		{
+			[&](AnimatorClip& source)
+			{
+				ui::PropertyLabel("Clip", "A .kanim, imported with its model");
+				if (ClipField("##Clip", source.Clip))
+				{
+					*animator->Time = 0.0f;
+				}
+			},
+			[&](AnimatorBlend1D& source)
+			{
+				ui::Property("Parameter", source.Parameter, { .Speed = 0.01f, .Tooltip = "Set by game code" });
+
+				// Each row: the threshold its clip plays alone at, remove, then the clip
+				std::optional<size_t> removed;
+				for (size_t i = 0; i < source.Entries.size(); ++i)
+				{
+					AnimatorBlendEntry& entry = source.Entries[i];
+					ImGui::PushID(static_cast<i32>(i));
+					ui::PropertyLabel("Clip at", "The Parameter at which this clip plays alone");
+					ImGui::SetNextItemWidth(60.0f);
+					ImGui::DragFloat("##Threshold", &entry.Threshold, 0.01f, 0.0f, 0.0f, "%.2f");
+					ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+					if (ui::IconButton(ICON_FA_TRASH, "Remove this clip")) removed = i;
+					ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+					ClipField("##Clip", entry.Clip);
+					ImGui::PopID();
+				}
+				if (removed) source.Entries.erase(source.Entries.begin() + static_cast<std::ptrdiff_t>(*removed));
+
+				ui::PropertyLabel("");
+				if (ImGui::Button(ICON_FA_PLUS "  Add Clip", ImVec2(-FLT_MIN, 0.0f)))
+				{
+					const f32 next = source.Entries.empty() ? 0.0f : source.Entries.back().Threshold + 1.0f;
+					source.Entries.push_back({ .Threshold = next });
+				}
+			},
+		}, animator->Source);
 
 		ui::Property("Speed", animator->Speed, { .Speed = 0.01f, .Min = -10.0f, .Max = 10.0f, .Format = "%.2fx" });
 		ui::Property("Loop", animator->Loop);
 		ui::Property("Playing", animator->Playing, { .Tooltip = "Time only moves during Play" });
 
-		const f32 duration = *animator->Duration;
-		ui::PropertyLabel("Time", "Drag to pose the skeleton, in Edit too");
+		// Blend1D keeps a 0-1 phase shared by its clips, so the slider shows that instead of seconds
+		const bool blend    = std::holds_alternative<AnimatorBlend1D>(animator->Source);
+		const f32  duration = *animator->Duration;
+		ui::PropertyLabel(blend ? "Phase" : "Time", "Drag to pose the skeleton, in Edit too");
 		ImGui::BeginDisabled(duration <= 0.0f);
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		ImGui::SliderFloat("##Time", &*animator->Time, 0.0f, std::max(duration, 0.001f), "%.2f s");
+		ImGui::SliderFloat("##Time", &*animator->Time, 0.0f, blend ? 1.0f : std::max(duration, 0.001f), blend ? "%.2f" : "%.2f s");
 		ImGui::EndDisabled();
 
 		if (duration > 0.0f)
 		{
 			ui::ReadOnlyProperty("Duration", "%.2f s", duration);
 			ui::ReadOnlyProperty("Joints", "%d", static_cast<i32>(animator->Pose->size()));
+		}
+		if (!animator->FadeFrom->empty())
+		{
+			ui::ReadOnlyProperty("Fading", "%.2f / %.2f s", *animator->FadeElapsed, *animator->FadeLength);
 		}
 		ui::EndPropertyGrid();
 	}
