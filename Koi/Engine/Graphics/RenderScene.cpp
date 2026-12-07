@@ -4,10 +4,8 @@
 #include "Koi/Engine/Graphics/GPUMesh.h"
 #include "Koi/Engine/Graphics/GPUTexture.h"
 #include "Koi/Engine/Graphics/MaterialTable.h"
-#include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Math/Transform.h"
-#include "Koi/Engine/Runtime/Engine.h"
 #include <algorithm>
 #include <utility>
 
@@ -20,8 +18,10 @@ namespace koi
 		Culled = 0;
 	}
 
-	RenderScene::RenderScene(ECS& ecs)
+	RenderScene::RenderScene(ECS& ecs, AssetRegistry& assets, GfxDevice& device)
 		: m_ecs(&ecs)
+		, m_assets(&assets)
+		, m_device(&device)
 	{
 		// Add ECS hooks
 		ecs.OnAdd<MeshRef>([this](Entity e, MeshRef&)     { m_objects.Add(e, RenderObject{ .Owner = e }); });
@@ -35,8 +35,7 @@ namespace koi
 	{
 		if (!m_skyImage) return;
 
-		Engine& engine = Engine::Get();
-		engine.GetSubsystem<AssetRegistry>().Cache<GPUTexture>().Release(engine.GetSubsystem<Renderer>().GetDevice(), m_skyImage);
+		m_assets->Cache<GPUTexture>().Release(*m_device, m_skyImage);
 	}
 
 	void RenderScene::SyncSky()
@@ -53,20 +52,17 @@ namespace koi
 		const UUID id = m_sky ? m_sky->Data.Image : UUID{};
 		if (id != m_skyImageId)  // Resource mismatch, create/acquire other (newly set) texture
 		{
-			Engine&                 engine   = Engine::Get();
-			GfxDevice&              device   = engine.GetSubsystem<Renderer>().GetDevice();
-			AssetRegistry&          assets   = engine.GetSubsystem<AssetRegistry>();
-			AssetCache<GPUTexture>& textures = assets.Cache<GPUTexture>();
+			AssetCache<GPUTexture>& textures = m_assets->Cache<GPUTexture>();
 
 			if (m_skyImage)
 			{
-				textures.Release(device, std::exchange(m_skyImage, {}));
+				textures.Release(*m_device, std::exchange(m_skyImage, {}));
 			}
 			m_skyImageId = id;
 
-			if (const AssetIndexEntry* entry = id.is_nil() ? nullptr : assets.Index().Find(id))
+			if (const AssetIndexEntry* entry = id.is_nil() ? nullptr : m_assets->Index().Find(id))
 			{
-				m_skyImage = textures.Acquire(device, AssetKey(entry->VirtualPath));
+				m_skyImage = textures.Acquire(*m_device, AssetKey(entry->VirtualPath));
 			}
 			else if (!id.is_nil())
 			{
@@ -99,7 +95,7 @@ namespace koi
 	{
 		KOI_SCOPE("RenderScene Sync");
 
-		const AssetCache<GPUMesh>& meshes = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUMesh>();
+		const AssetCache<GPUMesh>& meshes = m_assets->Cache<GPUMesh>();
 		m_bounds = BoundingBox{ {}, {} };
 
 		m_postProcess = PostProcess{};
@@ -153,9 +149,8 @@ namespace koi
 		ZoneScoped;
 		out.Clear();
 
-		AssetRegistry&              assets    = Engine::Get().GetSubsystem<AssetRegistry>();
-		const AssetCache<GPUMesh>&  meshes    = assets.Cache<GPUMesh>();
-		const AssetCache<Material>& materials = assets.Cache<Material>();
+		const AssetCache<GPUMesh>&  meshes    = m_assets->Cache<GPUMesh>();
+		const AssetCache<Material>& materials = m_assets->Cache<Material>();
 
 		const std::span<const RenderObject> objects = m_objects.All();
 		for (u32 objectSlot = 0; objectSlot < objects.size(); ++objectSlot)

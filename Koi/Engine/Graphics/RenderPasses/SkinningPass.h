@@ -6,6 +6,7 @@
 
 namespace koi
 {
+	class AssetRegistry;
 	class GfxDevice;
 	class RenderScene;
 
@@ -17,7 +18,8 @@ namespace koi
 
 		struct Config
 		{
-			GfxDevice* Device = nullptr;
+			GfxDevice*           Device = nullptr;
+			const AssetRegistry* Assets = nullptr;
 		};
 
 		explicit SkinningPass(const Config& config);

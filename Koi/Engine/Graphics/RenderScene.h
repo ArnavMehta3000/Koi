@@ -11,6 +11,8 @@
 
 namespace koi
 {
+	class  AssetRegistry;
+	class  GfxDevice;
 	struct GPUMesh;
 	struct GPUMeshDraw;
 	struct RasterPipeline;
@@ -130,7 +132,7 @@ namespace koi
 			std::vector<Record> m_records;
 		};
 	public:
-		explicit RenderScene(ECS& ecs);
+		RenderScene(ECS& ecs, AssetRegistry& assets, GfxDevice& device);
 		~RenderScene();
 
 		void Sync();
@@ -158,6 +160,8 @@ namespace koi
 		std::optional<RenderSky> m_sky;
 		UUID                     m_skyImageId;  // what m_skyImage was acquired for
 		GPUTextureHandle         m_skyImage;    // owns a cache reference
-		ECS*                     m_ecs = nullptr;
+		ECS*                     m_ecs    = nullptr;
+		AssetRegistry*           m_assets = nullptr;
+		GfxDevice*               m_device = nullptr;
 	};
 }

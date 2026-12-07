@@ -5,7 +5,9 @@
 
 namespace koi
 {
+	class  AssetRegistry;
 	class  GfxDevice;
+	class  Renderer;
 	struct RendererResources;
 
 	// Bake sky into env cube
@@ -18,6 +20,8 @@ namespace koi
 		{
 			GfxDevice*               Device    = nullptr;
 			const RendererResources* Resources = nullptr;
+			const AssetRegistry*     Assets    = nullptr;
+			const Renderer*          Renderer  = nullptr;
 		};
 
 		explicit EnvironmentPass(const Config& config) : m_config(config) {}

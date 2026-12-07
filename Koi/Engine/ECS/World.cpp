@@ -68,7 +68,8 @@ namespace koi
 		ZoneScoped;
 
 		m_ecs         = std::make_unique<ECS>(*this);
-		m_renderScene = std::make_unique<RenderScene>(*m_ecs);
+		Engine& engine = Engine::Get();
+		m_renderScene = std::make_unique<RenderScene>(*m_ecs, engine.GetSubsystem<AssetRegistry>(), engine.GetSubsystem<Renderer>().GetDevice());
 		m_animation   = std::make_unique<AnimationPlayer>();
 
 		ConfigureComponentHooks();

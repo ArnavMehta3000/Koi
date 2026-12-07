@@ -5,7 +5,6 @@
 #include "Koi/Engine/Graphics/RenderScene.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/RHI/Device.h"
-#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
@@ -23,7 +22,7 @@ namespace koi
 	SkinningPass::SkinningPass(const Config& config)
 		: m_config(config)
 	{
-		KOI_ASSERT(config.Device, "SkinningPass requires a device");
+		KOI_ASSERT(config.Device && config.Assets, "SkinningPass requires a device and the asset registry");
 		m_bones.Init(*m_config.Device, BufferUsage::Storage, 256, "Skinning Bones");
 	}
 
@@ -32,7 +31,7 @@ namespace koi
 		ZoneScoped;
 
 		const std::span<const RenderObject> objects = scene.GetObjects();
-		const AssetCache<GPUMesh>&          meshes  = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUMesh>();
+		const AssetCache<GPUMesh>&          meshes  = m_config.Assets->Cache<GPUMesh>();
 
 		SkinnedVertices      out;
 		std::vector<SkinJob> jobs;

@@ -12,6 +12,7 @@
 #include "Koi/Engine/Graphics/RenderPasses/SkyPass.h"
 #include "Koi/Engine/Graphics/RenderPasses/TonemapPass.h"
 #include "Koi/Engine/Graphics/Renderer.h"
+#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
@@ -21,9 +22,10 @@ namespace koi
 
 		GfxDevice* device               = &renderer.GetDevice();
 		RendererResources* defResources = &renderer.GetDefaultResources();
+		const AssetRegistry* assets     = &Engine::Get().GetSubsystem<AssetRegistry>();
 
 		// First: every pass that draws meshes reads the posed vertices it publishes
-		features.Add<SkinningPass>(SkinningPass::Config{ .Device = device });
+		features.Add<SkinningPass>(SkinningPass::Config{ .Device = device, .Assets = assets });
 		features.Add<ShadowPass>(ShadowPass::Config{ .Device = device });
 
 		features.Add<GBufferPass>(GBufferPass::Config
@@ -37,6 +39,8 @@ namespace koi
 		{
 			.Device    = device,
 			.Resources = defResources,
+			.Assets    = assets,
+			.Renderer  = &renderer,
 		});
 
 		features.Add<LightingPass>(LightingPass::Config{ .Device = device });

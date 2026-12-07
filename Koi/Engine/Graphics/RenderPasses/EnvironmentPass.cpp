@@ -7,7 +7,6 @@
 #include "Koi/Engine/Graphics/RenderScene.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/RHI/Device.h"
-#include "Koi/Engine/Runtime/Engine.h"
 #include <algorithm>
 #include <bit>
 
@@ -54,10 +53,10 @@ namespace koi
 	void EnvironmentPass::Record(RenderGraph& graph, const RenderView&, const RenderScene& scene)
 	{
 		ZoneScoped;
-		if (!scene.GetSky() || !m_config.Device || !m_config.Resources) return;
+		if (!scene.GetSky() || !m_config.Device || !m_config.Resources || !m_config.Assets || !m_config.Renderer) return;
 
 		const RenderSky&  sky   = *scene.GetSky();
-		const GPUTexture* image = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUTexture>().Get(sky.Image);
+		const GPUTexture* image = m_config.Assets->Cache<GPUTexture>().Get(sky.Image);
 
 		// A face spans a quarter of the equirect's width, so this keeps its texel density
 		const u32 faceSize = image ? std::clamp(std::bit_ceil(image->Width / 4), kMinFaceSize, kMaxFaceSize) : kMinFaceSize;
@@ -114,7 +113,7 @@ namespace koi
 			.Image    = sky.Image,
 			.Loaded   = image != nullptr,
 			.Rotation = sky.Data.Rotation,
-			.Shaders  = Engine::Get().GetSubsystem<Renderer>().GetShaderGeneration(),
+			.Shaders  = m_config.Renderer->GetShaderGeneration(),
 		};
 		if (m_baked != key)
 		{
