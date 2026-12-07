@@ -1,4 +1,5 @@
 #pragma once
+#include "Koi/Engine/Animation/JointPose.h"
 #include "Koi/Engine/Assets/AnimationFile.h"
 #include "Koi/Engine/Assets/AssetHandles.h"
 #include "Koi/Engine/Assets/AssetTraits.h"
@@ -10,18 +11,6 @@
 
 namespace koi
 {
-	struct JointPose
-	{
-		Vector3    Translation;
-		Quaternion Rotation;
-		Vector3    Scale = Vector3::One;
-
-		[[nodiscard]] Matrix ToMatrix() const
-		{
-			return Matrix::CreateScale(Scale) * Matrix::CreateFromQuaternion(Rotation) * Matrix::CreateTranslation(Translation);
-		}
-	};
-
 	// A decoded .kskel
 	struct Skeleton
 	{
