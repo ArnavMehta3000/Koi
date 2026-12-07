@@ -67,10 +67,13 @@ namespace koi
 	{
 		ZoneScoped;
 
+		Engine&    engine = Engine::Get();
+		GfxDevice& device = engine.GetSubsystem<Renderer>().GetDevice();
+
+		m_assets      = &engine.GetSubsystem<AssetRegistry>();
 		m_ecs         = std::make_unique<ECS>(*this);
-		Engine& engine = Engine::Get();
-		m_renderScene = std::make_unique<RenderScene>(*m_ecs, engine.GetSubsystem<AssetRegistry>(), engine.GetSubsystem<Renderer>().GetDevice());
-		m_animation   = std::make_unique<AnimationPlayer>();
+		m_renderScene = std::make_unique<RenderScene>(*m_ecs, *m_assets, device);
+		m_animation   = std::make_unique<AnimationPlayer>(*m_assets, device);
 
 		ConfigureComponentHooks();
 		if (kind == WorldKind::Game)
@@ -601,6 +604,6 @@ namespace koi
 
 	const GPUMesh* World::GetMesh(MeshHandle handle) const
 	{
-		return Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUMesh>().Get(handle);
+		return m_assets->Cache<GPUMesh>().Get(handle);
 	}
 }

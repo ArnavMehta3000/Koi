@@ -3,10 +3,9 @@
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/ECS/Core/ECS.h"
-#include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Resources/AssetRegistry.h"
-#include "Koi/Engine/Runtime/Engine.h"
+#include "Koi/Engine/RHI/Device.h"
 #include <algorithm>
 #include <cmath>
 
@@ -32,13 +31,9 @@ namespace koi
 
 	AnimationPlayer::~AnimationPlayer()
 	{
-		Engine& engine = Engine::Get();
-		auto& registry = engine.GetSubsystem<AssetRegistry>();
-		auto& device   = engine.GetSubsystem<Renderer>().GetDevice();
-
 		for (const auto& [id, loaded] : m_loaded)
 		{
-			Release(registry, device, loaded.Clip, loaded.Skeleton);
+			Release(*m_assets, *m_device, loaded.Clip, loaded.Skeleton);
 		}
 	}
 
@@ -46,8 +41,6 @@ namespace koi
 	{
 		KOI_SCOPE("Animation");
 
-		Engine&        engine = Engine::Get();
-		AssetRegistry& assets = engine.GetSubsystem<AssetRegistry>();
 		for (auto& [id, loaded] : m_loaded) loaded.Used = false;
 
 		ecs.Each<Animator>([&](Animator& animator)
@@ -79,11 +72,10 @@ namespace koi
 			}
 		});
 
-		GfxDevice& device = engine.GetSubsystem<Renderer>().GetDevice();
 		std::erase_if(m_loaded, [&](const auto& entry)
 		{
 			if (entry.second.Used) return false;
-			Release(assets, device, entry.second.Clip, entry.second.Skeleton);
+			Release(*m_assets, *m_device, entry.second.Clip, entry.second.Skeleton);
 			return true;
 		});
 	}
@@ -180,16 +172,15 @@ namespace koi
 
 	const Skeleton* AnimationPlayer::Load(const UUID& clipId, const AnimationClip*& outClip)
 	{
-		const Loaded&  loaded = Resolve(clipId);
-		AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+		const Loaded& loaded = Resolve(clipId);
 
-		outClip = assets.Cache<AnimationClip>().Get(loaded.Clip);
-		return outClip ? assets.Cache<Skeleton>().Get(loaded.Skeleton) : nullptr;
+		outClip = m_assets->Cache<AnimationClip>().Get(loaded.Clip);
+		return outClip ? m_assets->Cache<Skeleton>().Get(loaded.Skeleton) : nullptr;
 	}
 
 	const Skeleton* AnimationPlayer::FindSkeleton(const Animator& animator) const
 	{
-		const AssetCache<Skeleton>& skeletons = Engine::Get().GetSubsystem<AssetRegistry>().Cache<Skeleton>();
+		const AssetCache<Skeleton>& skeletons = m_assets->Cache<Skeleton>();
 		const auto Find = [&](const UUID& clip) -> const Skeleton*
 		{
 			const auto it = m_loaded.find(clip);
@@ -217,9 +208,8 @@ namespace koi
 		loaded.Used = true;
 		if (!isNew) return loaded;
 
-		Engine&        engine = Engine::Get();
-		GfxDevice&     device = engine.GetSubsystem<Renderer>().GetDevice();
-		AssetRegistry& assets = engine.GetSubsystem<AssetRegistry>();
+		GfxDevice&     device = *m_device;
+		AssetRegistry& assets = *m_assets;
 
 		const AssetIndexEntry* clipEntry = assets.Index().Find(clipId);
 		if (!clipEntry)

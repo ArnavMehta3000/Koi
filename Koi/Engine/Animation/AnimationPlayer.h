@@ -5,7 +5,9 @@
 
 namespace koi
 {
+	class AssetRegistry;
 	class ECS;
+	class GfxDevice;
 	struct Animator;
 	struct AnimatorBlend1D;
 	struct AnimatorClip;
@@ -14,6 +16,7 @@ namespace koi
 	class AnimationPlayer : public NonCopyable
 	{
 	public:
+		AnimationPlayer(AssetRegistry& assets, GfxDevice& device) : m_assets(&assets), m_device(&device) {}
 		~AnimationPlayer();
 
 		// advance is false in Edit, where only scrubbing moves an Animator's time
@@ -39,6 +42,8 @@ namespace koi
 		void ApplyFade(Animator& animator, f32 dt);
 
 	private:
+		AssetRegistry*                   m_assets = nullptr;
+		GfxDevice*                       m_device = nullptr;
 		std::unordered_map<UUID, Loaded> m_loaded;
 		std::vector<JointPose>           m_locals;
 		std::vector<JointPose>           m_blendScratch;

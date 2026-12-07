@@ -17,6 +17,7 @@ namespace toml { inline namespace v3 { class table; } }
 namespace koi
 {
 	class AnimationPlayer;
+	class AssetRegistry;
 	class EntityBuilder;
 	class IObserver;
 	class ISystem;
@@ -119,6 +120,7 @@ namespace koi
 			std::stacktrace Trace;
 		};
 
+		AssetRegistry*                          m_assets = nullptr;
 		std::vector<std::unique_ptr<ISystem>>   m_systems;
 		std::vector<std::unique_ptr<IObserver>> m_observers;
 		std::unique_ptr<RenderScene>            m_renderScene;
