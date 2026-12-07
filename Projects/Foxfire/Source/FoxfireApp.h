@@ -1,10 +1,13 @@
 #pragma once
 #include "Koi/Engine/Runtime/AppBase.h"
 
-class FoxfireApp : public koi::AppBase
+namespace ff
 {
-public:
-	void OnRegisterComponents() override;
-	void OnInit() override;
-	void OnTick(koi::f32 dt) override;
-};
+	class FoxfireApp : public koi::AppBase
+	{
+	public:
+		void OnRegisterComponents(koi::ComponentRegistry& components) override;
+		void OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers) override;
+		void OnTick(koi::f32 dt) override;
+	};
+}

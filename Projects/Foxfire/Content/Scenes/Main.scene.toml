@@ -34,6 +34,12 @@ name = 'Fox'
             clip = 'c8925606-5c69-4dd0-808e-76d19da29bbe'
             threshold = 1.0
 
+    [entity.FoxController]
+    acceleration = 10.0
+    sprint_speed = 5.0
+    turn_speed = 540.0
+    walk_speed = 2.0
+
     [entity.Material]
     id = '0076e9ac-6b91-4639-93b8-8ae68525195c'
 
@@ -54,6 +60,15 @@ name = 'Camera'
     fov_y = 0.826169
     near = 0.05
     primary = true
+
+    [entity.CameraController]
+    distance = 4.0
+    follow_sharpness = 10.0
+    max_pitch = 60.0
+    min_pitch = -10.0
+    pitch_speed = 90.0
+    target_height = 0.5
+    yaw_speed = 120.0
 
     [entity.Transform]
     position = [ 0.0, 2.0, 10.0 ]
