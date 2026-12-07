@@ -5,9 +5,12 @@
 #include "Koi/Engine/ECS/Prefab.h"
 #include "Koi/Engine/Core/ReflectSerializer.h"
 #include <imgui.h>
+#include <array>
 #include <filesystem>
 #include <imgui_stdlib.h>
 #include <string>
+#include <utility>
+#include <variant>
 
 // One ImGui widget per reflected field; components with custom widgets keep their own inspector
 namespace koi::editor
@@ -63,7 +66,40 @@ namespace koi::editor
 			return true;
 		}
 
-		// One property-grid row per leaf; Transient<> and arrays recurse into rows of their own
+		template <typename T>
+		bool DrawReflectedFields(T& value);
+
+		// Picks a variant's alternative by its NameOf
+		template <typename V>
+		bool DrawVariantPicker(const char* label, V& value)
+		{
+			constexpr size_t kCount = std::variant_size_v<V>;
+			std::array<std::string, kCount> names;
+			[&]<size_t... I>(std::index_sequence<I...>)
+			{
+				((names[I] = FieldLabel(refl::NameOf<std::variant_alternative_t<I, V>>())), ...);
+			}(std::make_index_sequence<kCount>{});
+
+			std::array<const char*, kCount> items{};
+			for (size_t i = 0; i < kCount; ++i)
+			{
+				items[i] = names[i].c_str();
+			}
+
+			i32 index = static_cast<i32>(value.index());
+			if (!ui::ComboProperty(label, index, items)) return false;
+
+			const size_t picked = static_cast<size_t>(index);
+			if (picked == value.index()) return false;
+			[&]<size_t... I>(std::index_sequence<I...>)
+			{
+				((I == picked ? (value.template emplace<I>(), 0) : 0), ...);
+			}(std::make_index_sequence<kCount>{});
+
+			return true;
+		}
+
+		// One property-grid row per leaf; Transient<>, arrays, variants and nested structs recurse into rows of their own
 		template <typename T>
 		bool DrawReflectedField(const char* label, T& value)
 		{
@@ -93,6 +129,16 @@ namespace koi::editor
 				ui::PropertyLabel(label);
 				return DrawPrefabRef((std::string("##") + label).c_str(), value);
 			}
+			else if constexpr (refl::kIsVariant<T>)
+			{
+				bool changed = DrawVariantPicker(label, value);
+				changed |= std::visit([](auto& alternative) { return DrawReflectedField("##alternative", alternative); }, value);
+				return changed;
+			}
+			else if constexpr (refl::Reflected<T>)
+			{
+				return DrawReflectedFields(value);
+			}
 			else
 			{
 				ui::PropertyLabel(label);
@@ -101,17 +147,27 @@ namespace koi::editor
 			}
 		}
 
+		// Rows only, for a grid that is already open
+		template <typename T>
+		bool DrawReflectedFields(T& value)
+		{
+			bool changed = false;
+			refl::ForEachField(value, [&](const refl::FieldInfo& field, auto& member)
+			{
+				ImGui::PushID(field.Name.data(), field.Name.data() + field.Name.size());
+				changed |= DrawReflectedField(FieldLabel(field.Name).c_str(), member);
+				ImGui::PopID();
+			});
+			return changed;
+		}
+
 		// Every field as a row of its own property grid, so custom inspectors can call it anywhere
 		template <typename T>
 		bool DrawReflected(T& value)
 		{
 			if (!ui::BeginPropertyGrid("##reflected")) return false;
 
-			bool changed = false;
-			refl::ForEachField(value, [&](const refl::FieldInfo& field, auto& member)
-			{
-				changed |= DrawReflectedField(FieldLabel(field.Name).c_str(), member);
-			});
+			const bool changed = DrawReflectedFields(value);
 			ui::EndPropertyGrid();
 			return changed;
 		}

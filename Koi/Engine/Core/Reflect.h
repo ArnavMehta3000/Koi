@@ -11,6 +11,7 @@
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 // Use in struct, list every element (including transients)
 #define KOI_REFLECT(Type, ...)                                                                                      \
@@ -80,6 +81,10 @@ namespace koi::refl
 
 	template <typename T> inline constexpr bool kIsTransient               = false;
 	template <typename T> inline constexpr bool kIsTransient<Transient<T>> = true;
+
+	// A variant field saves, hashes and inspects as whichever alternative it holds, named by NameOf
+	template <typename T> inline constexpr bool kIsVariant                         = false;
+	template <typename... Ts> inline constexpr bool kIsVariant<std::variant<Ts...>> = true;
 
 	template <Reflected T>
 	inline constexpr auto kFields = T::KoiReflectFields();

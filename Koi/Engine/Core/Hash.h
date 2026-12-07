@@ -47,6 +47,11 @@ namespace koi::utils
 			HashCombine(seed, static_cast<u64>(std::to_underlying(value)));
 		else if constexpr (std::is_arithmetic_v<T>)
 			HashCombine(seed, std::hash<T>{}(value));
+		else if constexpr (refl::kIsVariant<T>)
+		{
+			HashCombine(seed, static_cast<u64>(value.index()));
+			std::visit([&seed](const auto& alternative) { HashFields(seed, alternative); }, value);
+		}
 		else if constexpr (std::ranges::range<T>)
 			for (const auto& element : value) HashFields(seed, element);
 		else if constexpr (refl::Reflected<T>)

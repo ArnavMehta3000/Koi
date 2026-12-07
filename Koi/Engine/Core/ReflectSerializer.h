@@ -17,6 +17,27 @@ namespace koi
 		template <typename T, typename A> inline constexpr bool kIsStdVector<std::vector<T, A>> = true;
 
 		template <typename F>
+		std::optional<F> ReflectFromToml(const toml::node& node);
+
+		// The alternative whose NameOf matches key
+		template <typename V, size_t I = 0>
+		std::optional<V> VariantFromToml(std::string_view key, const toml::node& node)
+		{
+			if constexpr (I == std::variant_size_v<V>)
+			{
+				return std::nullopt;
+			}
+			else
+			{
+				using A = std::variant_alternative_t<I, V>;
+				if (refl::NameOf<A>() != key) return VariantFromToml<V, I + 1>(key, node);
+
+				std::optional<A> alternative = ReflectFromToml<A>(node);
+				return alternative ? std::optional<V>(std::in_place, std::in_place_index<I>, std::move(*alternative)) : std::nullopt;
+			}
+		}
+
+		template <typename F>
 		auto ReflectToToml(const F& value)
 		{
 			if constexpr (std::is_enum_v<F>)
@@ -31,6 +52,16 @@ namespace koi
 					out.push_back(ReflectToToml(element));
 				}
 				return out;
+			}
+			else if constexpr (refl::kIsVariant<F>)
+			{
+				// One key, naming the alternative: `source = { Clip = { ... } }`
+				return std::visit([]<typename A>(const A& alternative)
+				{
+					toml::table out;
+					out.insert(refl::NameOf<A>(), ReflectToToml(alternative));
+					return out;
+				}, value);
 			}
 			else
 			{
@@ -79,6 +110,14 @@ namespace koi
 					out.push_back(std::move(*element));
 				}
 				return out;
+			}
+			else if constexpr (refl::kIsVariant<F>)
+			{
+				const toml::table* table = node.as_table();
+				if (!table || table->size() != 1) return std::nullopt;
+
+				const auto& [key, child] = *table->begin();
+				return VariantFromToml<F>(key.str(), child);
 			}
 			else
 				return Serializer<F>::Deserialize(node);
