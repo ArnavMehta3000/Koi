@@ -8,7 +8,7 @@
 
 namespace koi
 {
-	class SceneRenderer;
+	class ViewRenderer;
 }
 
 namespace koi::editor
@@ -38,7 +38,7 @@ namespace koi::editor
 	private:
 		Selection*                     m_selection = nullptr;
 		PreviewScene                   m_preview;
-		std::unique_ptr<SceneRenderer> m_sceneRenderer;  // created on the first frame it's open
+		std::unique_ptr<ViewRenderer>  m_viewRenderer;  // created on the first frame it's open
 		std::string                    m_shown;
 		std::string_view               m_unsupported;  // the selected asset's type name when it has no preview
 		bool                           m_framePending = false;

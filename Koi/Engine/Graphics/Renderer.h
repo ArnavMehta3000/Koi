@@ -8,7 +8,7 @@
 #include "Koi/Engine/Graphics/RendererOverlay.h"
 #include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/Graphics/RenderFeature.h"
-#include "Koi/Engine/Graphics/SceneRenderer.h"
+#include "Koi/Engine/Graphics/ViewRenderer.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
 #include "Koi/Engine/RHI/CommandAllocator.h"
 #include "Koi/Engine/RHI/CommandList.h"

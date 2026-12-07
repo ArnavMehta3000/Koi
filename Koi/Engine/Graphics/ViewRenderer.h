@@ -14,11 +14,11 @@ namespace koi
 	class TargetCapture;
 	struct RenderView;
 
-	class SceneRenderer : NonCopyable, NonMovable
+	class ViewRenderer : NonCopyable, NonMovable
 	{
 	public:
-		SceneRenderer(Renderer& renderer, std::string_view pipeline);
-		~SceneRenderer();
+		ViewRenderer(Renderer& renderer, std::string_view pipeline);
+		~ViewRenderer();
 
 		void SetPipeline(std::string_view pipeline);
 		[[nodiscard]] const std::string& GetPipeline() const noexcept { return m_pipeline; }
@@ -46,6 +46,7 @@ namespace koi
 		RenderGraph    m_graph;
 		TargetCapture* m_capture = nullptr;
 		TextureHandle  m_output;
+		u32            m_extensionGeneration = 0;
 
 		GpuFrameBuffer<ViewConstants> m_viewConstants;
 	};

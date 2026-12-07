@@ -1,4 +1,4 @@
-#include "Koi/Engine/Graphics/SceneRenderer.h"
+#include "Koi/Engine/Graphics/ViewRenderer.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Graphics/Camera.h"
 #include "Koi/Engine/Graphics/Renderer.h"
@@ -11,7 +11,7 @@
 
 namespace koi
 {
-	SceneRenderer::SceneRenderer(Renderer& renderer, std::string_view pipeline)
+	ViewRenderer::ViewRenderer(Renderer& renderer, std::string_view pipeline)
 		: m_renderer(&renderer)
 	{
 		m_graph.Init(renderer.GetDevice(), renderer.GetPipelineCache());
@@ -19,7 +19,7 @@ namespace koi
 		SetPipeline(pipeline);
 	}
 
-	SceneRenderer::~SceneRenderer()
+	ViewRenderer::~ViewRenderer()
 	{
 		m_renderer->Dequeue(*this);
 		m_renderer->GetDevice().WaitForIdle();  // the GPU may still read this graph's transients
@@ -28,7 +28,7 @@ namespace koi
 		m_viewConstants.Shutdown();
 	}
 
-	void SceneRenderer::SetPipeline(std::string_view pipeline)
+	void ViewRenderer::SetPipeline(std::string_view pipeline)
 	{
 		ZoneScoped;
 
@@ -48,15 +48,23 @@ namespace koi
 		}
 
 		m_pipeline = std::string(pipeline);
+		m_extensionGeneration = m_renderer->GetViewExtensionGeneration();
 		build(*m_renderer, m_features);
+		m_renderer->ApplyViewExtensions(m_features, m_pipeline);
 		KOI_LOG(Render, Debug, "Built pipeline '{}': {}", m_pipeline, m_features.Names());
 	}
 
-	void SceneRenderer::Submit(const RenderView& view, const RenderScene& scene)
+	void ViewRenderer::Submit(const RenderView& view, const RenderScene& scene)
 	{
 		KOI_SCOPE("Render Setup");
 		m_graph.Reset();
 		if (!view.Camera) return;
+
+		if (m_extensionGeneration != m_renderer->GetViewExtensionGeneration())
+		{
+			const std::string pipeline = m_pipeline;
+			SetPipeline(pipeline);
+		}
 
 		m_output = view.Target.ResolvedColorBuffer;
 		UploadViewConstants(view);
@@ -64,7 +72,7 @@ namespace koi
 		m_renderer->Enqueue(*this);
 	}
 
-	void SceneRenderer::UploadViewConstants(const RenderView& view)
+	void ViewRenderer::UploadViewConstants(const RenderView& view)
 	{
 		const Camera&        camera = *view.Camera;
 		const Engine::Stats  stats  = Engine::Get().GetStats();
@@ -89,13 +97,13 @@ namespace koi
 		m_graph.GetBlackboard().Add(ViewData{ .Constants = c });
 	}
 
-	void SceneRenderer::SetCapture(TargetCapture* capture)
+	void ViewRenderer::SetCapture(TargetCapture* capture)
 	{
 		m_capture = capture;
 		m_graph.SetObserver(capture);
 	}
 
-	void SceneRenderer::Execute(CommandList& cmd)
+	void ViewRenderer::Execute(CommandList& cmd)
 	{
 		m_graph.Execute(cmd);
 	}
