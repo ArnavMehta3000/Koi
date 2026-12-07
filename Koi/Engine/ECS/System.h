@@ -2,13 +2,19 @@
 #include "Koi/Engine/Diagnostics/CrashHandler.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/World.h"
+#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
+	class AssetRegistry;
+	class InputManager;
+
 	struct SystemContext
 	{
-		World& World;
-		f32    DeltaTime;
+		World&         World;
+		f32            DeltaTime;
+		InputManager&  Input;
+		AssetRegistry& Assets;
 	};
 
 	class ISystem;
@@ -66,7 +72,6 @@ namespace koi
 			KOI_ASSERT(m_traits.RegisterPhase, "System built without SystemRegistry");
 			ecs.AddSystem(m_traits.RegisterPhase(ecs), { m_traits.Id, Name(), m_traits.After, m_traits.Before, std::move(run) });
 		}
-
 	private:
 		internal::SystemTraits m_traits;
 	};
@@ -105,12 +110,15 @@ namespace koi
 
 		void Build(World& world) override
 		{
-			ECS* ecs = &world.GetECS();
-			Schedule(*ecs, [this, ecs](f32 dt)
+			ECS*           ecs    = &world.GetECS();
+			InputManager&  input  = Engine::Get().GetSubsystem<InputManager>();
+			AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+			Schedule(*ecs, [this, ecs, &input, &assets](f32 dt)
 			{
 				KOI_SCOPE_TRANSIENT(Name());
 				World& world = ecs->GetWorld();
-				const SystemContext ctx{ world, dt };
+				const SystemContext ctx{ world, dt, input, assets };
+
 				internal::RunGuarded(world, Name(), [&]
 				{
 					ecs->Each<Components...>([&](Entity e, Components&... components) { Each(ctx, e, components...); });
@@ -127,12 +135,15 @@ namespace koi
 
 		void Build(World& world) override
 		{
-			ECS* ecs = &world.GetECS();
-			Schedule(*ecs, [this, ecs](f32 dt)
+			ECS*           ecs    = &world.GetECS();
+			InputManager&  input  = Engine::Get().GetSubsystem<InputManager>();
+			AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+
+			Schedule(*ecs, [this, ecs, &input, &assets](f32 dt)
 			{
 				KOI_SCOPE_TRANSIENT(Name());
 				World& world = ecs->GetWorld();
-				internal::RunGuarded(world, Name(), [&] { Run(SystemContext{ world, dt }); });
+				internal::RunGuarded(world, Name(), [&] { Run(SystemContext{ world, dt, input, assets }); });
 			});
 		}
 	};
