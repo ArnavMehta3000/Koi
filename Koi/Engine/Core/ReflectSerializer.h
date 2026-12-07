@@ -4,6 +4,7 @@
 #include "Koi/Engine/Math/MathSerializer.h"
 #include <algorithm>
 #include <array>
+#include <vector>
 
 namespace koi
 {
@@ -12,6 +13,9 @@ namespace koi
 		template <typename T> inline constexpr bool kIsStdArray = false;
 		template <typename T, size_t N> inline constexpr bool kIsStdArray<std::array<T, N>> = true;
 
+		template <typename T> inline constexpr bool kIsStdVector = false;
+		template <typename T, typename A> inline constexpr bool kIsStdVector<std::vector<T, A>> = true;
+
 		template <typename F>
 		auto ReflectToToml(const F& value)
 		{
@@ -19,7 +23,7 @@ namespace koi
 				return std::string(refl::EnumName(value));
 			else if constexpr (std::integral<F> && !std::same_as<F, bool>)
 				return static_cast<i64>(value);
-			else if constexpr (kIsStdArray<F>)
+			else if constexpr (kIsStdArray<F> || kIsStdVector<F>)
 			{
 				toml::array out;
 				for (const auto& element : value)
@@ -58,6 +62,21 @@ namespace koi
 					auto element = ReflectFromToml<typename F::value_type>(*arr->get(i));
 					if (!element) return std::nullopt;
 					out[i] = std::move(*element);
+				}
+				return out;
+			}
+			else if constexpr (kIsStdVector<F>)
+			{
+				const toml::array* arr = node.as_array();
+				if (!arr) return std::nullopt;
+
+				F out;
+				out.reserve(arr->size());
+				for (const toml::node& child : *arr)
+				{
+					auto element = ReflectFromToml<typename F::value_type>(child);
+					if (!element) return std::nullopt;
+					out.push_back(std::move(*element));
 				}
 				return out;
 			}
