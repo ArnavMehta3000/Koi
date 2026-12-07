@@ -43,10 +43,20 @@ namespace koi
 	template<typename T>
 	concept Component = std::is_object_v<T> && std::move_constructible<std::remove_const_t<T>>;
 
-	template<typename Placement = void, bool FixedStep = false>
+	// A phase tag: `struct Late : Phase<After<Update>> {}`
+	template<typename T>
+	concept PhaseType = requires
+	{
+		typename T::PlacementType;
+		{ T::kFixedStep } -> std::convertible_to<bool>;
+	};
+
+	// Where is void (appended in registration order) or After/Before another phase
+	template<typename Where = void, bool FixedStep = false>
+		requires std::is_void_v<Where> || (Placement<Where> && PhaseType<typename Where::Anchor>)
 	struct Phase
 	{
-		using PlacementType = Placement;
+		using PlacementType = Where;
 		static constexpr bool kFixedStep = FixedStep;
 	};
 
@@ -298,7 +308,7 @@ namespace koi
 		};
 
 		// Registers P (and its anchor) on first use; returns its id
-		template<typename P> u32 RegisterPhase();
+		template<PhaseType P> u32 RegisterPhase();
 		void AddSystem(u32 phase, SystemDesc desc);
 
 		// Runs every fixed-step (or every frame) phase in order, each followed by a sync point

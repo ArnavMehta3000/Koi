@@ -29,21 +29,21 @@ namespace koi
 		return static_cast<internal::EventQueue<Event>&>(*m_events[id]);
 	}
 
-	template<typename P>
+	template<PhaseType P>
 	u32 ECS::RegisterPhase()
 	{
 		const u32 id = internal::PhaseIdOf<P>();
 		if (id < m_phases.size() && m_phases[id]) return id;
 
-		using Placement = typename P::PlacementType;
-		if constexpr (std::is_void_v<Placement>)
+		using Where = typename P::PlacementType;
+		if constexpr (std::is_void_v<Where>)
 		{
 			return InsertPhase(id, internal::TypeName<P>(), P::kFixedStep, kNoPhase, true);
 		}
 		else
 		{
-			const u32 anchor = RegisterPhase<typename Placement::Anchor>();
-			return InsertPhase(id, internal::TypeName<P>(), P::kFixedStep, anchor, Placement::kAfter);
+			const u32 anchor = RegisterPhase<typename Where::Anchor>();
+			return InsertPhase(id, internal::TypeName<P>(), P::kFixedStep, anchor, Where::kAfter);
 		}
 	}
 
