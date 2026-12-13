@@ -41,14 +41,14 @@ parent = 1
 Register components in `OnRegisterComponents` and systems in `OnRegisterSystems`:
 
 ```cpp
-void MyGameApp::OnRegisterComponents()
+void MyGameApp::OnRegisterComponents(koi::ComponentRegistry& components)
 {
-	koi::ComponentRegistry::Get().Register<koi::ComponentType<Spin>>(50);  // 50 = order in the inspector
+	components.Register<koi::ComponentType<Spin>>(50);  // 50 = order in the inspector
 }
 
-void MyGameApp::OnRegisterSystems()
+void MyGameApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
 {
-	koi::SystemRegistry::Get().Register<SpinSystem>();
+	systems.Register<SpinSystem>();
 }
 ```
 
