@@ -20,7 +20,7 @@ namespace koi
 
 		GfxDevice* device               = &renderer.GetDevice();
 		RendererResources* defResources = &renderer.GetDefaultResources();
-		const AssetRegistry* assets     = &Engine::Get().GetSubsystem<AssetRegistry>();
+		const AssetRegistry* assets     = &GEngine->GetSubsystem<AssetRegistry>();
 
 		// First: every pass that draws meshes reads the posed vertices it publishes
 		features.Add<SkinningPass>(SkinningPass::Config{ .Device = device, .Assets = assets });

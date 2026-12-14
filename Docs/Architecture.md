@@ -31,7 +31,7 @@ Koi is split into the engine, the editor, optional modules, and your game. Every
 
 ## Engine
 
-`Engine` owns the `Window` and three subsystems, created in this order and shut down in reverse: `InputManager`, `Renderer`, `AssetRegistry`. Get one with `Engine::Get().GetSubsystem<T>()`.
+`Engine` owns the `Window` and three subsystems, created in this order and shut down in reverse: `InputManager`, `Renderer`, `AssetRegistry`. Get one with `GEngine->GetSubsystem<T>()`.
 
 - **App host.** `IAppHost` is the seam between the engine and whatever it runs. `AppBase` implements it and owns the `World`. Your game subclasses `AppBase` and overrides its `On*` hooks.
 - **ECS.** Koi has its own sparse-set ECS, owned by `World`. Components register through `ComponentRegistry`, systems through `SystemRegistry`, and observers through `ObserverRegistry`. Entities have names and a parent/child hierarchy: `Transform` is local to the parent, and `WorldTransform` is rebuilt from it every frame. A camera is just an entity with `Transform` and `CameraComponent`.

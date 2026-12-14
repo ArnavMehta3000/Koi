@@ -16,8 +16,8 @@ namespace koi
 	namespace
 	{
 		template<typename T>
-		AssetCache<T>& Cache() { return Engine::Get().GetSubsystem<AssetRegistry>().Cache<T>(); }
-		GfxDevice&     Device() { return Engine::Get().GetSubsystem<Renderer>().GetDevice(); }
+		AssetCache<T>& Cache() { return GEngine->GetSubsystem<AssetRegistry>().Cache<T>(); }
+		GfxDevice&     Device() { return GEngine->GetSubsystem<Renderer>().GetDevice(); }
 
 		constexpr std::string_view kDefaultMesh     = "engine://Content/Meshes/Box.kmesh";
 		constexpr std::string_view kDefaultMaterial = "engine://Content/Materials/Default.kmat";
@@ -28,7 +28,7 @@ namespace koi
 		{
 			if (const std::optional<std::string> id = table["id"].value<std::string>())
 			{
-				if (const AssetIndexEntry* entry = Engine::Get().GetSubsystem<AssetRegistry>().Index().Find(utils::UUIDFromString(*id)))
+				if (const AssetIndexEntry* entry = GEngine->GetSubsystem<AssetRegistry>().Index().Find(utils::UUIDFromString(*id)))
 					return AssetKey(entry->VirtualPath);
 
 				KOI_LOG(Scene, Warn, "The scene wants {} {}, which isn't in the project anymore. Showing the fallback", what, *id);
@@ -41,7 +41,7 @@ namespace koi
 
 		void WriteAssetRef(toml::table& table, const AssetKey& key)
 		{
-			if (const AssetIndexEntry* entry = Engine::Get().GetSubsystem<AssetRegistry>().Index().FindByPath(key.Path()))
+			if (const AssetIndexEntry* entry = GEngine->GetSubsystem<AssetRegistry>().Index().FindByPath(key.Path()))
 				table.insert("id", utils::ToString(entry->Id));
 			else
 				table.insert("path", key.Path());  // generated or unindexed, so the path is all there is

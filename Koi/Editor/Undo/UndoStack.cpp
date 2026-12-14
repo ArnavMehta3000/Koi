@@ -28,7 +28,7 @@ namespace koi::editor
 
 	bool UndoStack::IsRecording() const
 	{
-		return Engine::Get().GetPlayState() == PlayState::Edit;
+		return GEngine->GetPlayState() == PlayState::Edit;
 	}
 
 	void UndoStack::OnTick(f32)

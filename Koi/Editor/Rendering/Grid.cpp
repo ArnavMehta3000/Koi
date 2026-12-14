@@ -55,7 +55,7 @@ namespace koi::editor
 	}
 
 	Grid::Grid()
-		: m_renderer(&Engine::Get().GetSubsystem<Renderer>())
+		: m_renderer(&GEngine->GetSubsystem<Renderer>())
 	{
 		// Over the tonemapped image; debug lines sit before the blit, so over this
 		m_extension = m_renderer->AddViewExtension<After<TonemapPass>>(GridPass::kName, [this](FeatureList& features)

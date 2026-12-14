@@ -94,7 +94,7 @@ namespace koi::editor
 		{
 			ZoneScoped;
 
-			Renderer&    renderer = Engine::Get().GetSubsystem<Renderer>();
+			Renderer&    renderer = GEngine->GetSubsystem<Renderer>();
 			ShaderCache& cache    = renderer.GetShaderCache();
 			ShaderTally tally;
 

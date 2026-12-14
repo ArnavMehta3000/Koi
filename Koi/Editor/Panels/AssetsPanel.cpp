@@ -43,7 +43,7 @@ namespace koi::editor
 		{
 			const auto resident = [](bool yes) -> AssetState { return yes ? AssetState::Loaded : AssetState::Unloaded; };
 
-			Engine& engine = Engine::Get();
+			Engine& engine = *GEngine;
 			switch (entry.Kind)
 			{
 			case AssetKind::Mesh:

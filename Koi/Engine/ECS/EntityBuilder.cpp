@@ -13,9 +13,10 @@ namespace koi
 		template<typename Ref, typename T>
 		void SetAssetRef(Entity e, std::string_view virtualPath)
 		{
-			Engine& engine = Engine::Get();
+			Engine& engine    = *GEngine;
 			GfxDevice& device = engine.GetSubsystem<Renderer>().GetDevice();
-			auto& cache = engine.GetSubsystem<AssetRegistry>().Cache<T>();
+			auto& cache       = engine.GetSubsystem<AssetRegistry>().Cache<T>();
+
 			const AssetHandle<T> handle = cache.Acquire(device, AssetKey(std::string(virtualPath)));
 			if (!handle) return;
 

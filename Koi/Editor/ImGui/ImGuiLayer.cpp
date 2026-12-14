@@ -74,7 +74,7 @@ namespace koi::editor
 							 D3D12_CPU_DESCRIPTOR_HANDLE* outCpu,
 							 D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
 		{
-			auto& heap = Engine::Get().GetSubsystem<Renderer>().GetDevice().ResourceHeap();
+			auto& heap = GEngine->GetSubsystem<Renderer>().GetDevice().ResourceHeap();
 			const DescriptorIndex idx = heap.Allocate();
 			*outCpu = heap.CpuHandle(idx);
 			*outGpu = heap.GpuHandle(idx);
@@ -84,7 +84,7 @@ namespace koi::editor
 							D3D12_CPU_DESCRIPTOR_HANDLE cpu,
 							D3D12_GPU_DESCRIPTOR_HANDLE /*gpu*/)
 		{
-			auto& device = Engine::Get().GetSubsystem<Renderer>().GetDevice();
+			auto& device = GEngine->GetSubsystem<Renderer>().GetDevice();
 			auto& heap   = device.ResourceHeap();
 			auto* native = heap.GetHeap();
 
@@ -99,7 +99,7 @@ namespace koi::editor
 
 	void ImGuiLayer::Init(Window& window)
 	{
-		GfxDevice& device = Engine::Get().GetSubsystem<Renderer>().GetDevice();
+		GfxDevice& device = GEngine->GetSubsystem<Renderer>().GetDevice();
 
 		IMGUI_CHECKVERSION();
 
@@ -161,7 +161,7 @@ namespace koi::editor
 	{
 		if (!m_initialized) return;
 
-		Engine::Get().GetSubsystem<Renderer>().GetDevice().WaitForIdle();
+		GEngine->GetSubsystem<Renderer>().GetDevice().WaitForIdle();
 		m_window->RemoveMessageHook(m_hookId);
 		ImGui_ImplDX12_Shutdown();
 		ImGui_ImplWin32_Shutdown();
@@ -211,7 +211,7 @@ namespace koi::editor
 
 		KOI_SCOPE("ImGui Record");
 		dx12::GraphicsCommandList* native = cmd.GetNative();
-		ID3D12DescriptorHeap* heaps[] = { Engine::Get().GetSubsystem<Renderer>().GetDevice().ResourceHeap().GetHeap() };
+		ID3D12DescriptorHeap* heaps[] = { GEngine->GetSubsystem<Renderer>().GetDevice().ResourceHeap().GetHeap() };
 		native->SetDescriptorHeaps(1, heaps);
 		ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), native);
 	}

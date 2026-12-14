@@ -77,7 +77,7 @@ namespace koi::editor
 	void EditorApp::Setup()
 	{
 		// Hook the editor with the engine/renderer
-		Renderer& renderer = Engine::Get().GetSubsystem<Renderer>();
+		Renderer& renderer = GEngine->GetSubsystem<Renderer>();
 
 		// Set editor as overlay (ImGui)
 		renderer.SetOverlay(this);
@@ -95,7 +95,7 @@ namespace koi::editor
 		m_context.Add<InspectorRegistry>()->RegisterBuiltins();
 		m_play     = m_context.Add<PlaySession>();
 		m_undo     = m_context.Add<UndoStack>();
-		Engine::Get().SetQuitGameHandler([this] { m_pendingStop = true; });
+		GEngine->SetQuitGameHandler([this] { m_pendingStop = true; });
 		m_scenes   = m_context.Add<SceneFiles>();
 		m_commands = m_context.Add<CommandRegistry>();
 		RegisterCommands();
@@ -114,13 +114,13 @@ namespace koi::editor
 		m_panels->Add<ImportPanel>();
 
 		// Files dragged in from Explorer land in the Import panel to have their settings checked
-		Engine::Get().GetWindow().SetDropCallback([this](std::span<const fs::path> files) { m_importQueue->AddFiles(files); });
+		GEngine->GetWindow().SetDropCallback([this](std::span<const fs::path> files) { m_importQueue->AddFiles(files); });
 	}
 
 	void EditorApp::RegisterCommands()
 	{
-		const auto editing    = [] { return Engine::Get().GetPlayState() == PlayState::Edit; };
-		const auto notEditing = [] { return Engine::Get().GetPlayState() != PlayState::Edit; };
+		const auto editing    = [] { return GEngine->GetPlayState() == PlayState::Edit; };
+		const auto notEditing = [] { return GEngine->GetPlayState() != PlayState::Edit; };
 
 		// File commands
 		m_commands->Register({ .Id = "file.new_scene", .Label = "New Scene...", .Icon = ICON_FA_FILE_CIRCLE_PLUS,
@@ -130,9 +130,9 @@ namespace koi::editor
 		m_commands->Register({ .Id = "file.cook", .Label = "Cook", .Icon = ICON_FA_BOX,
 			.Execute = [this] { m_pendingCook = true; }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.exit", .Label = "Exit", .Icon = ICON_FA_RIGHT_FROM_BRACKET,
-			.Execute = [] { Engine::Get().GetWindow().RequestClose(); } });
+			.Execute = [] { GEngine->GetWindow().RequestClose(); } });
 
-		const auto canEdit = [] { return Engine::Get().GetPlayState() == PlayState::Edit && !ImGui::GetIO().WantTextInput; };
+		const auto canEdit = [] { return GEngine->GetPlayState() == PlayState::Edit && !ImGui::GetIO().WantTextInput; };
 
 		// Edit commands | Ctrl+Z gets through in play the way Ctrl+P does
 		m_commands->Register({ .Id = "edit.undo", .Label = "Undo", .Icon = ICON_FA_ROTATE_LEFT, .Shortcut = ImGuiMod_Ctrl | ImGuiKey_Z,
@@ -153,7 +153,7 @@ namespace koi::editor
 			.Execute = [this] { m_pendingShaderReload = true; } });
 
 		m_commands->Register({ .Id = "view.screenshot", .Label = "Take Screenshot", .Icon = ICON_FA_CAMERA, .Shortcut = ImGuiKey_F9,
-			.Execute = [] { Engine::Get().GetSubsystem<Renderer>().RequestScreenshot(); } });
+			.Execute = [] { GEngine->GetSubsystem<Renderer>().RequestScreenshot(); } });
 
 		m_commands->Register({ .Id = "palette.open", .Label = "Command Palette", .Icon = ICON_FA_MAGNIFYING_GLASS, .Shortcut = ImGuiMod_Ctrl | ImGuiKey_K,
 			.Execute = [this] { m_commands->OpenPalette(); } });
@@ -167,7 +167,7 @@ namespace koi::editor
 
 		m_game->HostInit();
 		StartExtensions();
-		m_imgui.Init(Engine::Get().GetWindow());
+		m_imgui.Init(GEngine->GetWindow());
 		m_panels->RegisterSettingsHandler();
 
 		LoadEditorState(state);
@@ -284,7 +284,7 @@ namespace koi::editor
 		// Requested during the ImGui frame; runs here, before any pass records
 		if (m_pendingShaderReload)
 		{
-			Engine::Get().GetSubsystem<Renderer>().ReloadShaders(*std::exchange(m_pendingShaderReload, std::nullopt));
+			GEngine->GetSubsystem<Renderer>().ReloadShaders(*std::exchange(m_pendingShaderReload, std::nullopt));
 		}
 		if (std::exchange(m_pendingCook, false))
 		{
@@ -303,12 +303,12 @@ namespace koi::editor
 		}
 		catch (const std::exception& e)
 		{
-			if (Engine::Get().GetPlayState() == PlayState::Edit) throw;
+			if (GEngine->GetPlayState() == PlayState::Edit) throw;
 			m_play->ReportFailure(e);
 			m_play->Stop();
 		}
 
-		if (std::exchange(m_pendingStop, false) && Engine::Get().GetPlayState() != PlayState::Edit)
+		if (std::exchange(m_pendingStop, false) && GEngine->GetPlayState() != PlayState::Edit)
 		{
 			m_play->Stop();
 		}
@@ -424,7 +424,7 @@ namespace koi::editor
 
 	void EditorApp::DrawShadowVolume()
 	{
-		FeatureList& features = Engine::Get().GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures();
+		FeatureList& features = GEngine->GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures();
 
 		const ShadowPass* shadow = features.Find<ShadowPass>();
 		if (!shadow || !shadow->HasShadow()) return;
@@ -435,8 +435,8 @@ namespace koi::editor
 
 	void EditorApp::HostShutdown()
 	{
-		Engine::Get().GetWindow().SetDropCallback({});
-		Engine::Get().SetQuitGameHandler({});
+		GEngine->GetWindow().SetDropCallback({});
+		GEngine->SetQuitGameHandler({});
 		SaveEditorState();
 		ShutdownExtensions();
 		m_context.Shutdown();  // cancels running imports and waits for them
@@ -474,7 +474,7 @@ namespace koi::editor
 	void EditorApp::OnOverlayRender(CommandList& cmd)
 	{
 		ZoneScoped;
-		Engine& engine = Engine::Get();
+		Engine& engine = *GEngine;
 
 		const bool gameOwnsKeyboard = engine.IsPlaying() && engine.GetSubsystem<InputManager>().IsGameFocused();
 		m_imgui.SetPlayState(engine.GetPlayState());
@@ -559,7 +559,7 @@ namespace koi::editor
 
 	void EditorApp::DrawOpenSceneMenu()
 	{
-		if (!ImGui::BeginMenu(ICON_FA_FOLDER_OPEN "  Open Scene", Engine::Get().GetPlayState() == PlayState::Edit)) return;
+		if (!ImGui::BeginMenu(ICON_FA_FOLDER_OPEN "  Open Scene", GEngine->GetPlayState() == PlayState::Edit)) return;
 
 		const std::string& current = m_game->GetWorld().GetSourcePath();
 		for (const AssetEntry& entry : m_context.Get<AssetDatabase>()->All())
@@ -604,7 +604,7 @@ namespace koi::editor
 
 	void EditorApp::DrawPlayControls()
 	{
-		const PlayState state = Engine::Get().GetPlayState();
+		const PlayState state = GEngine->GetPlayState();
 		const EditorPalette& palette = EditorPalette::Get();
 
 		const f32 width = ImGui::GetFrameHeight() * 3.0f + ImGui::GetStyle().ItemSpacing.x * 2.0f;

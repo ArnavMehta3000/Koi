@@ -42,7 +42,7 @@ namespace koi::editor
 	}
 
 	RenderTargetsPanel::RenderTargetsPanel()
-		: m_renderer(&Engine::Get().GetSubsystem<Renderer>())
+		: m_renderer(&GEngine->GetSubsystem<Renderer>())
 	{
 	}
 

@@ -51,7 +51,7 @@ namespace koi::editor
 
 	void SceneViewport::OnTick(f32 dt)
 	{
-		InputManager& input = Engine::Get().GetSubsystem<InputManager>();
+		InputManager& input = GEngine->GetSubsystem<InputManager>();
 
 		UpdateCapture(input, m_gizmoActive);
 		input.SetGameFocused(IsHovered() || IsCapturing());
@@ -174,7 +174,7 @@ namespace koi::editor
 	void SceneViewport::OnWindowGui()
 	{
 		// Amber frame while the game runs, so play mode can't be mistaken for editing
-		if (const PlayState state = Engine::Get().GetPlayState(); state != PlayState::Edit)
+		if (const PlayState state = GEngine->GetPlayState(); state != PlayState::Edit)
 		{
 			const EditorPalette& palette = EditorPalette::Get();
 			const ImRect inner = ImGui::GetCurrentWindow()->InnerRect;

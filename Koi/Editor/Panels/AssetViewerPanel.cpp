@@ -22,7 +22,7 @@ namespace koi::editor
 	void AssetViewerPanel::OnTick(f32 dt)
 	{
 		// Camera only: a preview never gives the game input focus
-		const InputManager& input = Engine::Get().GetSubsystem<InputManager>();
+		const InputManager& input = GEngine->GetSubsystem<InputManager>();
 		UpdateCapture(input, false);
 		UpdateCamera(dt, input, false);
 	}

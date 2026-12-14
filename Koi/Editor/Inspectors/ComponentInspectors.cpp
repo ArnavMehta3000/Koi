@@ -26,8 +26,8 @@ namespace koi::editor
 		constexpr f32 kRadToDeg = 180.0f / static_cast<f32>(std::numbers::pi);
 		constexpr f32 kDegToRad = static_cast<f32>(std::numbers::pi) / 180.0f;
 
-		AssetCache<GPUMesh>&  Meshes()    { return Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUMesh>(); }
-		AssetCache<Material>& Materials() { return Engine::Get().GetSubsystem<AssetRegistry>().Cache<Material>(); }
+		AssetCache<GPUMesh>&  Meshes()    { return GEngine->GetSubsystem<AssetRegistry>().Cache<GPUMesh>(); }
+		AssetCache<Material>& Materials() { return GEngine->GetSubsystem<AssetRegistry>().Cache<Material>(); }
 
 		// Bins 1..N-1 as bars (bin 0 is the excluded black pixels), with a line at the average the exposure targets
 		void DrawExposureHistogram(const AutoExposurePass::Stats& stats)
@@ -158,7 +158,7 @@ namespace koi::editor
 
 		if (!ui::BeginPropertyGrid("##animator")) return;
 
-		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndex& index = GEngine->GetSubsystem<AssetRegistry>().Index();
 		const auto ClipField = [&](const char* id, UUID& clip)
 		{
 			const AssetIndexEntry* bound = index.Find(clip);
@@ -304,7 +304,7 @@ namespace koi::editor
 
 		if (!ui::BeginPropertyGrid("##sky")) return;
 
-		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndex& index = GEngine->GetSubsystem<AssetRegistry>().Index();
 		const AssetIndexEntry* bound = index.Find(sky->Image);
 		const std::string path = bound ? bound->VirtualPath : std::string();
 		const std::string name = bound ? fs::path(path).stem().string() : (sky->Image.is_nil() ? std::string() : std::string("Missing"));
@@ -364,7 +364,7 @@ namespace koi::editor
 
 		if (ae.Enabled)
 		{
-			if (AutoExposurePass* pass = Engine::Get().GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures().Find<AutoExposurePass>())
+			if (AutoExposurePass* pass = GEngine->GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures().Find<AutoExposurePass>())
 			{
 				pass->RequestStats();
 				if (auto stats = pass->GetStats(); stats.Valid)

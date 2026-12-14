@@ -10,7 +10,7 @@ namespace koi::editor
 	static constexpr Format kResolvedFormat = Format::R8G8B8A8_UNORM;
 
 	ViewportPanel::ViewportPanel()
-		: m_renderer(&Engine::Get().GetSubsystem<Renderer>())
+		: m_renderer(&GEngine->GetSubsystem<Renderer>())
 	{
 	}
 

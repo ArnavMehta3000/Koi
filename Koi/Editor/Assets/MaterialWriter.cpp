@@ -8,7 +8,7 @@ namespace koi::editor
 {
 	bool WriteMaterialFile(const fs::path& file, const UUID& id, const MaterialSource& source)
 	{
-		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndex& index = GEngine->GetSubsystem<AssetRegistry>().Index();
 		const MaterialFileContents contents = MaterialFileContents::FromSource(source, [&](const AssetKey& key)
 		{
 			if (const AssetIndexEntry* entry = index.FindByPath(key.Path()))

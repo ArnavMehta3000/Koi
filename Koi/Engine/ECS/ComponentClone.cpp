@@ -9,13 +9,13 @@ namespace koi
 	namespace
 	{
 		template<typename T>
-		AssetCache<T>& Cache() { return Engine::Get().GetSubsystem<AssetRegistry>().Cache<T>(); }
+		AssetCache<T>& Cache() { return GEngine->GetSubsystem<AssetRegistry>().Cache<T>(); }
 
 		template<typename T>
 		void Release(AssetHandle<T>& handle)
 		{
 			if (!handle) return;
-			Cache<T>().Release(Engine::Get().GetSubsystem<Renderer>().GetDevice(), std::exchange(handle, {}));
+			Cache<T>().Release(GEngine->GetSubsystem<Renderer>().GetDevice(), std::exchange(handle, {}));
 		}
 	}
 

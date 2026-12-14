@@ -17,7 +17,7 @@ namespace koi
 		const size_t index = static_cast<size_t>(slot);
 		if (index >= Textures.size()) return INVALID_DESCRIPTOR;
 
-		const GPUTexture* texture = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUTexture>().Get(Textures[index]);
+		const GPUTexture* texture = GEngine->GetSubsystem<AssetRegistry>().Cache<GPUTexture>().Get(Textures[index]);
 		return texture ? texture->SRVIndex : INVALID_DESCRIPTOR;
 	}
 
@@ -28,7 +28,7 @@ namespace koi
 
 	void Material::WriteRow() const
 	{
-		Renderer& renderer = Engine::Get().GetSubsystem<Renderer>();
+		Renderer& renderer = GEngine->GetSubsystem<Renderer>();
 
 		// Albedo is the one channel the shader always samples, so it never stays unbound
 		const DescriptorIndex albedoSRV = SRVFor(MaterialTextureSlot::BaseColor);
@@ -52,10 +52,10 @@ namespace koi
 
 	void Material::Release(GfxDevice& device)
 	{
-		Engine::Get().GetSubsystem<Renderer>().GetMaterialTable().Free(TableSlot);
+		GEngine->GetSubsystem<Renderer>().GetMaterialTable().Free(TableSlot);
 		TableSlot = MaterialTable::kFallbackSlot;
 
-		AssetCache<GPUTexture>& textures = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUTexture>();
+		AssetCache<GPUTexture>& textures = GEngine->GetSubsystem<AssetRegistry>().Cache<GPUTexture>();
 		for (GPUTextureHandle& handle : Textures)
 		{
 			textures.Release(device, handle);
@@ -76,7 +76,7 @@ namespace koi
 			return std::unexpected(contents.error());
 		}
 
-		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndex& index = GEngine->GetSubsystem<AssetRegistry>().Index();
 		return std::make_unique<MaterialSource>(contents->ToSource([&](const UUID& id)
 		{
 			if (id.is_nil()) return AssetKey();
@@ -96,7 +96,7 @@ namespace koi
 		material.Mode        = source.Mode;
 		material.DoubleSided = source.DoubleSided;
 
-		AssetCache<GPUTexture>& textures = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUTexture>();
+		AssetCache<GPUTexture>& textures = GEngine->GetSubsystem<AssetRegistry>().Cache<GPUTexture>();
 		for (size_t i = 0; i < kMaterialTextureCount; ++i)
 		{
 			// An unbound slot stays empty, the GPU row falls back when it reads no SRV
@@ -104,7 +104,7 @@ namespace koi
 				material.Textures[i] = textures.Acquire(device, source.Textures[i]);
 		}
 
-		Renderer& renderer = Engine::Get().GetSubsystem<Renderer>();
+		Renderer& renderer = GEngine->GetSubsystem<Renderer>();
 
 		MaterialTemplateLibrary& templates = renderer.GetMaterialTemplates();
 		material.Template = source.Template.empty() ? templates.Default() : templates.Find(source.Template);

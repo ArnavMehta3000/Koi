@@ -115,7 +115,7 @@ namespace koi
 	void GPUMesh::BindMaterials(GfxDevice& device, const ModelAsset& model)
 	{
 		ZoneScoped;
-		AssetCache<Material>& cache = Engine::Get().GetSubsystem<AssetRegistry>().Cache<Material>();
+		AssetCache<Material>& cache = GEngine->GetSubsystem<AssetRegistry>().Cache<Material>();
 
 		const size_t slotCount = model.Prepared->Slots.size();
 		for (size_t i = 0; i < slotCount; ++i)
@@ -134,7 +134,7 @@ namespace koi
 		device.Destroy(IndexBuffer);
 		if (SkinBuffer) device.Destroy(SkinBuffer);
 
-		AssetCache<Material>& materials = Engine::Get().GetSubsystem<AssetRegistry>().Cache<Material>();
+		AssetCache<Material>& materials = GEngine->GetSubsystem<AssetRegistry>().Cache<Material>();
 		for (MaterialHandle handle : Materials)
 		{
 			materials.Release(device, handle);

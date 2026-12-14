@@ -64,7 +64,7 @@ name = 'Sun'
 
 	void SceneFiles::Open(std::string virtualPath)
 	{
-		if (Engine::Get().GetPlayState() != PlayState::Edit)
+		if (GEngine->GetPlayState() != PlayState::Edit)
 		{
 			KOI_LOG(Editor, Warn, "Can't open '{}' during play", virtualPath);
 			m_toasts->Push(ToastKind::Warning, "Stop play before opening a scene");

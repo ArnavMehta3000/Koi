@@ -70,7 +70,7 @@ namespace koi::editor
 		ImGui::Separator();
 		ImGui::Spacing();
 
-		MaterialTemplateLibrary& templates = Engine::Get().GetSubsystem<Renderer>().GetMaterialTemplates();
+		MaterialTemplateLibrary& templates = GEngine->GetSubsystem<Renderer>().GetMaterialTemplates();
 		const MaterialTemplate*  target    = m_source.Template.empty() ? templates.Default() : templates.Find(m_source.Template);
 		if (!target)
 		{
@@ -168,7 +168,7 @@ namespace koi::editor
 
 	void MaterialInspector::ApplyToResident(const AssetEntry& entry) const
 	{
-		AssetCache<Material>& cache = Engine::Get().GetSubsystem<AssetRegistry>().Cache<Material>();
+		AssetCache<Material>& cache = GEngine->GetSubsystem<AssetRegistry>().Cache<Material>();
 
 		const AssetKey key = entry.Key();
 		if (!cache.IsResident(key)) return;

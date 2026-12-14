@@ -8,7 +8,7 @@ namespace koi::editor
 	void ProfilerPanel::OnUpdate()
 	{
 		m_window.LoadFrameData(0, FrameStats::GetLastFrame());
-		m_window.LoadFrameData(1, Engine::Get().GetSubsystem<Renderer>().GetDevice().GetGpuTimers().GetLastFrame());
+		m_window.LoadFrameData(1, GEngine->GetSubsystem<Renderer>().GetDevice().GetGpuTimers().GetLastFrame());
 
 		m_counters.clear();
 		for (const FrameCounter& counter : FrameStats::GetLastCounters())

@@ -8,9 +8,9 @@ namespace koi
 {
 	namespace
 	{
-		AssetRegistry&              Assets()  { return Engine::Get().GetSubsystem<AssetRegistry>(); }
+		AssetRegistry&              Assets()  { return GEngine->GetSubsystem<AssetRegistry>(); }
 		AssetCache<PrefabTemplate>& Prefabs() { return Assets().Cache<PrefabTemplate>(); }
-		GfxDevice&                  Device()  { return Engine::Get().GetSubsystem<Renderer>().GetDevice(); }
+		GfxDevice&                  Device()  { return GEngine->GetSubsystem<Renderer>().GetDevice(); }
 	}
 
 	void PrefabRegistry::Register(std::string_view className, Factory factory)

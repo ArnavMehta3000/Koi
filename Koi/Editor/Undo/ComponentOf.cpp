@@ -8,7 +8,7 @@ namespace koi::editor
 	namespace
 	{
 		template <typename T>
-		AssetCache<T>& Cache() { return Engine::Get().GetSubsystem<AssetRegistry>().Cache<T>(); }
+		AssetCache<T>& Cache() { return GEngine->GetSubsystem<AssetRegistry>().Cache<T>(); }
 
 		template <typename Ref, typename T>
 		std::optional<AssetKey> ReadRef(Entity e)
@@ -30,7 +30,7 @@ namespace koi::editor
 				return;
 			}
 
-			const AssetHandle<T> handle = Cache<T>().Acquire(Engine::Get().GetSubsystem<Renderer>().GetDevice(), *key);
+			const AssetHandle<T> handle = Cache<T>().Acquire(GEngine->GetSubsystem<Renderer>().GetDevice(), *key);
 			if (!handle) return;
 
 			e.Remove<Ref>();

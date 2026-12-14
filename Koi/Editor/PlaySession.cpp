@@ -26,7 +26,7 @@ namespace koi::editor
 
 	void PlaySession::TogglePlay()
 	{
-		if (Engine::Get().GetPlayState() == PlayState::Edit)
+		if (GEngine->GetPlayState() == PlayState::Edit)
 		{
 			Play();
 		}
@@ -45,7 +45,7 @@ namespace koi::editor
 		}
 
 		World& world                    = m_ctx->GetGame()->GetWorld();
-		Engine& engine                  = Engine::Get();
+		Engine& engine                  = *GEngine;
 		GfxDevice& device               = engine.GetSubsystem<Renderer>().GetDevice();
 		AssetRegistry& assets           = engine.GetSubsystem<AssetRegistry>();
 		AssetCache<GPUMesh>& meshes     = assets.Cache<GPUMesh>();
@@ -77,7 +77,7 @@ namespace koi::editor
 	void PlaySession::TogglePause()
 	{
 		ZoneScoped;
-		Engine& engine = Engine::Get();
+		Engine& engine = *GEngine;
 		switch (engine.GetPlayState())
 		{
 			case PlayState::Playing: engine.SetPlayState(PlayState::Paused);  break;
@@ -96,7 +96,7 @@ namespace koi::editor
 	{
 		ZoneScoped;
 
-		Engine& engine = Engine::Get();
+		Engine& engine = *GEngine;
 		if (engine.GetPlayState() == PlayState::Edit) return;
 
 		// Leave play mode first: OnEndPlay still needs the world it ran against

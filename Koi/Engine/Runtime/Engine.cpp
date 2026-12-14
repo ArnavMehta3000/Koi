@@ -38,11 +38,6 @@ namespace koi
 
 	Engine* GEngine = nullptr;
 
-	Engine& Engine::Get()
-	{
-		return *GEngine;
-	}
-
 	Engine::Engine(const Desc& desc)
 		: m_desc(desc)
 		, m_components(std::make_unique<ComponentRegistry>())

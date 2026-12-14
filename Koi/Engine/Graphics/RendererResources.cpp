@@ -19,7 +19,7 @@ namespace koi
 	{
 		ZoneScoped;
 		// Needs the AssetRegistry, which is constructed after the Renderer
-		AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+		AssetRegistry& assets = GEngine->GetSubsystem<AssetRegistry>();
 
 		constexpr i32 kSize = 16;
 		constexpr i32 kTile = 4;

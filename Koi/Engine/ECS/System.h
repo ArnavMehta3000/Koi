@@ -111,8 +111,8 @@ namespace koi
 		void Build(World& world) override
 		{
 			ECS*           ecs    = &world.GetECS();
-			InputManager&  input  = Engine::Get().GetSubsystem<InputManager>();
-			AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+			InputManager&  input  = GEngine->GetSubsystem<InputManager>();
+			AssetRegistry& assets = GEngine->GetSubsystem<AssetRegistry>();
 			Schedule(*ecs, [this, ecs, &input, &assets](f32 dt)
 			{
 				KOI_SCOPE_TRANSIENT(Name());
@@ -136,8 +136,8 @@ namespace koi
 		void Build(World& world) override
 		{
 			ECS*           ecs    = &world.GetECS();
-			InputManager&  input  = Engine::Get().GetSubsystem<InputManager>();
-			AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
+			InputManager&  input  = GEngine->GetSubsystem<InputManager>();
+			AssetRegistry& assets = GEngine->GetSubsystem<AssetRegistry>();
 
 			Schedule(*ecs, [this, ecs, &input, &assets](f32 dt)
 			{

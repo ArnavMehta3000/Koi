@@ -67,7 +67,7 @@ namespace koi
 	{
 		ZoneScoped;
 
-		Engine&    engine = Engine::Get();
+		Engine&    engine = *GEngine;
 		GfxDevice& device = engine.GetSubsystem<Renderer>().GetDevice();
 
 		m_assets      = &engine.GetSubsystem<AssetRegistry>();
@@ -159,7 +159,7 @@ namespace koi
 
 	void World::Load(const toml::table& scene, std::string_view sourcePath)
 	{
-		if (Engine::Get().GetPlayState() != PlayState::Edit)
+		if (GEngine->GetPlayState() != PlayState::Edit)
 		{
 			SwapScene(scene, sourcePath);
 			return;
@@ -190,7 +190,7 @@ namespace koi
 
 	void World::MakePersistent(Entity e)
 	{
-		KOI_ASSERT(Engine::Get().GetPlayState() != PlayState::Edit, "Persistent entities only exist during play");
+		KOI_ASSERT(GEngine->GetPlayState() != PlayState::Edit, "Persistent entities only exist during play");
 		KOI_ASSERT(!e.GetParent(), "Only a top-level entity can be made persistent");
 		e.SetFlag(EntityFlag::Persistent);
 		KOI_LOG(Scene, Trace, "'{}' now persists across scene loads", e.GetName());
@@ -425,7 +425,7 @@ namespace koi
 	void World::Update(f32 dt)
 	{
 		ZoneScoped;
-		if (!Engine::Get().IsPlaying())
+		if (!GEngine->IsPlaying())
 		{
 			m_ecs->Sync();
 			m_animation->Update(*m_ecs, dt, false);

@@ -77,7 +77,7 @@ namespace koi
 	void ViewRenderer::UploadViewConstants(const RenderView& view)
 	{
 		const Camera&        camera = *view.Camera;
-		const Engine::Stats  stats  = Engine::Get().GetStats();
+		const Engine::Stats  stats  = GEngine->GetStats();
 		GfxDevice&           device = m_renderer->GetDevice();
 		const u32            slot   = device.GetFrameSlot();
 

@@ -43,7 +43,7 @@ namespace koi
 	{
 		ZoneScoped;
 
-		const Engine::Desc& engineDesc = Engine::Get().GetDesc();
+		const Engine::Desc& engineDesc = GEngine->GetDesc();
 		m_device = std::make_unique<GfxDevice>(GfxDevice::Desc
 		{
 			.EnableDebugLayer    = engineDesc.D3DDebug,
@@ -229,7 +229,7 @@ namespace koi
 	{
 		if (path.empty())
 		{
-			path = utils::TimestampedScreenshotPath(Engine::Get().GetDesc().SavedDir / "Screenshots");
+			path = utils::TimestampedScreenshotPath(GEngine->GetDesc().SavedDir / "Screenshots");
 		}
 		m_screenshot = std::move(path);
 	}

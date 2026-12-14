@@ -330,8 +330,8 @@ namespace koi::editor
 			{
 				// The cache doesn't hot-swap yet, so whatever is already on screen keeps the old version.
 				// An unreferenced cached copy is dropped, so the next acquire reads the new file
-				AssetRegistry& assets = Engine::Get().GetSubsystem<AssetRegistry>();
-				GfxDevice& device = Engine::Get().GetSubsystem<Renderer>().GetDevice();
+				AssetRegistry& assets = GEngine->GetSubsystem<AssetRegistry>();
+				GfxDevice& device = GEngine->GetSubsystem<Renderer>().GetDevice();
 				const AssetKey key(item->OutputPath);
 				if (item->Status == ImportStatus::Done)
 				{

@@ -90,7 +90,7 @@ namespace koi::editor
 		KOI_LOG(AssetDB, Debug, "Asset browser found {} file(s) across {} folder(s)", m_entries.size(), m_folders.size());
 
 		// Files may have moved or been deleted, so ids need to point at their new homes
-		Engine& engine = Engine::Get();
+		Engine& engine = *GEngine;
 		AssetRegistry& assets = engine.GetSubsystem<AssetRegistry>();
 		assets.Index().Rebuild();
 

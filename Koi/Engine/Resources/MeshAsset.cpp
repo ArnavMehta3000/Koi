@@ -34,7 +34,7 @@ namespace koi
 			Vector3(mesh.Header->BoundsMax) * 0.5f - Vector3(mesh.Header->BoundsMin) * 0.5f);
 
 		// Each slot names its default material by id; the index knows where that file lives today
-		const AssetIndex& index = Engine::Get().GetSubsystem<AssetRegistry>().Index();
+		const AssetIndex& index = GEngine->GetSubsystem<AssetRegistry>().Index();
 		for (const MeshMaterialSlot& slot : mesh.Slots)
 		{
 			const UUID id(slot.Material);

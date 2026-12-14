@@ -140,11 +140,11 @@ namespace koi
 
 	DebugDrawQueue& DebugDraw::Queue()
 	{
-		return Engine::Get().GetSubsystem<Renderer>().GetDebugDraw();
+		return GEngine->GetSubsystem<Renderer>().GetDebugDraw();
 	}
 
 	DebugDrawQueue& DebugDraw::Overlay()
 	{
-		return Engine::Get().GetSubsystem<Renderer>().GetDebugOverlay();
+		return GEngine->GetSubsystem<Renderer>().GetDebugOverlay();
 	}
 }

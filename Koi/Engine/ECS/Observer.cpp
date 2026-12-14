@@ -6,7 +6,7 @@ namespace koi::internal
 {
 	bool IsGamePlaying()
 	{
-		return Engine::Get().IsPlaying();
+		return GEngine->IsPlaying();
 	}
 
 	void ReportEditObserverFailure(std::string_view observer, std::string_view what)

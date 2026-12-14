@@ -52,8 +52,6 @@ namespace koi
 		explicit Engine(const Desc& desc);
 		~Engine();
 
-		[[nodiscard]] static Engine& Get();
-
 		[[nodiscard]] static constexpr std::string_view ToString(PlayState state)
 		{
 			switch (state)

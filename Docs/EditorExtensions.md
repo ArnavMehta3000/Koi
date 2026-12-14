@@ -125,7 +125,7 @@ ctx.Get<koi::editor::CommandRegistry>()->Register(
 	.Icon       = ICON_FA_ROTATE,
 	.Shortcut   = ImGuiMod_Ctrl | ImGuiKey_R,
 	.Execute    = [] { /* ... */ },
-	.CanExecute = [] { return koi::Engine::Get().GetPlayState() != koi::PlayState::Edit; },
+	.CanExecute = [] { return koi::GEngine->GetPlayState() != koi::PlayState::Edit; },
 });
 ```
 

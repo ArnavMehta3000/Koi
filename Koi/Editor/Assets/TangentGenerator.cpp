@@ -242,11 +242,11 @@ namespace koi::editor
 			generated, assetPath, mesh.Vertices.size(), vertices.size());
 
 		// The old buffers are destroyed once the GPU is done with them, so swapping in place is safe
-		AssetCache<GPUMesh>& cache = Engine::Get().GetSubsystem<AssetRegistry>().Cache<GPUMesh>();
+		AssetCache<GPUMesh>& cache = GEngine->GetSubsystem<AssetRegistry>().Cache<GPUMesh>();
 		const AssetKey key(assetPath);
 		if (cache.IsResident(key))
 		{
-			cache.Reload(Engine::Get().GetSubsystem<Renderer>().GetDevice(), key);
+			cache.Reload(GEngine->GetSubsystem<Renderer>().GetDevice(), key);
 		}
 		return true;
 	}
