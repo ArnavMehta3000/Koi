@@ -34,7 +34,7 @@ The first build adds `.koi/` (logs, crash dumps, editor layout, cooked output). 
 - `Editor/` builds only in `editor-*` modes. Inspectors and panels go here and register through `KOI_EDITOR_EXTENSION`. See [Editor extensions](EditorExtensions.md).
 - `Content/` is mounted at `project://Content/...`. Drop glTFs and images onto the editor to import them. See [Assets](Assets.md).
 
-`AppBase` has hooks to override: `OnRegisterComponents`, `OnRegisterSystems`, `OnRegisterModules`, `OnInit`, `OnSceneLoaded`, `OnTick`, `OnRender`, `OnBeginPlay`, `OnEndPlay` and `OnShutdown`. Register components, systems and modules in their own hooks, not in `OnInit`: the world is built right after them. [Components](Components.md) walks through a full component: the struct, its registration and its system. `Projects/Sandbox` has working examples, and [Customization](Customization.md) lists everything else a game can change.
+`AppBase` has hooks to override: `OnRegister`, `OnInit`, `OnSceneLoaded`, `OnTick`, `OnRender`, `OnBeginPlay`, `OnEndPlay` and `OnShutdown`. Register components, systems, observers, prefabs and modules in `OnRegister`, not in `OnInit`: the world is built right after it. [Components](Components.md) walks through a full component: the struct, its registration and its system. `Projects/Sandbox` has working examples, and [Customization](Customization.md) lists everything else a game can change.
 
 ## The project file
 
@@ -71,7 +71,7 @@ class MyGameApp : public koi::AppBase
 public:
 	using Modules = koi::ModuleList<koi::PhysicsModule>;
 
-	void OnRegisterModules() override { Modules::Register(); }
+	void OnRegister(koi::Registries& r) override { Modules::Register(r); }  // after the game's own types
 };
 ```
 

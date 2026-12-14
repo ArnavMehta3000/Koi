@@ -6,7 +6,7 @@ Everything below is done from your project. You never need to edit the engine.
 |---|---|---|
 | Window, logging, scenes, input actions | The project TOML | [Starting a project](NewProject.md) |
 | Game lifecycle | Override `AppBase` hooks: `OnInit`, `OnSceneLoaded`, `OnTick`, `OnRender`, `OnBeginPlay`, `OnEndPlay`, `OnShutdown` | [Starting a project](NewProject.md) |
-| Optional engine features (physics) | `add_deps("Koi.Module.<Name>")` + `OnRegisterModules` | [Starting a project](NewProject.md#modules) |
+| Optional engine features (physics) | `add_deps("Koi.Module.<Name>")` + `Modules::Register(r)` in `OnRegister` | [Starting a project](NewProject.md#modules) |
 | Changing scenes | `AppBase::LoadScene(name)`, `World::MakePersistent` | [Play mode](PlayMode.md) |
 | Components | A struct with `kKey`, plus `ComponentType<T>` | [Components](Components.md) |
 | Scene file format | `KOI_REFLECT(...)`, or a hand-written `Serializer<T>` | [Components](Components.md) |

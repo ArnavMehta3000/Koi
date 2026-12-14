@@ -56,7 +56,7 @@ sequenceDiagram
 	Ed->>Ed: Setup: overlay hook, EditorContext services<br/>(Selection, AssetDatabase.Refresh, ImportQueue, Inspectors,<br/>PlaySession, Undo, SceneFiles, Commands), panels, file drop callback
 	Ed->>Ed: read .koi/Editor.toml, ReopenLastScene (swaps StartupScene, or queues an unlisted scene for the first tick)
 	Ed->>App: HostInit
-	App->>App: OnRegisterComponents / Systems / Modules
+	App->>App: OnRegister (components, systems, observers, prefabs, modules)
 	App->>W: World() builds ECS, RenderScene, systems + observers
 	App->>W: LoadStartupScene → World::Load (propagates transforms, syncs RenderScene) → OnSceneLoaded
 	App->>App: OnInit

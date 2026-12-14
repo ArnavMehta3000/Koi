@@ -38,17 +38,13 @@ parent = 1
 
 ## Registering it
 
-Register components in `OnRegisterComponents` and systems in `OnRegisterSystems`:
+Register components, systems, observers and prefabs in `OnRegister`, through the `Registries` it hands you (`Koi/Engine/Runtime/Registries.h`):
 
 ```cpp
-void MyGameApp::OnRegisterComponents(koi::ComponentRegistry& components)
+void MyGameApp::OnRegister(koi::Registries& r)
 {
-	components.Register<koi::ComponentType<Spin>>(50);  // 50 = order in the inspector
-}
-
-void MyGameApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
-{
-	systems.Register<SpinSystem>();
+	r.Components.Register<koi::ComponentType<Spin>>(50);  // 50 = order in the inspector
+	r.Systems.Register<SpinSystem>();
 }
 ```
 

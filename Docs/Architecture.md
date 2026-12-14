@@ -45,7 +45,7 @@ Koi is split into the engine, the editor, optional modules, and your game. Every
 
 A module lives in `Koi/Modules/<Name>/`: `Source/` builds in every mode, `Editor/` only in `editor-*` modes. It's a static lib made with the `KoiModule` rule, and a game registers it by hand. Physics (Box3D) is the only one so far. [Starting a project](NewProject.md#modules) shows how to use one.
 
-To write one, declare a struct with a `kName` and a static `Register()`, where it registers its components, systems and observers:
+To write one, declare a struct with a `kName` and a static `Register(Registries&)`, where it registers its components, systems and observers:
 
 ```cpp
 // Koi/Modules/Physics/Source/PhysicsModule.h
@@ -55,7 +55,7 @@ struct PhysicsModule
 
 	struct Editor;  // optional, defined in the module's Editor/ folder
 
-	static void Register();
+	static void Register(Registries& r);
 };
 ```
 
