@@ -13,8 +13,6 @@
 #include <string>
 #include <vector>
 
-namespace toml { inline namespace v3 { class table; } }
-
 namespace koi
 {
 	class CommandList;
@@ -33,6 +31,7 @@ namespace koi::editor
 		fs::path ProjectSource;  // game source root (contains the .toml)
 		fs::path ProjectFile;    // project TOML in use
 		fs::path CookedOutput;   // <project>/.koi/Cooked
+		fs::path StateFile;      // <project>/.koi/Editor.toml
 	};
 
 	class EditorApp
@@ -64,11 +63,7 @@ namespace koi::editor
 
 		void Cook();
 
-		// Per-project editor state in <project>/.koi/Editor.toml, one [panels.<Name>] table per panel
-		[[nodiscard]] fs::path EditorStatePath() const;
-		[[nodiscard]] toml::table ReadEditorState() const;
-		void LoadEditorState(const toml::table& state);
-		void SaveEditorState() const;
+		void SaveState() const;
 
 	private:
 		using EdExtensions = std::vector<std::unique_ptr<EditorExtension>>;

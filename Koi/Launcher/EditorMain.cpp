@@ -14,6 +14,7 @@ namespace
 			.ProjectSource = launch.ProjectDir,
 			.ProjectFile   = launch.ProjectFile,
 			.CookedOutput  = launch.ProjectDir / ".koi" / "Cooked",
+			.StateFile     = launch.ProjectDir / ".koi" / "Editor.toml",
 		};
 		return std::make_unique<koi::editor::EditorApp>(std::move(game), config);
 	}

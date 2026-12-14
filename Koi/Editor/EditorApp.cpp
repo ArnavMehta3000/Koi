@@ -4,6 +4,7 @@
 #include "Koi/Editor/Assets/ImportQueue.h"
 #include "Koi/Editor/Cooker.h"
 #include "Koi/Editor/Core/CommandRegistry.h"
+#include "Koi/Editor/Core/EditorState.h"
 #include "Koi/Editor/Core/PanelManager.h"
 #include "Koi/Editor/Inspectors/ComponentInspectors.h"
 #include "Koi/Editor/Inspectors/InspectorRegistry.h"
@@ -36,9 +37,7 @@
 #include "Koi/Engine/Platform/Window.h"
 #include "Koi/Engine/Runtime/AppBase.h"
 #include "Koi/Engine/Runtime/Engine.h"
-#include "Koi/Engine/Core/Serializer.h"
 
-#include <fstream>
 #include <IconsFontAwesome6.h>
 #include <imgui.h>
 #include <utility>
@@ -156,10 +155,10 @@ namespace koi::editor
 	void EditorApp::HostInit()
 	{
 		Setup();
-		const toml::table state = ReadEditorState();
-		if (const std::optional<std::string> last = state["scene"].value<std::string>())
+		const EditorState state = EditorState::Read(m_config.StateFile);
+		if (state.Scene)
 		{
-			m_scenes->Reopen(*last);
+			m_scenes->Reopen(*state.Scene);
 		}
 
 		m_game->HostInit();
@@ -167,7 +166,8 @@ namespace koi::editor
 		m_imgui.Init(GEngine->GetWindow());
 		m_panels->RegisterSettingsHandler();
 
-		LoadEditorState(state);
+		// Every panel loads, even from nothing, so each can fall back to its own defaults
+		m_panels->LoadState(state.Panels);
 
 		KOI_LOG(Editor, Debug, "Editor initialized");
 	}
@@ -191,62 +191,15 @@ namespace koi::editor
 		m_extensions.clear();
 	}
 
-	fs::path EditorApp::EditorStatePath() const
+	void EditorApp::SaveState() const
 	{
-		return m_config.CookedOutput.parent_path() / "Editor.toml";  // <project>/.koi/Editor.toml
-	}
-
-	toml::table EditorApp::ReadEditorState() const
-	{
-		toml::table root;
-		if (const fs::path path = EditorStatePath(); fs::exists(path))
-		{
-			try
-			{
-				root = toml::parse_file(path.string());
-			}
-			catch (const toml::parse_error& e)
-			{
-				KOI_LOG(Editor, Warn, "Editor state '{}' did not parse: {}", path.string(), e.description());
-			}
-		}
-		return root;
-	}
-
-	void EditorApp::LoadEditorState(const toml::table& state)
-	{
-		// Every panel loads, even from nothing, so each can fall back to its own defaults
-		const toml::table* panels = state["panels"].as_table();
-		m_panels->LoadState(panels ? *panels : toml::table{});
-	}
-
-	void EditorApp::SaveEditorState() const
-	{
-		const fs::path path = EditorStatePath();
-
-		toml::table panels;
-		m_panels->SaveState(panels);
-
-		toml::table root;
-		root.insert("panels", std::move(panels));
+		EditorState state;
+		m_panels->SaveState(state.Panels);
 		if (const std::string& scene = m_game->GetWorld().GetSourcePath(); !scene.empty())
 		{
-			root.insert("scene", scene);
+			state.Scene = scene;
 		}
-
-		std::error_code ec;
-		fs::create_directories(path.parent_path(), ec);
-
-		std::ofstream out(path, std::ios::trunc);
-		if (out)
-		{
-			out << koi::utils::TomlDocument(root);
-			KOI_LOG(Editor, Debug, "Saved editor state to '{}'", path.string());
-		}
-		else
-		{
-			KOI_LOG(Editor, Error, "Could not write editor state to '{}'", path.string());
-		}
+		state.Write(m_config.StateFile);
 	}
 
 	void EditorApp::HostTick(f32 dt)
@@ -301,7 +254,7 @@ namespace koi::editor
 	{
 		GEngine->GetWindow().SetDropCallback({});
 		GEngine->SetQuitGameHandler({});
-		SaveEditorState();
+		SaveState();
 		ShutdownExtensions();
 		m_context.Shutdown();  // cancels running imports and waits for them
 		m_game->HostShutdown();
