@@ -10,6 +10,7 @@
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Runtime/AppBase.h"
 #include "Koi/Engine/Runtime/Engine.h"
+#include <algorithm>
 #include <format>
 #include <fstream>
 #include <utility>
@@ -109,6 +110,52 @@ name = 'Sun'
 		KOI_LOG(Editor, Info, "Created scene '{}'", virtualPath);
 		m_database->Refresh();
 		Open(virtualPath);
+	}
+
+	void SceneFiles::Save()
+	{
+		ZoneScoped;
+
+		World& world = m_ctx->GetGame()->GetWorld();
+		if (world.GetSourcePath().empty())
+		{
+			KOI_LOG(Editor, Warn, "Nothing to save: the world was not loaded from a scene");
+			m_toasts->Push(ToastKind::Warning, "Nothing to save: the world was not loaded from a scene");
+			return;
+		}
+
+		if (const Result<void> saved = world.Save())
+		{
+			m_toasts->Push(ToastKind::Success, "Scene saved");
+		}
+		else
+		{
+			KOI_LOG(Editor, Error, "Scene save failed: {}", saved.error().Message);
+			m_toasts->Push(ToastKind::Error, "Scene save failed: " + saved.error().Message);
+		}
+	}
+
+	void SceneFiles::Reopen(const std::string& virtualPath)
+	{
+		const std::optional<fs::path> disk = VirtualFileSystem::Get().TryResolveToDisk(virtualPath);
+		if (!disk || !fs::exists(*disk))
+		{
+			KOI_LOG(Editor, Debug, "Last scene '{}' is gone, opening the startup scene", virtualPath);
+			return;
+		}
+		KOI_LOG(Editor, Debug, "Reopening '{}'", virtualPath);
+
+		AppBase* game = m_ctx->GetGame();
+		AppCreateDesc desc = game->GetDesc();
+		const auto listed = std::ranges::find_if(desc.Scenes, [&](const auto& scene) { return scene.second == virtualPath; });
+		if (listed == desc.Scenes.end())
+		{
+			Open(virtualPath);
+			return;
+		}
+
+		desc.StartupScene = listed->first;
+		game->SetDesc(std::move(desc));
 	}
 
 	void SceneFiles::OnTick(f32)

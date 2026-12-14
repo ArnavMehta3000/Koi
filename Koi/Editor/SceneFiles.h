@@ -18,6 +18,9 @@ namespace koi::editor
 
 		void Open(std::string virtualPath);
 		void Create(std::string_view name);   // Writes Content/Scenes/<name>.scene.toml
+		void Save();
+
+		void Reopen(const std::string& virtualPath);
 		void OnTick(f32 dt);
 
 	private:

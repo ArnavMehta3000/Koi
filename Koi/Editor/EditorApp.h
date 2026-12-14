@@ -65,14 +65,12 @@ namespace koi::editor
 		void DrawPlayControls();
 		void DrawOpenSceneMenu();
 		void DrawNewSceneModal();
-		void SaveScene();
 		void Cook();
 
 		// Per-project editor state in <project>/.koi/Editor.toml, one [panels.<Name>] table per panel
 		[[nodiscard]] fs::path EditorStatePath() const;
 		[[nodiscard]] toml::table ReadEditorState() const;
 		void LoadEditorState(const toml::table& state);
-		void ReopenLastScene(const toml::table& state);
 		void SaveEditorState() const;
 
 	private:

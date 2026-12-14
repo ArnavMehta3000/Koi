@@ -32,7 +32,6 @@
 #include "Koi/Engine/Graphics/RenderWindow.h"
 #include "Koi/Engine/RHI/CommandList.h"
 #include "Koi/Engine/RHI/Device.h"
-#include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Platform/Window.h"
@@ -40,7 +39,6 @@
 #include "Koi/Engine/Runtime/Engine.h"
 #include "Koi/Engine/Core/Serializer.h"
 
-#include <algorithm>
 #include <format>
 #include <fstream>
 #include <IconsFontAwesome6.h>
@@ -124,7 +122,7 @@ namespace koi::editor
 		m_commands->Register({ .Id = "file.new_scene", .Label = "New Scene...", .Icon = ICON_FA_FILE_CIRCLE_PLUS,
 			.Execute = [this] { m_openNewScene = true; }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.save", .Label = "Save Scene", .Icon = ICON_FA_FLOPPY_DISK, .Shortcut = ImGuiMod_Ctrl | ImGuiKey_S,
-			.Execute = [this] { SaveScene(); }, .CanExecute = editing });
+			.Execute = [this] { m_scenes->Save(); }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.cook", .Label = "Cook", .Icon = ICON_FA_BOX,
 			.Execute = [this] { m_pendingCook = true; }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.exit", .Label = "Exit", .Icon = ICON_FA_RIGHT_FROM_BRACKET,
@@ -161,7 +159,10 @@ namespace koi::editor
 	{
 		Setup();
 		const toml::table state = ReadEditorState();
-		ReopenLastScene(state);
+		if (const std::optional<std::string> last = state["scene"].value<std::string>())
+		{
+			m_scenes->Reopen(*last);
+		}
 
 		m_game->HostInit();
 		StartExtensions();
@@ -219,31 +220,6 @@ namespace koi::editor
 		// Every panel loads, even from nothing, so each can fall back to its own defaults
 		const toml::table* panels = state["panels"].as_table();
 		m_panels->LoadState(panels ? *panels : toml::table{});
-	}
-
-	void EditorApp::ReopenLastScene(const toml::table& state)
-	{
-		const std::optional<std::string> last = state["scene"].value<std::string>();
-		if (!last) return;
-
-		const std::optional<fs::path> disk = VirtualFileSystem::Get().TryResolveToDisk(*last);
-		if (!disk || !fs::exists(*disk))
-		{
-			KOI_LOG(Editor, Debug, "Last scene '{}' is gone, opening the startup scene", *last);
-			return;
-		}
-		KOI_LOG(Editor, Debug, "Reopening '{}'", *last);
-
-		AppCreateDesc desc = m_game->GetDesc();
-		const auto listed = std::ranges::find_if(desc.Scenes, [&](const auto& scene) { return scene.second == *last; });
-		if (listed == desc.Scenes.end())
-		{
-			m_scenes->Open(*last);
-			return;
-		}
-
-		desc.StartupScene = listed->first;
-		m_game->SetDesc(std::move(desc));
 	}
 
 	void EditorApp::SaveEditorState() const
@@ -529,29 +505,6 @@ namespace koi::editor
 			const ImRect bar = ImGui::GetCurrentWindow()->Rect();
 			ImGui::GetForegroundDrawList(ImGui::GetWindowViewport())->AddLine(ImVec2(bar.Min.x, bar.Max.y - 1.0f), ImVec2(bar.Max.x, bar.Max.y - 1.0f),
 				ImGui::GetColorU32(state == PlayState::Playing ? palette.Playing : palette.Paused), 2.0f);
-		}
-	}
-
-	void EditorApp::SaveScene()
-	{
-		ZoneScoped;
-
-		World& world = m_game->GetWorld();
-		if (world.GetSourcePath().empty())
-		{
-			KOI_LOG(Editor, Warn, "Nothing to save: the world was not loaded from a scene");
-			m_toasts->Push(ToastKind::Warning, "Nothing to save: the world was not loaded from a scene");
-			return;
-		}
-
-		if (const Result<void> saved = world.Save())
-		{
-			m_toasts->Push(ToastKind::Success, "Scene saved");
-		}
-		else
-		{
-			KOI_LOG(Editor, Error, "Scene save failed: {}", saved.error().Message);
-			m_toasts->Push(ToastKind::Error, "Scene save failed: " + saved.error().Message);
 		}
 	}
 
