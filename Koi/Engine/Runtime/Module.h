@@ -5,25 +5,27 @@
 
 namespace koi
 {
-	// A module is a struct with kName + a static Register(); an editor half, if any, is a nested `Editor` type
+	struct Registries;
+
+	// A module is a struct with kName + a static Register(Registries&); an editor half, if any, is a nested `Editor` type
 	template<typename M>
-	concept Module = requires
+	concept Module = requires(Registries& r)
 	{
 		{ M::kName } -> std::convertible_to<std::string_view>;
-		M::Register();
+		M::Register(r);
 	};
 
 	template<Module... Ms>
 	struct ModuleList
 	{
-		static void Register() { (RegisterOne<Ms>(), ...); }
+		static void Register(Registries& r) { (RegisterOne<Ms>(r), ...); }
 
 	private:
 		template<Module M>
-		static void RegisterOne()
+		static void RegisterOne(Registries& r)
 		{
 			KOI_LOG(Engine, Debug, "Registering module '{}'", std::string_view(M::kName));
-			M::Register();
+			M::Register(r);
 		}
 	};
 }

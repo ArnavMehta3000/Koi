@@ -94,7 +94,7 @@ add_deps("Koi.Module.Physics")
 
 ```cpp
 using Modules = koi::ModuleList<koi::PhysicsModule>;
-void OnRegisterModules() override { Modules::Register(); }
+void OnRegister(koi::Registries& r) override { Modules::Register(r); }  // after the game's own types
 ```
 
 Then call `koi::editor::EditorModules<MyGameApp::Modules>::Register(ctx)` from your editor extension to get its editor half. `Projects/Sandbox` does all three.

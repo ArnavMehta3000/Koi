@@ -13,9 +13,7 @@ public:
 	explicit SandboxApp(std::string startScene);
 
 	void HostInit() override;
-	void OnRegisterComponents(koi::ComponentRegistry& components) override;
-	void OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers) override;
-	void OnRegisterModules() override { Modules::Register(); }
+	void OnRegister(koi::Registries& r) override;
 	void OnTick(koi::f32 dt) override;
 	void OnBeginPlay() override;
 	void OnSceneLoaded(std::string_view name) override;

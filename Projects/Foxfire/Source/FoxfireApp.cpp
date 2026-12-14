@@ -1,10 +1,9 @@
 #include "FoxfireApp.h"
 #include "Components/CameraController.h"
 #include "Components/FoxController.h"
-#include "Koi/Engine/ECS/ComponentRegistry.h"
-#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Runtime/Engine.h"
+#include "Koi/Engine/Runtime/Registries.h"
 
 std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::CommandLine& cmd)
 {
@@ -13,16 +12,13 @@ std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::Command
 
 namespace ff
 {
-	void FoxfireApp::OnRegisterComponents(koi::ComponentRegistry& components)
+	void FoxfireApp::OnRegister(koi::Registries& r)
 	{
-		components.Register<koi::ComponentType<FoxController>>(50);
-		components.Register<koi::ComponentType<CameraController>>(51);
-	}
+		r.Components.Register<koi::ComponentType<FoxController>>(50);
+		r.Components.Register<koi::ComponentType<CameraController>>(51);
 
-	void FoxfireApp::OnRegisterSystems(koi::SystemRegistry& systems, [[maybe_unused]] koi::ObserverRegistry& observers)
-	{
-		systems.Register<FoxControllerSystem>();
-		systems.Register<CameraControllerSystem>();
+		r.Systems.Register<FoxControllerSystem>();
+		r.Systems.Register<CameraControllerSystem>();
 	}
 
 	void FoxfireApp::OnTick(koi::f32 /*dt*/)

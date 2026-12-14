@@ -1,12 +1,9 @@
 #include "SurfApp.h"
 #include "Components/Obstacle.h"
 #include "Components/PlayerMover.h"
-#include "Koi/Engine/Runtime/Engine.h"
-#include "Koi/Engine/ECS/ComponentRegistry.h"
-#include "Koi/Engine/ECS/ObserverRegistry.h"
-#include "Koi/Engine/ECS/PrefabRegistry.h"
-#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Platform/InputManager.h"
+#include "Koi/Engine/Runtime/Engine.h"
+#include "Koi/Engine/Runtime/Registries.h"
 
 std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::CommandLine& cmd)
 {
@@ -15,22 +12,19 @@ std::unique_ptr<koi::AppBase> koi::AppBase::Create([[maybe_unused]] koi::Command
 
 namespace game
 {
-	void SurfApp::OnRegisterComponents(koi::ComponentRegistry& components)
+	void SurfApp::OnRegister(koi::Registries& r)
 	{
-		components.Register<koi::ComponentType<PlayerMover>>(50);
-		components.Register<koi::ComponentType<Obstacle>>(51);
-		components.Register<koi::ComponentType<ObstacleSpawner>>(52);
+		r.Components.Register<koi::ComponentType<PlayerMover>>(50);
+		r.Components.Register<koi::ComponentType<Obstacle>>(51);
+		r.Components.Register<koi::ComponentType<ObstacleSpawner>>(52);
+		r.Prefabs.Register<ObstaclePrefab>();
 
-		GetEngine()->GetRegistry<koi::PrefabRegistry>().Register<ObstaclePrefab>();
-	}
+		r.Systems.Register<PlayerMoverSystem>();
+		r.Systems.Register<ObstacleSpawnSystem>();
+		r.Systems.Register<ObstacleMoveSystem>();
+		r.Observers.Register<ObstacleHitObserver>();
 
-	void SurfApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
-	{
-		systems.Register<PlayerMoverSystem>();
-		systems.Register<ObstacleSpawnSystem>();
-		systems.Register<ObstacleMoveSystem>();
-
-		observers.Register<ObstacleHitObserver>();
+		Modules::Register(r);
 	}
 
 	void SurfApp::OnTick([[maybe_unused]] koi::f32 dt)

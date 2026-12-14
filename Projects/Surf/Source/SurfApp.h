@@ -10,9 +10,7 @@ namespace game
 	public:
 		using Modules = koi::ModuleList<koi::PhysicsModule>;
 
-		void OnRegisterComponents(koi::ComponentRegistry& components) override;
-		void OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers) override;
-		void OnRegisterModules() override { Modules::Register(); }
+		void OnRegister(koi::Registries& r) override;
 		void OnTick(koi::f32 dt) override;
 	};
 }

@@ -6,12 +6,14 @@ KOI_LOG_CATEGORY_IN(Physics, Engine)
 
 namespace koi
 {
+	struct Registries;
+
 	struct PhysicsModule
 	{
 		static constexpr std::string_view kName = "Physics";
 
 		struct Editor;
 
-		static void Register();
+		static void Register(Registries& r);
 	};
 }

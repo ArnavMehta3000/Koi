@@ -2,14 +2,12 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/Config.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
-#include "Koi/Engine/ECS/ComponentRegistry.h"
-#include "Koi/Engine/ECS/ObserverRegistry.h"
-#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/ECS/World.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Runtime/Engine.h"
+#include "Koi/Engine/Runtime/Registries.h"
 #include <utility>
 
 namespace koi
@@ -31,9 +29,14 @@ namespace koi
 	{
 		KOI_LOG(Engine, Debug, "Initializing application: {}", m_desc.AppName);
 
-		OnRegisterComponents(m_engine->GetRegistry<ComponentRegistry>());
-		OnRegisterSystems(m_engine->GetRegistry<SystemRegistry>(), m_engine->GetRegistry<ObserverRegistry>());
-		OnRegisterModules();
+		Registries registries
+		{
+			.Components = m_engine->GetRegistry<ComponentRegistry>(),
+			.Systems    = m_engine->GetRegistry<SystemRegistry>(),
+			.Observers  = m_engine->GetRegistry<ObserverRegistry>(),
+			.Prefabs    = m_engine->GetRegistry<PrefabRegistry>(),
+		};
+		OnRegister(registries);
 
 		// A World builds its systems on construction (World::BuildSystems)
 		//   so it comes after every registration

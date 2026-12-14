@@ -8,6 +8,7 @@
 #include "Koi/Engine/Platform/InputManager.h"
 #include "Koi/Engine/Runtime/CommandLine.h"
 #include "Koi/Engine/Runtime/Engine.h"
+#include "Koi/Engine/Runtime/Registries.h"
 #include <utility>
 
 KOI_LOG_CATEGORY(Sandbox);
@@ -61,17 +62,16 @@ void SandboxApp::HostInit()
 	AppBase::HostInit();
 }
 
-void SandboxApp::OnRegisterComponents(koi::ComponentRegistry& components)
+void SandboxApp::OnRegister(koi::Registries& r)
 {
-	RegisterSpinComponent(components);
-	RegisterPlayerControllerComponent(components);
-}
+	RegisterSpinComponent(r.Components);
+	RegisterPlayerControllerComponent(r.Components);
 
-void SandboxApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)
-{
-	RegisterSpinSystem(systems);
-	RegisterPlayerControllerSystem(systems);
-	RegisterTravellerObserver(observers);
+	RegisterSpinSystem(r.Systems);
+	RegisterPlayerControllerSystem(r.Systems);
+	RegisterTravellerObserver(r.Observers);
+
+	Modules::Register(r);
 }
 
 void SandboxApp::OnTick(koi::f32 /*dt*/)
