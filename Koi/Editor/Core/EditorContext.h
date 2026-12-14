@@ -22,6 +22,7 @@ namespace koi::editor
 	class SceneFiles;
 	class CommandRegistry;
 	class Grid;
+	class SceneGizmos;
 	class PanelManager;
 
 	template<typename... Ts>
@@ -36,7 +37,7 @@ namespace koi::editor
 		static consteval std::size_t IndexOf()
 		{
 			std::size_t index = 0;
-			((std::is_same_v<T, Ts> ? false : (++index, true)) && ...);
+			(void)((std::is_same_v<T, Ts> ? false : (++index, true)) && ...);
 			return index;
 		}
 	};
@@ -53,6 +54,7 @@ namespace koi::editor
 		SceneFiles,
 		CommandRegistry,
 		Grid,
+		SceneGizmos,
 		PanelManager>;
 
 	class EditorContext : public NonCopyable, public NonMovable
