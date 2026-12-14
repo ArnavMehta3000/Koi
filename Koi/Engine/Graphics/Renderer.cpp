@@ -142,7 +142,7 @@ namespace koi
 		});
 #endif
 
-		m_mainScene = std::make_unique<ViewRenderer>(*this, "Deferred");
+		m_mainScene = std::make_unique<ViewRenderer>(*this, "Main", "Deferred");
 		m_mainScene->SetCapture(&m_capture);
 	}
 

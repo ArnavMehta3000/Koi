@@ -11,8 +11,9 @@
 
 namespace koi
 {
-	ViewRenderer::ViewRenderer(Renderer& renderer, std::string_view pipeline)
+	ViewRenderer::ViewRenderer(Renderer& renderer, std::string_view name, std::string_view pipeline)
 		: m_renderer(&renderer)
+		, m_name(name)
 	{
 		m_graph.Init(renderer.GetDevice(), renderer.GetPipelineCache());
 		m_viewConstants.Init(renderer.GetDevice(), BufferUsage::Constant, 1, "ViewConstants");
@@ -39,6 +40,7 @@ namespace koi
 			return;
 		}
 
+		const std::string_view action = m_pipeline.empty() ? "built" : m_pipeline == pipeline ? "rebuilt (view extensions changed)" : "switched to";
 		if (!m_pipeline.empty())
 		{
 			m_renderer->Dequeue(*this);
@@ -51,7 +53,7 @@ namespace koi
 		m_extensionGeneration = m_renderer->GetViewExtensionGeneration();
 		build(*m_renderer, m_features);
 		m_renderer->ApplyViewExtensions(m_features, m_pipeline);
-		KOI_LOG(Render, Debug, "Built pipeline '{}': {}", m_pipeline, m_features.Names());
+		KOI_LOG(Render, Debug, "View '{}' {} pipeline '{}': {}", m_name, action, m_pipeline, m_features.Names());
 	}
 
 	void ViewRenderer::Submit(const RenderView& view, const RenderScene& scene)

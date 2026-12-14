@@ -17,7 +17,7 @@ namespace koi
 	class ViewRenderer : NonCopyable, NonMovable
 	{
 	public:
-		ViewRenderer(Renderer& renderer, std::string_view pipeline);
+		ViewRenderer(Renderer& renderer, std::string_view name, std::string_view pipeline);
 		~ViewRenderer();
 
 		void SetPipeline(std::string_view pipeline);
@@ -41,6 +41,7 @@ namespace koi
 
 	private:
 		Renderer*      m_renderer = nullptr;
+		std::string    m_name;
 		std::string    m_pipeline;
 		FeatureList    m_features;
 		RenderGraph    m_graph;

@@ -62,7 +62,7 @@ namespace koi::editor
 
 		if (!m_viewRenderer)
 		{
-			m_viewRenderer = std::make_unique<ViewRenderer>(*m_renderer, "Deferred");
+			m_viewRenderer = std::make_unique<ViewRenderer>(*m_renderer, kInfo.Name, "Deferred");
 		}
 		m_viewRenderer->Submit(RenderView{ .Camera = &m_camera, .Target = *target }, m_preview.GetRenderScene());
 	}
