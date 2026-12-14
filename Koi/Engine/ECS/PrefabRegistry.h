@@ -13,8 +13,6 @@ namespace koi
 	public:
 		using Factory = std::unique_ptr<IPrefabTemplate>(*)();
 
-		[[nodiscard]] static PrefabRegistry& Get();
-
 		template<std::derived_from<IPrefabTemplate> P>
 		void Register()
 		{

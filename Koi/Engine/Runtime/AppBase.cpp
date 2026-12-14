@@ -14,23 +14,16 @@
 
 namespace koi
 {
-	AppBase* AppBase::s_instance = nullptr;
-
-	AppBase& AppBase::Get()
-	{
-		return *s_instance;
-	}
-
 	AppBase::AppBase()
+		: m_engine(GEngine)
 	{
-		KOI_ASSERT(s_instance == nullptr, "Application already exists!");
-		s_instance = this;
-		m_engine = &Engine::Get();
+		KOI_ASSERT(m_engine->m_app == nullptr, "Application already exists!");
+		m_engine->m_app = this;
 	}
 
 	AppBase::~AppBase()
 	{
-		s_instance = nullptr;
+		m_engine->m_app = nullptr;
 		m_engine = nullptr;
 	}
 
@@ -38,8 +31,8 @@ namespace koi
 	{
 		KOI_LOG(Engine, Debug, "Initializing application: {}", m_desc.AppName);
 
-		OnRegisterComponents(ComponentRegistry::Get());
-		OnRegisterSystems(SystemRegistry::Get(), ObserverRegistry::Get());
+		OnRegisterComponents(m_engine->GetRegistry<ComponentRegistry>());
+		OnRegisterSystems(m_engine->GetRegistry<SystemRegistry>(), m_engine->GetRegistry<ObserverRegistry>());
 		OnRegisterModules();
 
 		// A World builds its systems on construction (World::BuildSystems)

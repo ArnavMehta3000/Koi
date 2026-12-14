@@ -2,6 +2,7 @@
 #include "Koi/Engine/ECS/PrefabRegistry.h"
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include <toml++/toml.hpp>
+#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
@@ -29,7 +30,7 @@ namespace koi
 		}
 
 		const std::string className = (*source->File)["class"].value_or(std::string());
-		if (!PrefabRegistry::Get().Contains(className))
+		if (!GEngine->GetRegistry<PrefabRegistry>().Contains(className))
 		{
 			return Error::Make("its class '{}' isn't a registered prefab", className);
 		}
@@ -38,7 +39,7 @@ namespace koi
 
 	PrefabTemplate AssetTraits<PrefabTemplate>::Upload(GfxDevice&, const Source& source)
 	{
-		PrefabTemplate out{ PrefabRegistry::Get().Create((*source.File)["class"].value_or(std::string())) };
+		PrefabTemplate out{ GEngine->GetRegistry<PrefabRegistry>().Create((*source.File)["class"].value_or(std::string())) };
 		out.Data->Load(*source.File, source.Path);
 		return out;
 	}

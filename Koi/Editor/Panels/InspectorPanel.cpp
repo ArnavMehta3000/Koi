@@ -13,6 +13,7 @@
 #include <format>
 #include <string>
 #include <vector>
+#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi::editor
 {
@@ -64,7 +65,7 @@ namespace koi::editor
 
 	void InspectorPanel::DrawAddComponentMenu(Entity e)
 	{
-		const auto all = ComponentRegistry::Get().All();
+		const auto all = GEngine->GetRegistry<ComponentRegistry>().All();
 
 		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
 		ImGui::SetNextItemWidth(-FLT_MIN);
@@ -178,7 +179,7 @@ namespace koi::editor
 		ImGui::Separator();
 		ImGui::Spacing();
 
-		for (const std::unique_ptr<IComponentType>& type : ComponentRegistry::Get().All())
+		for (const std::unique_ptr<IComponentType>& type : GEngine->GetRegistry<ComponentRegistry>().All())
 		{
 			if (!type->Has(selected)) continue;
 

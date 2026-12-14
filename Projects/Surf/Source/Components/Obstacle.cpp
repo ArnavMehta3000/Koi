@@ -3,6 +3,7 @@
 #include "Koi/Engine/Math/Scalar.h"
 #include "Koi/Engine/Runtime/AppBase.h"
 #include <algorithm>
+#include "Koi/Engine/Runtime/Engine.h"
 
 KOI_LOG_CATEGORY(ObstacleSpawner);
 
@@ -49,7 +50,7 @@ namespace game
 		if (event.Other && event.Other.Has<PlayerMover>())
 		{
 			KOI_LOG(ObstacleSpawner, Info, "Player hit an obstacle, restarting");
-			koi::AppBase::Get().LoadScene("Main");
+			koi::GEngine->GetApp().LoadScene("Main");
 		}
 	}
 

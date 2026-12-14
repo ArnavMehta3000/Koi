@@ -9,8 +9,6 @@ namespace koi
 	class ComponentRegistry
 	{
 	public:
-		[[nodiscard]] static ComponentRegistry& Get();
-
 		void Register(std::unique_ptr<IComponentType> type);
 
 		template <typename T, typename... Args>

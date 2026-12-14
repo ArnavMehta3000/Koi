@@ -2,12 +2,6 @@
 
 namespace koi
 {
-	SystemRegistry& SystemRegistry::Get()
-	{
-		static SystemRegistry s_instance;
-		return s_instance;
-	}
-
 	std::vector<std::unique_ptr<ISystem>> SystemRegistry::Instantiate() const
 	{
 		std::vector<std::unique_ptr<ISystem>> systems;

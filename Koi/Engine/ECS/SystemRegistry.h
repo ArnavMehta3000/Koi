@@ -7,8 +7,6 @@ namespace koi
 	class SystemRegistry
 	{
 	public:
-		[[nodiscard]] static SystemRegistry& Get();
-
 		template<typename T, typename... Args>
 		void Register(Args&&... args)
 		{

@@ -2,12 +2,6 @@
 
 namespace koi
 {
-	ObserverRegistry& ObserverRegistry::Get()
-	{
-		static ObserverRegistry s_instance;
-		return s_instance;
-	}
-
 	std::vector<std::unique_ptr<IObserver>> ObserverRegistry::Instantiate() const
 	{
 		std::vector<std::unique_ptr<IObserver>> observers;

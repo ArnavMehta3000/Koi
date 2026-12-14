@@ -13,12 +13,6 @@ namespace koi
 		GfxDevice&                  Device()  { return Engine::Get().GetSubsystem<Renderer>().GetDevice(); }
 	}
 
-	PrefabRegistry& PrefabRegistry::Get()
-	{
-		static PrefabRegistry s_instance;
-		return s_instance;
-	}
-
 	void PrefabRegistry::Register(std::string_view className, Factory factory)
 	{
 		if (Contains(className))

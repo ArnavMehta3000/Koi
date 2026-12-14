@@ -21,7 +21,7 @@ namespace game
 		components.Register<koi::ComponentType<Obstacle>>(51);
 		components.Register<koi::ComponentType<ObstacleSpawner>>(52);
 
-		koi::PrefabRegistry::Get().Register<ObstaclePrefab>();
+		GetEngine()->GetRegistry<koi::PrefabRegistry>().Register<ObstaclePrefab>();
 	}
 
 	void SurfApp::OnRegisterSystems(koi::SystemRegistry& systems, koi::ObserverRegistry& observers)

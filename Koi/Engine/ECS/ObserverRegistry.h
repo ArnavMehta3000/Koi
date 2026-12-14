@@ -7,8 +7,6 @@ namespace koi
 	class ObserverRegistry
 	{
 	public:
-		[[nodiscard]] static ObserverRegistry& Get();
-
 		template<typename T, typename... Args>
 		void Register(Args&&... args)
 		{

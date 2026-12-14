@@ -3,6 +3,9 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/ComponentRegistry.h"
+#include "Koi/Engine/ECS/ObserverRegistry.h"
+#include "Koi/Engine/ECS/PrefabRegistry.h"
+#include "Koi/Engine/ECS/SystemRegistry.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/Platform/InputManager.h"
@@ -17,6 +20,11 @@ namespace koi
 	template<> Renderer&      Engine::GetSubsystem<Renderer>()      { return *m_renderer; }
 	template<> AssetRegistry& Engine::GetSubsystem<AssetRegistry>() { return *m_assets;   }
 
+	template<> ComponentRegistry& Engine::GetRegistry<ComponentRegistry>() { return *m_components; }
+	template<> SystemRegistry&    Engine::GetRegistry<SystemRegistry>()    { return *m_systems;    }
+	template<> ObserverRegistry&  Engine::GetRegistry<ObserverRegistry>()  { return *m_observers;  }
+	template<> PrefabRegistry&    Engine::GetRegistry<PrefabRegistry>()    { return *m_prefabs;    }
+
 	namespace
 	{
 		void Timed(std::string_view what, auto&& func)
@@ -28,20 +36,24 @@ namespace koi
 		}
 	}
 
-	Engine* Engine::s_instance = nullptr;
+	Engine* GEngine = nullptr;
 
 	Engine& Engine::Get()
 	{
-		return *s_instance;
+		return *GEngine;
 	}
 
 	Engine::Engine(const Desc& desc)
 		: m_desc(desc)
+		, m_components(std::make_unique<ComponentRegistry>())
+		, m_systems(std::make_unique<SystemRegistry>())
+		, m_observers(std::make_unique<ObserverRegistry>())
+		, m_prefabs(std::make_unique<PrefabRegistry>())
 	{
 		ZoneScoped;
 
-		KOI_ASSERT(s_instance == nullptr, "Engine already initialized");
-		s_instance = this;
+		KOI_ASSERT(GEngine == nullptr, "Engine already initialized");
+		GEngine = this;
 
 		KOI_LOG(Engine, Debug, "Engine initializing");
 
@@ -49,7 +61,7 @@ namespace koi
 		Timed("Created the renderer", [&] { m_renderer = std::make_unique<Renderer>(); });
 		m_assets = std::make_unique<AssetRegistry>();
 
-		ComponentRegistry::Get().RegisterEngineComponents();
+		m_components->RegisterEngineComponents();
 	}
 
 	Engine::~Engine()
@@ -67,7 +79,7 @@ namespace koi
 		m_window.reset();
 		KOI_LOG(Engine, Debug, "Engine shut down after {:.4f}s ({} frames)", GetStats().TotalTime, GetStats().FrameCount);
 
-		s_instance = nullptr;
+		GEngine = nullptr;
 	}
 
 	void Engine::RunApp(IAppHost& host)

@@ -6,17 +6,18 @@
 #include "Koi/Engine/Core/ReflectSerializer.h"
 #include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/SystemRegistry.h"
+#include "Koi/Engine/Runtime/Engine.h"
 
 namespace koi
 {
 	void PhysicsModule::Register()
 	{
-		ComponentRegistry& components = ComponentRegistry::Get();
+		ComponentRegistry& components = GEngine->GetRegistry<ComponentRegistry>();
 		components.Register<ComponentType<PhysicsSettings>>(45);
 		components.Register<ComponentType<RigidBody>>(46);
 		components.Register<ComponentType<Collider>>(47);
 
-		SystemRegistry& systems = SystemRegistry::Get();
+		SystemRegistry& systems = GEngine->GetRegistry<SystemRegistry>();
 		systems.Register<PhysicsSystem>();
 #if KOI_DEBUG_DRAW
 		systems.Register<PhysicsDebugDrawSystem>();

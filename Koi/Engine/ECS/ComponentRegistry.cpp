@@ -122,12 +122,6 @@ namespace koi
 		return MaterialRef{ Cache<Material>().Acquire(Device(), ReadAssetRef(*table, "material")) };
 	}
 
-	ComponentRegistry& ComponentRegistry::Get()
-	{
-		static ComponentRegistry s_instance;
-		return s_instance;
-	}
-
 	void ComponentRegistry::Register(std::unique_ptr<IComponentType> type)
 	{
 		if (!type) return;

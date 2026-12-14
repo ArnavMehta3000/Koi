@@ -100,7 +100,7 @@ namespace koi
 
 	void World::BuildSystems()
 	{
-		m_systems = SystemRegistry::Get().Instantiate();
+		m_systems = GEngine->GetRegistry<SystemRegistry>().Instantiate();
 		for (const std::unique_ptr<ISystem>& system : m_systems)
 		{
 			system->Build(*this);
@@ -111,7 +111,7 @@ namespace koi
 
 	void World::BuildObservers()
 	{
-		m_observers = ObserverRegistry::Get().Instantiate();
+		m_observers = GEngine->GetRegistry<ObserverRegistry>().Instantiate();
 		for (const std::unique_ptr<IObserver>& observer : m_observers)
 		{
 			observer->Build(*this);
@@ -223,7 +223,7 @@ namespace koi
 		std::vector<PendingParent> pendingParents;
 		std::unordered_map<i64, Entity> byId;
 
-		const auto components = ComponentRegistry::Get().All();
+		const auto components = GEngine->GetRegistry<ComponentRegistry>().All();
 		u32 index = 0;
 		for (const toml::node& node : *entities)
 		{
@@ -259,7 +259,7 @@ namespace koi
 			// A sub-table no component claims is usually a renamed key
 			for (const auto& [key, value] : *entityTable)
 			{
-				if (!value.is_table() || ComponentRegistry::Get().Find(key.str())) continue;
+				if (!value.is_table() || GEngine->GetRegistry<ComponentRegistry>().Find(key.str())) continue;
 				KOI_LOG(Scene, Warn, "Scene entity '{}' has unknown component table '{}'; it will not be loaded or saved", name, key.str());
 			}
 
@@ -378,7 +378,7 @@ namespace koi
 			ids.emplace(e.GetId(), static_cast<i64>(ids.size()));
 		}
 
-		const auto components = ComponentRegistry::Get().All();
+		const auto components = GEngine->GetRegistry<ComponentRegistry>().All();
 		for (const Entity e : ordered)
 		{
 			toml::table entity;
