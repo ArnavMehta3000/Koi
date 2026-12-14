@@ -68,6 +68,17 @@ namespace koi
 			return entry ? &entry->Resource : nullptr;
 		}
 
+		// The caller releases what it gets back either way, so the fallback is handed out
+		// with a reference of its own rather than shared off the one the cache holds
+		[[nodiscard]] AssetHandle<T> AcquireFallback()
+		{
+			Entry* entry = m_pool.Get(m_fallback);
+			if (!entry) return {};
+
+			++entry->RefCount;
+			return m_fallback;
+		}
+
 		// Stands in for anything that fails to resolve or load. Pinned
 		void SetFallback(AssetHandle<T> handle)
 		{
@@ -120,7 +131,7 @@ namespace koi
 		}
 
 		// Drops one reference. The last one queues the asset for Collect
-		void Release(GfxDevice& /*device*/, AssetHandle<T> handle)
+		void Release(AssetHandle<T> handle)
 		{
 			Entry* entry = m_pool.Get(handle);
 			if (!entry) return;
@@ -251,17 +262,6 @@ namespace koi
 			m_handleByKey.erase(entry->Key);
 			AssetTraits<T>::Destroy(device, entry->Resource);
 			m_pool.Erase(handle);
-		}
-
-		// The caller releases what it gets back either way, so the fallback is handed out
-		// with a reference of its own rather than shared off the one the cache holds
-		AssetHandle<T> AcquireFallback()
-		{
-			Entry* entry = m_pool.Get(m_fallback);
-			if (!entry) return {};
-
-			++entry->RefCount;
-			return m_fallback;
 		}
 
 		AssetHandle<T> Insert(GfxDevice& device, const AssetKey& key, const typename AssetTraits<T>::Source& source)

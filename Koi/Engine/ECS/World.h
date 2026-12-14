@@ -109,7 +109,6 @@ namespace koi
 		void SwapScene(const toml::table& scene, std::string_view sourcePath);
 		void StartSystems();
 		void StopSystems();
-		void ConfigureComponentHooks();
 		void BuildSystems();
 		void BuildObservers();
 

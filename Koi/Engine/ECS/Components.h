@@ -6,18 +6,18 @@
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/Core/UUID.h"
 #include "Koi/Engine/Math/MathTypes.h"
+#include "Koi/Engine/Resources/AssetRef.h"
 #include <string_view>
 #include <variant>
 #include <vector>
 
 namespace koi
 {
-	struct MeshRef
+	struct MeshRef : AssetRef<GPUMesh>
 	{
-		static constexpr std::string_view kKey = "Mesh";
-		static constexpr std::string_view kCategory = "Rendering";
-
-		MeshHandle Handle;  // the source path lives in the mesh AssetCache, not per entity
+		static constexpr std::string_view kKey          = "Mesh";
+		static constexpr std::string_view kCategory     = "Rendering";
+		static constexpr std::string_view kDefaultAsset = "engine://Content/Meshes/Box.kmesh";
 	};
 
 	// Position in the scene file, which is also the outliner order
@@ -27,12 +27,11 @@ namespace koi
 	};
 
 	// Overrides every material slot of the entity's mesh with one material asset
-	struct MaterialRef
+	struct MaterialRef : AssetRef<Material>
 	{
-		static constexpr std::string_view kKey = "Material";
-		static constexpr std::string_view kCategory = "Rendering";
-
-		MaterialHandle Handle;
+		static constexpr std::string_view kKey          = "Material";
+		static constexpr std::string_view kCategory     = "Rendering";
+		static constexpr std::string_view kDefaultAsset = "engine://Content/Materials/Default.kmat";
 	};
 
 	struct AnimatorBlendEntry

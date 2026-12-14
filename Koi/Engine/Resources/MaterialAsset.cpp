@@ -50,7 +50,7 @@ namespace koi
 		});
 	}
 
-	void Material::Release(GfxDevice& device)
+	void Material::Release()
 	{
 		GEngine->GetSubsystem<Renderer>().GetMaterialTable().Free(TableSlot);
 		TableSlot = MaterialTable::kFallbackSlot;
@@ -58,7 +58,7 @@ namespace koi
 		AssetCache<GPUTexture>& textures = GEngine->GetSubsystem<AssetRegistry>().Cache<GPUTexture>();
 		for (GPUTextureHandle& handle : Textures)
 		{
-			textures.Release(device, handle);
+			textures.Release(handle);
 			handle = {};
 		}
 	}
@@ -127,8 +127,8 @@ namespace koi
 		return material;
 	}
 
-	void AssetTraits<Material>::Destroy(GfxDevice& device, Material& resource)
+	void AssetTraits<Material>::Destroy(GfxDevice& /*device*/, Material& resource)
 	{
-		resource.Release(device);
+		resource.Release();
 	}
 }

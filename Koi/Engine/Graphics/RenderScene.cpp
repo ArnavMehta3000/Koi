@@ -35,7 +35,7 @@ namespace koi
 	{
 		if (!m_skyImage) return;
 
-		m_assets->Cache<GPUTexture>().Release(*m_device, m_skyImage);
+		m_assets->Cache<GPUTexture>().Release(m_skyImage);
 	}
 
 	void RenderScene::SyncSky()
@@ -56,7 +56,7 @@ namespace koi
 
 			if (m_skyImage)
 			{
-				textures.Release(*m_device, std::exchange(m_skyImage, {}));
+				textures.Release(std::exchange(m_skyImage, {}));
 			}
 			m_skyImageId = id;
 
@@ -110,10 +110,10 @@ namespace koi
 		for (RenderObject& object : m_objects.All())
 		{
 			const Entity e = object.Owner;
-			object.Mesh = e.Get<const MeshRef>().Handle;
+			object.Mesh = e.Get<const MeshRef>().GetHandle();
 
 			const MaterialRef* material = e.TryGet<const MaterialRef>();
-			object.Material = material ? material->Handle : MaterialHandle{};
+			object.Material = material ? material->GetHandle() : MaterialHandle{};
 
 			// No WorldTransform until the first propagation; draw it at the origin until then
 			const WorldTransform* world = e.TryGet<const WorldTransform>();

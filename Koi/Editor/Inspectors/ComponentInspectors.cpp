@@ -26,9 +26,6 @@ namespace koi::editor
 		constexpr f32 kRadToDeg = 180.0f / static_cast<f32>(std::numbers::pi);
 		constexpr f32 kDegToRad = static_cast<f32>(std::numbers::pi) / 180.0f;
 
-		AssetCache<GPUMesh>&  Meshes()    { return GEngine->GetSubsystem<AssetRegistry>().Cache<GPUMesh>(); }
-		AssetCache<Material>& Materials() { return GEngine->GetSubsystem<AssetRegistry>().Cache<Material>(); }
-
 		// Bins 1..N-1 as bars (bin 0 is the excluded black pixels), with a line at the average the exposure targets
 		void DrawExposureHistogram(const AutoExposurePass::Stats& stats)
 		{
@@ -116,15 +113,14 @@ namespace koi::editor
 
 		if (!ui::BeginPropertyGrid("##mesh")) return;
 
-		// The old handle was just released, so meshRef is stale - resume next frame
-		if (const auto dropped = AssetRow("Mesh", Meshes().GetPath(meshRef->Handle), AssetKind::Mesh))
+		if (const auto dropped = AssetRow("Mesh", meshRef->GetPath(), AssetKind::Mesh))
 		{
-			ComponentOf<MeshRef>(e).Write(AssetKey(*dropped));
+			ComponentOf<MeshRef>(e).Write(MeshRef{ MeshRef::Load(*dropped) });
 			ui::EndPropertyGrid();
 			return;
 		}
 
-		if (const GPUMesh* mesh = Meshes().Get(meshRef->Handle))
+		if (const GPUMesh* mesh = meshRef->Get())
 		{
 			ui::ReadOnlyProperty("Draw Calls", "%d", static_cast<i32>(mesh->DrawItems.size()));
 			ui::ReadOnlyProperty("Materials", "%d", static_cast<i32>(mesh->Materials.size()));
@@ -139,12 +135,12 @@ namespace koi::editor
 
 		if (!ui::BeginPropertyGrid("##material")) return;
 
-		const auto dropped = AssetRow("Material", Materials().GetPath(ref->Handle), AssetKind::Material);
+		const auto dropped = AssetRow("Material", ref->GetPath(), AssetKind::Material);
 		ui::EndPropertyGrid();
 
 		if (dropped)
 		{
-			ComponentOf<MaterialRef>(e).Write(AssetKey(*dropped));
+			ComponentOf<MaterialRef>(e).Write(MaterialRef{ MaterialRef::Load(*dropped) });
 			return;
 		}
 

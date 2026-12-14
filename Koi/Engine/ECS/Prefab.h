@@ -1,6 +1,6 @@
 #pragma once
 #include "Koi/Engine/Resources/PrefabAsset.h"
-#include "Koi/Engine/ECS/ComponentClone.h"
+#include "Koi/Engine/Resources/AssetRef.h"
 #include "Koi/Engine/ECS/ComponentSerializers.h"
 #include "Koi/Engine/ECS/EntityBuilder.h"
 #include "Koi/Engine/ECS/PrefabRegistry.h"
@@ -20,12 +20,6 @@ namespace koi
 {
 	namespace internal
 	{
-		[[nodiscard]] PrefabHandle           AcquirePrefab(std::string_view idOrPath);
-		[[nodiscard]] PrefabHandle           AddRefPrefab(PrefabHandle handle);
-		void                                 ReleasePrefab(PrefabHandle handle);
-		[[nodiscard]] const IPrefabTemplate* FindPrefab(PrefabHandle handle);
-		[[nodiscard]] std::string            PrefabIdOf(PrefabHandle handle);
-		[[nodiscard]] std::string_view       PrefabPathOf(PrefabHandle handle);
 		void WarnUndeclaredComponents(const toml::table& file, std::string_view path, std::span<const std::string_view> declared);
 	}
 
@@ -50,11 +44,6 @@ namespace koi
 	public:
 		using Staged = PrefabStaged<Cs...>;
 
-		~Prefab() override
-		{
-			std::apply([](auto&... c) { (ComponentClone<std::remove_cvref_t<decltype(c)>>::Drop(c), ...); }, m_defaults);
-		}
-
 		[[nodiscard]] std::string_view Class() const override { return Derived::kKey; }
 
 		void Load(const toml::table& file, std::string_view path) override
@@ -69,7 +58,7 @@ namespace koi
 		template<typename... Args>
 		Entity Instantiate(World& world, Args&&... args) const
 		{
-			Staged staged{ std::apply([](const auto&... c) { return std::tuple{ ComponentClone<std::remove_cvref_t<decltype(c)>>::Copy(c)... }; }, m_defaults) };
+			Staged staged{ m_defaults };
 
 			// If we have a OnSpawn, fire that off here
 			if constexpr (requires { &Derived::OnSpawn; })
@@ -96,7 +85,6 @@ namespace koi
 
 			if (std::optional<C> value = Serializer<C>::Deserialize(*node))
 			{
-				ComponentClone<C>::Drop(out);
 				out = std::move(*value);
 			}
 			else
@@ -111,23 +99,17 @@ namespace koi
 		std::tuple<Transform, Cs...> m_defaults;
 	};
 
-	// One .prefab.toml of class P. Holds a cache reference of its own, so it can sit in any component
+	// One .prefab.toml of class P, so it can sit in any component
 	template<typename P>
 	class PrefabRef
 	{
 	public:
-		PrefabRef() = default;
-		PrefabRef(const PrefabRef& other) : m_handle(internal::AddRefPrefab(other.m_handle)) {}
-		PrefabRef(PrefabRef&& other) noexcept : m_handle(std::exchange(other.m_handle, {})) {}
-		PrefabRef& operator=(PrefabRef other) noexcept { std::swap(m_handle, other.m_handle); return *this; }
-		~PrefabRef() { internal::ReleasePrefab(m_handle); }
-
 		// An asset id, or a virtual path in hand-written files
 		[[nodiscard]] static PrefabRef Load(std::string_view idOrPath)
 		{
 			PrefabRef ref;
-			ref.m_handle = internal::AcquirePrefab(idOrPath);
-			if (ref.m_handle && !ref.Get())
+			ref.m_ref = AssetRef<PrefabTemplate>::Load(idOrPath);
+			if (ref.m_ref && !ref.Get())
 			{
 				KOI_LOG(Assets, Warn, "{} isn't a '{}' prefab", idOrPath, P::kKey);
 				return {};
@@ -137,17 +119,16 @@ namespace koi
 
 		[[nodiscard]] const P* Get() const
 		{
-			const IPrefabTemplate* prefab = internal::FindPrefab(m_handle);
-			return prefab && prefab->Class() == P::kKey ? static_cast<const P*>(prefab) : nullptr;
+			const PrefabTemplate* prefab = m_ref.Get();
+			return prefab && prefab->Data && prefab->Data->Class() == P::kKey ? static_cast<const P*>(prefab->Data.get()) : nullptr;
 		}
 
-		[[nodiscard]] PrefabHandle     GetHandle() const { return m_handle; }
-		[[nodiscard]] std::string_view GetPath()   const { return internal::PrefabPathOf(m_handle); }
+		[[nodiscard]] const AssetRef<PrefabTemplate>& GetAsset() const { return m_ref; }
 		explicit operator bool() const { return Get() != nullptr; }
-		[[nodiscard]] bool operator==(const PrefabRef& other) const { return m_handle == other.m_handle; }
+		bool operator==(const PrefabRef&) const = default;
 
 	private:
-		PrefabHandle m_handle;
+		AssetRef<PrefabTemplate> m_ref;
 	};
 
 	template<typename P, typename... Args>
@@ -168,7 +149,11 @@ namespace koi
 	template<typename P>
 	struct Serializer<PrefabRef<P>>
 	{
-		static std::string Serialize(const PrefabRef<P>& ref) { return internal::PrefabIdOf(ref.GetHandle()); }
+		static std::string Serialize(const PrefabRef<P>& ref)
+		{
+			const UUID id = ref.GetAsset().GetId();
+			return id.is_nil() ? std::string(ref.GetAsset().GetPath()) : utils::ToString(id);
+		}
 
 		static std::optional<PrefabRef<P>> Deserialize(const toml::node& node)
 		{

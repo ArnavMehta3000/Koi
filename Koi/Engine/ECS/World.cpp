@@ -4,7 +4,6 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/Exception.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
-#include "Koi/Engine/ECS/ComponentClone.h"
 #include "Koi/Engine/ECS/ComponentRegistry.h"
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/ECS/EntityBuilder.h"
@@ -75,7 +74,6 @@ namespace koi
 		m_renderScene = std::make_unique<RenderScene>(*m_ecs, *m_assets, device);
 		m_animation   = std::make_unique<AnimationPlayer>(*m_assets, device);
 
-		ConfigureComponentHooks();
 		if (kind == WorldKind::Game)
 		{
 			BuildSystems();
@@ -118,14 +116,6 @@ namespace koi
 			KOI_LOG(ECS, Trace, "Built observer '{}'", observer->Name());
 		}
 		KOI_LOG(ECS, Debug, "Built {} observer(s)", m_observers.size());
-	}
-
-	void World::ConfigureComponentHooks()
-	{
-		// Whatever drops a MeshRef - a removed component, a destroyed entity, a torn-down
-		// world - gives the cache reference back here, so no call site has to remember to
-		m_ecs->OnRemove<MeshRef>([](Entity, MeshRef& mesh) { ComponentClone<MeshRef>::Drop(mesh); });
-		m_ecs->OnRemove<MaterialRef>([](Entity, MaterialRef& material) { ComponentClone<MaterialRef>::Drop(material); });
 	}
 
 	Result<void> World::Load(std::string_view virtualPath)

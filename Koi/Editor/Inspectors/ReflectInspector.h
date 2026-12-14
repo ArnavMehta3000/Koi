@@ -40,7 +40,7 @@ namespace koi::editor
 		template <typename P>
 		bool DrawPrefabRef(const char* id, PrefabRef<P>& value)
 		{
-			const std::string_view path = value.GetPath();
+			const std::string_view path = value.GetAsset().GetPath();
 			const std::string file      = fs::path(path).filename().string();
 			const std::string name      = file.substr(0, file.size() - koi::utils::AssetExtensionOf(file).size());
 

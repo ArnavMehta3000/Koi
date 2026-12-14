@@ -3,14 +3,10 @@
 #include "Koi/Editor/Core/EditorContext.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
-#include "Koi/Engine/Resources/AssetRegistry.h"
 #include "Koi/Engine/Diagnostics/CrashHandler.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/Components.h"
 #include "Koi/Engine/ECS/World.h"
-#include "Koi/Engine/Graphics/GPUMesh.h"
-#include "Koi/Engine/Graphics/Renderer.h"
-#include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Runtime/AppBase.h"
 #include "Koi/Engine/Runtime/Engine.h"
@@ -44,12 +40,8 @@ namespace koi::editor
 			callback();
 		}
 
-		World& world                    = m_ctx->GetGame()->GetWorld();
-		Engine& engine                  = *GEngine;
-		GfxDevice& device               = engine.GetSubsystem<Renderer>().GetDevice();
-		AssetRegistry& assets           = engine.GetSubsystem<AssetRegistry>();
-		AssetCache<GPUMesh>& meshes     = assets.Cache<GPUMesh>();
-		AssetCache<Material>& materials = assets.Cache<Material>();
+		World& world   = m_ctx->GetGame()->GetWorld();
+		Engine& engine = *GEngine;
 
 		m_snapshot     = world.SaveToTable(SaveScope::Snapshot);
 		m_snapshotPath = world.GetSourcePath();
@@ -57,17 +49,8 @@ namespace koi::editor
 		// Hold a reference to everything the snapshot names. Stop tears the world down
 		// before rebuilding it, and without this the last reference to each asset would
 		// drop to zero and the same files would be re-read from disk a moment later
-		world.GetECS().Each<const MeshRef>([&](const MeshRef& mesh)
-		{
-			const AssetKey key = meshes.GetKey(mesh.Handle);
-			if (key) m_pinnedMeshes.push_back(meshes.Acquire(device, key));  // Acquire increases the internal ref-count
-		});
-
-		world.GetECS().Each<const MaterialRef>([&](const MaterialRef& material)
-		{
-			const AssetKey key = materials.GetKey(material.Handle);
-			if (key) m_pinnedMaterials.push_back(materials.Acquire(device, key));  // Acquire increases the internal ref-count
-		});
+		world.GetECS().Each<const MeshRef>([&](const MeshRef& mesh) { m_pinnedMeshes.push_back(mesh); });
+		world.GetECS().Each<const MaterialRef>([&](const MaterialRef& material) { m_pinnedMaterials.push_back(material); });
 
 		KOI_LOG(Editor, Debug, "Play: snapshot of '{}' taken ({} entities), {} mesh(es) and {} material(s) pinned", m_snapshotPath,
 			m_snapshot["entity"].as_array()->size(), m_pinnedMeshes.size(), m_pinnedMaterials.size());
@@ -109,11 +92,6 @@ namespace koi::editor
 		world.Load(m_snapshot, m_snapshotPath);  // a scene loaded during play doesn't leave its path behind
 
 		// The rebuilt world took its own references, so the play-time pins can go
-		GfxDevice& device     = engine.GetSubsystem<Renderer>().GetDevice();
-		AssetRegistry& assets = engine.GetSubsystem<AssetRegistry>();
-		for (const MeshHandle handle : m_pinnedMeshes)        { assets.Cache<GPUMesh>().Release(device, handle);  }
-		for (const MaterialHandle handle : m_pinnedMaterials) { assets.Cache<Material>().Release(device, handle); }
-
 		m_pinnedMeshes.clear();
 		m_pinnedMaterials.clear();
 		m_snapshot = toml::table{};

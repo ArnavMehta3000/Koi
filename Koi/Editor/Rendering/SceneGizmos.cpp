@@ -58,7 +58,7 @@ namespace koi::editor
 			.With<Selected>()
 			.Each([&](const WorldTransform& xform, const MeshRef& meshRef)
 			{
-				const GPUMesh* mesh = world.GetMesh(meshRef.Handle);
+				const GPUMesh* mesh = world.GetMesh(meshRef.GetHandle());
 				if (!mesh) return;
 
 				DebugDraw::Box(mesh->Bounds, xform.World, Color(1.0f, 0.6f, 0.1f, 1.0f));

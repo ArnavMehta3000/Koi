@@ -137,7 +137,7 @@ namespace koi
 		AssetCache<Material>& materials = GEngine->GetSubsystem<AssetRegistry>().Cache<Material>();
 		for (MaterialHandle handle : Materials)
 		{
-			materials.Release(device, handle);
+			materials.Release(handle);
 		}
 
 		Materials.clear();

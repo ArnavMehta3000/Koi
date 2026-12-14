@@ -49,18 +49,18 @@ namespace koi
 		[[nodiscard]] bool Removable() const override { return !m_required; }
 
 		[[nodiscard]] bool Has(Entity e) const override { return e.Has<T>(); }
-		void Add(Entity e) const override    { e.Set<T>(T{}); }
+		void Add(Entity e) const override    { e.Set<T>(MakeDefault()); }
 		void Remove(Entity e) const override { e.Remove<T>(); }
 
 		void Load(Entity e, const toml::table& entityTable) const override
 		{
 			if (std::optional<T> value = utils::DeserializeFrom<T>(entityTable, T::kKey))
 			{
-				e.Set<T>(*value);
+				e.Set<T>(std::move(*value));
 			}
 			else if (m_required)
 			{
-				e.Set<T>(T{});
+				e.Set<T>(MakeDefault());
 			}
 		}
 
@@ -70,6 +70,14 @@ namespace koi
 			{
 				entityTable.insert(T::kKey, Serializer<T>::Serialize(*value));
 			}
+		}
+
+	private:
+		// An asset component starts out holding its kDefaultAsset
+		[[nodiscard]] static T MakeDefault()
+		{
+			if constexpr (requires { T::kDefaultAsset; }) return T{ T::Load(T::kDefaultAsset) };
+			else return T{};
 		}
 
 	private:

@@ -22,10 +22,10 @@ namespace koi
 			return time < 0.0f ? time + length : time;
 		}
 
-		void Release(AssetRegistry& assets, GfxDevice& device, AnimationHandle clip, SkeletonHandle skeleton)
+		void Release(AssetRegistry& assets, AnimationHandle clip, SkeletonHandle skeleton)
 		{
-			if (clip)     assets.Cache<AnimationClip>().Release(device, clip);
-			if (skeleton) assets.Cache<Skeleton>().Release(device, skeleton);
+			if (clip)     assets.Cache<AnimationClip>().Release(clip);
+			if (skeleton) assets.Cache<Skeleton>().Release(skeleton);
 		}
 	}
 
@@ -33,7 +33,7 @@ namespace koi
 	{
 		for (const auto& [id, loaded] : m_loaded)
 		{
-			Release(*m_assets, *m_device, loaded.Clip, loaded.Skeleton);
+			Release(*m_assets, loaded.Clip, loaded.Skeleton);
 		}
 	}
 
@@ -75,7 +75,7 @@ namespace koi
 		std::erase_if(m_loaded, [&](const auto& entry)
 		{
 			if (entry.second.Used) return false;
-			Release(*m_assets, *m_device, entry.second.Clip, entry.second.Skeleton);
+			Release(*m_assets, entry.second.Clip, entry.second.Skeleton);
 			return true;
 		});
 	}

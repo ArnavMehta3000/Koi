@@ -271,7 +271,7 @@ namespace koi::editor
 			.Query<const WorldTransform, const MeshRef>()
 			.Each([&](Entity e, const WorldTransform& xform, const MeshRef& meshRef)
 		{
-			const GPUMesh* mesh = world.GetMesh(meshRef.Handle);
+			const GPUMesh* mesh = world.GetMesh(meshRef.GetHandle());
 			if (!mesh) return;
 
 			// Bounds are model-space, so the ray goes to the mesh rather than the box to the world

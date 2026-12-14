@@ -43,7 +43,7 @@ namespace koi
 
 		// Rewrites this material's table row from its current factors and textures
 		void WriteRow() const;
-		void Release(GfxDevice& device);
+		void Release();
 	};
 
 	template<>
