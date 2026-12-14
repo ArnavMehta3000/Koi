@@ -24,6 +24,7 @@ namespace koi::editor
 {
 	namespace fs = std::filesystem;
 
+	class MainMenuBar;
 	class SceneViewport;
 
 	struct EditorConfig
@@ -61,10 +62,6 @@ namespace koi::editor
 		void StartExtensions();
 		void ShutdownExtensions();
 
-		void DrawMenuBar();
-		void DrawPlayControls();
-		void DrawOpenSceneMenu();
-		void DrawNewSceneModal();
 		void Cook();
 
 		// Per-project editor state in <project>/.koi/Editor.toml, one [panels.<Name>] table per panel
@@ -83,11 +80,10 @@ namespace koi::editor
 		EdExtensions             m_extensions;
 		ImGuiLayer               m_imgui;
 		StatusBar                m_statusBar;
+		std::unique_ptr<MainMenuBar> m_menuBar;
 		std::optional<bool>      m_pendingShaderReload;  // true rebuilds all
 		bool                     m_pendingCook = false;
 		bool                     m_pendingStop = false;  // the game quit; stopped once its tick is done
-		std::string              m_newSceneName;
-		bool                     m_openNewScene = false;
 
 		// Owned by m_context, cached for access
 		PanelManager*    m_panels        = nullptr;

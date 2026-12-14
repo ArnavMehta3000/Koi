@@ -5,9 +5,9 @@
 #include "Koi/Editor/Cooker.h"
 #include "Koi/Editor/Core/CommandRegistry.h"
 #include "Koi/Editor/Core/PanelManager.h"
-#include "Koi/Editor/ImGui/EditorPalette.h"
 #include "Koi/Editor/Inspectors/ComponentInspectors.h"
 #include "Koi/Editor/Inspectors/InspectorRegistry.h"
+#include "Koi/Editor/MainMenuBar.h"
 #include "Koi/Editor/Panels/AssetViewerPanel.h"
 #include "Koi/Editor/Panels/AssetsPanel.h"
 #include "Koi/Editor/Panels/GridPanel.h"
@@ -24,7 +24,6 @@
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
-#include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/World.h"
@@ -39,11 +38,9 @@
 #include "Koi/Engine/Runtime/Engine.h"
 #include "Koi/Engine/Core/Serializer.h"
 
-#include <format>
 #include <fstream>
 #include <IconsFontAwesome6.h>
-#include <imgui_internal.h>
-#include <imgui_stdlib.h>
+#include <imgui.h>
 #include <utility>
 
 namespace koi::editor
@@ -108,6 +105,7 @@ namespace koi::editor
 		m_panels->Add<AssetViewerPanel>();
 		m_panels->Add<AssetsPanel>();
 		m_panels->Add<ImportPanel>();
+		m_menuBar = std::make_unique<MainMenuBar>(&m_context, m_imgui);
 
 		// Files dragged in from Explorer land in the Import panel to have their settings checked
 		GEngine->GetWindow().SetDropCallback([this](std::span<const fs::path> files) { m_importQueue->AddFiles(files); });
@@ -120,7 +118,7 @@ namespace koi::editor
 
 		// File commands
 		m_commands->Register({ .Id = "file.new_scene", .Label = "New Scene...", .Icon = ICON_FA_FILE_CIRCLE_PLUS,
-			.Execute = [this] { m_openNewScene = true; }, .CanExecute = editing });
+			.Execute = [this] { m_menuBar->OpenNewSceneModal(); }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.save", .Label = "Save Scene", .Icon = ICON_FA_FLOPPY_DISK, .Shortcut = ImGuiMod_Ctrl | ImGuiKey_S,
 			.Execute = [this] { m_scenes->Save(); }, .CanExecute = editing });
 		m_commands->Register({ .Id = "file.cook", .Label = "Cook", .Icon = ICON_FA_BOX,
@@ -349,7 +347,7 @@ namespace koi::editor
 		{
 			KOI_SCOPE("ImGui Panels");
 			ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
-			DrawMenuBar();
+			m_menuBar->Draw();
 			m_statusBar.Draw({
 				.State     = engine.GetPlayState(),
 				.ScenePath = m_game->GetWorld().GetSourcePath(),
@@ -378,134 +376,6 @@ namespace koi::editor
 		}
 
 		m_imgui.EndFrame(cmd);
-	}
-
-	void EditorApp::DrawMenuBar()
-	{
-		if (!ImGui::BeginMainMenuBar()) return;
-
-		if (ImGui::BeginMenu("File"))
-		{
-			m_commands->MenuItem("file.new_scene");
-			DrawOpenSceneMenu();
-			m_commands->MenuItem("file.save");
-			m_commands->MenuItem("file.cook");
-			ImGui::Separator();
-			m_commands->MenuItem("file.exit");
-			ImGui::EndMenu();
-		}
-
-		if (ImGui::BeginMenu("Edit"))
-		{
-			m_commands->MenuItem("edit.undo");
-			m_commands->MenuItem("edit.redo");
-			ImGui::EndMenu();
-		}
-
-		ImGui::Separator();
-
-		if (ImGui::BeginMenu("View"))
-		{
-			m_panels->DrawMenuItems();
-			ImGui::Separator();
-			m_gizmos->DrawMenu();
-			ImGui::Separator();
-			m_imgui.DrawAppearanceMenu();
-			ImGui::Separator();
-			m_commands->MenuItem("palette.open");
-			m_commands->MenuItem("view.screenshot");
-			ImGui::EndMenu();
-		}
-
-		DrawPlayControls();
-		ImGui::EndMainMenuBar();
-
-		DrawNewSceneModal();
-	}
-
-	void EditorApp::DrawOpenSceneMenu()
-	{
-		if (!ImGui::BeginMenu(ICON_FA_FOLDER_OPEN "  Open Scene", GEngine->GetPlayState() == PlayState::Edit)) return;
-
-		const std::string& current = m_game->GetWorld().GetSourcePath();
-		for (const AssetEntry& entry : m_context.Get<AssetDatabase>()->All())
-		{
-			if (entry.Kind != AssetKind::Scene) continue;
-			if (ImGui::MenuItem(entry.Name.c_str(), nullptr, entry.VirtualPath == current))
-			{
-				m_scenes->Open(entry.VirtualPath);
-			}
-		}
-		ImGui::EndMenu();
-	}
-
-	void EditorApp::DrawNewSceneModal()
-	{
-		static constexpr const char* kPopup = "New Scene";
-		if (std::exchange(m_openNewScene, false))
-		{
-			m_newSceneName.clear();
-			ImGui::OpenPopup(kPopup);
-		}
-
-		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-		if (!ImGui::BeginPopupModal(kPopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
-
-		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-		const bool submit = ImGui::InputTextWithHint("##name", "Name", &m_newSceneName, ImGuiInputTextFlags_EnterReturnsTrue);
-		ui::TextHint("Content/Scenes/%s.scene.toml", m_newSceneName.c_str());
-
-		ImGui::BeginDisabled(m_newSceneName.empty());
-		if (ImGui::Button("Create") || (submit && !m_newSceneName.empty()))
-		{
-			m_scenes->Create(m_newSceneName);
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndDisabled();
-
-		ImGui::SameLine();
-		if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-		ImGui::EndPopup();
-	}
-
-	void EditorApp::DrawPlayControls()
-	{
-		const PlayState state = GEngine->GetPlayState();
-		const EditorPalette& palette = EditorPalette::Get();
-
-		const f32 width = ImGui::GetFrameHeight() * 3.0f + ImGui::GetStyle().ItemSpacing.x * 2.0f;
-		ImGui::SetCursorPosX(ImMax(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - width) * 0.5f));
-
-		// Copied: the names share one ImGui buffer
-		const std::string playShortcut  = CommandRegistry::ShortcutName(*m_commands->Find("play.toggle"));
-		const std::string pauseShortcut = CommandRegistry::ShortcutName(*m_commands->Find("play.pause"));
-
-		if (ui::IconButton(ICON_FA_PLAY, std::format("Play ({})", playShortcut).c_str(), state == PlayState::Playing, palette.Playing))
-		{
-			if (state == PlayState::Edit)
-				m_play->Play();
-			else if (state == PlayState::Paused)
-				m_play->TogglePause();
-		}
-
-		ImGui::BeginDisabled(state == PlayState::Edit);
-		if (ui::IconButton(ICON_FA_PAUSE, std::format("Pause ({})", pauseShortcut).c_str(), state == PlayState::Paused, palette.Paused))
-		{
-			m_play->TogglePause();
-		}
-		if (ui::IconButton(ICON_FA_STOP, std::format("Stop ({})", playShortcut).c_str()))
-		{
-			m_play->Stop();
-		}
-		ImGui::EndDisabled();
-
-		// Amber rule under the menu bar while the game runs
-		if (state != PlayState::Edit)
-		{
-			const ImRect bar = ImGui::GetCurrentWindow()->Rect();
-			ImGui::GetForegroundDrawList(ImGui::GetWindowViewport())->AddLine(ImVec2(bar.Min.x, bar.Max.y - 1.0f), ImVec2(bar.Max.x, bar.Max.y - 1.0f),
-				ImGui::GetColorU32(state == PlayState::Playing ? palette.Playing : palette.Paused), 2.0f);
-		}
 	}
 
 	void EditorApp::Cook()
