@@ -34,16 +34,6 @@ namespace koi::editor
 		fs::path CookedOutput;   // <project>/.koi/Cooked
 	};
 
-	// For debug lines
-	struct GizmoOptions
-	{
-		bool SelectionBounds = true;
-		bool Lights          = true;
-		bool CameraFrustum   = false;
-		bool ShadowVolume    = false;
-		bool Skeletons       = true;
-	};
-
 	class EditorApp
 		: public NonCopyable
 		, public IAppHost
@@ -73,18 +63,10 @@ namespace koi::editor
 
 		void DrawMenuBar();
 		void DrawPlayControls();
-		void DrawGizmoMenu();
 		void DrawOpenSceneMenu();
 		void DrawNewSceneModal();
 		void SaveScene();
 		void Cook();
-
-		void QueueGizmos();
-		void DrawSelectionBounds();
-		void DrawLightGizmos();
-		void DrawCameraFrustum();
-		void DrawShadowVolume();
-		void DrawSkeletons();
 
 		// Per-project editor state in <project>/.koi/Editor.toml, one [panels.<Name>] table per panel
 		[[nodiscard]] fs::path EditorStatePath() const;
@@ -103,7 +85,6 @@ namespace koi::editor
 		EdExtensions             m_extensions;
 		ImGuiLayer               m_imgui;
 		StatusBar                m_statusBar;
-		GizmoOptions             m_gizmos{};
 		std::optional<bool>      m_pendingShaderReload;  // true rebuilds all
 		bool                     m_pendingCook = false;
 		bool                     m_pendingStop = false;  // the game quit; stopped once its tick is done
@@ -113,8 +94,8 @@ namespace koi::editor
 		// Owned by m_context, cached for access
 		PanelManager*    m_panels        = nullptr;
 		CommandRegistry* m_commands      = nullptr;
-		Grid*            m_grid          = nullptr;
 		ImportQueue*     m_importQueue   = nullptr;
+		SceneGizmos*     m_gizmos        = nullptr;
 		PlaySession*     m_play          = nullptr;
 		SceneFiles*      m_scenes        = nullptr;
 		Toasts*          m_toasts        = nullptr;

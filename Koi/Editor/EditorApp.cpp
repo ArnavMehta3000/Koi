@@ -20,18 +20,15 @@
 #include "Koi/Editor/Panels/WorldOutlinePanel.h"
 #include "Koi/Editor/PlaySession.h"
 #include "Koi/Editor/Rendering/Grid.h"
+#include "Koi/Editor/Rendering/SceneGizmos.h"
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
 #include "Koi/Editor/UI/UI.h"
 #include "Koi/Editor/Undo/UndoStack.h"
-#include "Koi/Engine/Animation/AnimationPlayer.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/ECS/World.h"
-#include "Koi/Engine/Graphics/DebugDraw.h"
-#include "Koi/Engine/Graphics/GPUMesh.h"
 #include "Koi/Engine/Graphics/Renderer.h"
-#include "Koi/Engine/Graphics/RenderPasses/ShadowPass.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
 #include "Koi/Engine/RHI/CommandList.h"
 #include "Koi/Engine/RHI/Device.h"
@@ -100,7 +97,8 @@ namespace koi::editor
 		m_commands = m_context.Add<CommandRegistry>();
 		RegisterCommands();
 
-		m_grid   = m_context.Add<Grid>();
+		m_context.Add<Grid>();
+		m_gizmos = m_context.Add<SceneGizmos>();
 		m_panels = m_context.Add<PanelManager>();
 		m_panels->Add<WorldOutlinePanel>();
 		m_panels->Add<InspectorPanel>();
@@ -321,116 +319,8 @@ namespace koi::editor
 
 		m_game->HostRenderInto(m_viewportPanel->GetView());
 
-		QueueGizmos();
+		m_gizmos->Queue(*m_viewportPanel);
 		m_panels->RenderAll();  // previews, after the main view
-	}
-
-	void EditorApp::QueueGizmos()
-	{
-		KOI_SCOPE("Editor Gizmos");
-		if (m_gizmos.SelectionBounds) DrawSelectionBounds();
-		if (m_gizmos.Lights)          DrawLightGizmos();
-		if (m_gizmos.CameraFrustum)   DrawCameraFrustum();
-		if (m_gizmos.ShadowVolume)    DrawShadowVolume();
-		if (m_gizmos.Skeletons)       DrawSkeletons();
-	}
-
-	void EditorApp::DrawSelectionBounds()
-	{
-		World& world = m_game->GetWorld();
-		// A tag has no storage, so it filters the query rather than appearing as an argument
-		world.GetECS()
-			.Query<const WorldTransform, const MeshRef>()
-			.With<Selected>()
-			.Each([&](const WorldTransform& xform, const MeshRef& meshRef)
-			{
-				const GPUMesh* mesh = world.GetMesh(meshRef.Handle);
-				if (!mesh) return;
-
-				DebugDraw::Box(mesh->Bounds, xform.World, Color(1.0f, 0.6f, 0.1f, 1.0f));
-			});
-	}
-
-	void EditorApp::DrawSkeletons()
-	{
-		World& world = m_game->GetWorld();
-		world.GetECS()
-			.Query<const WorldTransform, const Animator>()
-			.With<Selected>()
-			.Each([&](const WorldTransform& xform, const Animator& animator)
-			{
-				const Skeleton* skeleton = world.GetAnimation().FindSkeleton(animator);
-				const std::vector<Matrix>& pose = *animator.Pose;
-				if (!skeleton || pose.size() != skeleton->JointCount()) return;
-
-				// Axes as well as bones: a joint that only spins in place doesn't move its point
-				const auto Axis = [](const Vector3& from, const Matrix& m, const Vector3& axis, const Color& color)
-				{
-					Vector3 direction = Vector3::TransformNormal(axis, m);
-					direction.Normalize();
-					DebugDraw::Overlay().Line(from, from + direction * 0.15f, color);
-				};
-
-				for (u32 j = 0; j < pose.size(); ++j)
-				{
-					const Matrix  jointWorld = pose[j] * xform.World;
-					const Vector3 joint = Vector3::Transform(Vector3::Zero, jointWorld);
-					DebugDraw::Overlay().Sphere(joint, 0.02f, Color(0.3f, 1.0f, 0.5f, 1.0f));
-					Axis(joint, jointWorld, Vector3::UnitX, Color(1.0f, 0.2f, 0.2f, 1.0f));
-					Axis(joint, jointWorld, Vector3::UnitY, Color(0.2f, 1.0f, 0.2f, 1.0f));
-					Axis(joint, jointWorld, Vector3::UnitZ, Color(0.3f, 0.5f, 1.0f, 1.0f));
-
-					if (const i32 parent = skeleton->Parents[j]; parent >= 0)
-					{
-						DebugDraw::Overlay().Line(Vector3::Transform(Vector3::Zero, pose[parent] * xform.World), joint, Color(0.3f, 1.0f, 0.5f, 1.0f));
-					}
-				}
-			});
-	}
-
-	void EditorApp::DrawLightGizmos()
-	{
-		m_game->GetWorld().GetECS().Each<const WorldTransform, const Light>([](const WorldTransform& xform, const Light& light)
-		{
-			const Color color(light.Color.x, light.Color.y, light.Color.z, 1.0f);
-
-			if (light.Type == LightType::Point)
-			{
-				DebugDraw::Sphere(xform.Position, light.Range, color);
-				return;
-			}
-
-			// Directional: a short shaft along the entity's forward says which way it points
-			Vector3 forward = Matrix::CreateFromQuaternion(xform.Rotation).Forward();
-			forward.Normalize();
-
-			DebugDraw::Sphere(xform.Position, 0.25f, color);
-			DebugDraw::Line(xform.Position, xform.Position + forward * 2.0f, color);
-		});
-	}
-
-	void EditorApp::DrawCameraFrustum()
-	{
-		// Pointless while the viewport is already looking through it
-		if (m_viewportPanel->IsGameCamera()) return;
-
-		const ViewportTarget* target = m_viewportPanel->GetTarget();
-		if (!target || target->Height == 0) return;
-
-		const f32 aspect = static_cast<f32>(target->Width) / static_cast<f32>(target->Height);
-		if (const Camera* camera = m_game->GetWorld().ResolveCamera(aspect))
-			DebugDraw::Frustum(camera->ViewProjection, Color(0.2f, 0.8f, 1.0f, 1.0f));
-	}
-
-	void EditorApp::DrawShadowVolume()
-	{
-		FeatureList& features = GEngine->GetSubsystem<Renderer>().GetMainViewRenderer().GetFeatures();
-
-		const ShadowPass* shadow = features.Find<ShadowPass>();
-		if (!shadow || !shadow->HasShadow()) return;
-
-		// The ortho volume the caster was fitted to, as the box its matrix maps to clip space
-		DebugDraw::Frustum(shadow->GetLightViewProjection(), Color(1.0f, 0.9f, 0.2f, 1.0f));
 	}
 
 	void EditorApp::HostShutdown()
@@ -542,7 +432,7 @@ namespace koi::editor
 		{
 			m_panels->DrawMenuItems();
 			ImGui::Separator();
-			DrawGizmoMenu();
+			m_gizmos->DrawMenu();
 			ImGui::Separator();
 			m_imgui.DrawAppearanceMenu();
 			ImGui::Separator();
@@ -640,21 +530,6 @@ namespace koi::editor
 			ImGui::GetForegroundDrawList(ImGui::GetWindowViewport())->AddLine(ImVec2(bar.Min.x, bar.Max.y - 1.0f), ImVec2(bar.Max.x, bar.Max.y - 1.0f),
 				ImGui::GetColorU32(state == PlayState::Playing ? palette.Playing : palette.Paused), 2.0f);
 		}
-	}
-
-	void EditorApp::DrawGizmoMenu()
-	{
-		if (!ImGui::BeginMenu("Gizmos")) return;
-
-		ImGui::MenuItem("Grid",             nullptr, &m_grid->GetSettings().Enabled);
-
-		ImGui::MenuItem("Selection Bounds", nullptr, &m_gizmos.SelectionBounds);
-		ImGui::MenuItem("Lights",           nullptr, &m_gizmos.Lights);
-		ImGui::MenuItem("Camera Frustum",   nullptr, &m_gizmos.CameraFrustum);
-		ImGui::MenuItem("Shadow Volume",    nullptr, &m_gizmos.ShadowVolume);
-		ImGui::MenuItem("Skeletons",        nullptr, &m_gizmos.Skeletons);
-
-		ImGui::EndMenu();
 	}
 
 	void EditorApp::SaveScene()

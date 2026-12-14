@@ -7,6 +7,7 @@
 #include "Koi/Editor/Inspectors/InspectorRegistry.h"
 #include "Koi/Editor/PlaySession.h"
 #include "Koi/Editor/Rendering/Grid.h"
+#include "Koi/Editor/Rendering/SceneGizmos.h"
 #include "Koi/Editor/SceneFiles.h"
 #include "Koi/Editor/Selection.h"
 #include "Koi/Editor/Toasts.h"
