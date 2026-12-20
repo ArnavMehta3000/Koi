@@ -6,7 +6,7 @@ namespace koi
 {
 	class IObserver : public NonCopyable
 	{
-		friend class ObserverRegistry;
+		template<typename> friend class FactoryRegistry;
 	public:
 		virtual ~IObserver() = default;
 
@@ -21,7 +21,7 @@ namespace koi
 
 	private:
 		template<typename T>
-		void SetName() { m_name = internal::TypeName<T>(); }
+		void SetTraits() { m_name = internal::TypeName<T>(); }
 
 	private:
 		std::string_view m_name;
