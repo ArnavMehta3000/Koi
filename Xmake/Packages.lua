@@ -13,6 +13,7 @@ includes("Packages/DirectXHeaders.lua")
 includes("Packages/DirectXTex.lua")
 includes("Packages/dxc.lua")
 includes("Packages/FastGLTF.lua")
+includes("Packages/Shokado.lua")
 includes("Packages/SimdJson.lua")
 includes("Packages/SimdUtf.lua")
 includes("Packages/Spdlog.lua")
@@ -31,6 +32,7 @@ add_requires("directx-headers ee479f0bd5f7b884f202bcf0c3f076cc050dd256") -- v1.6
 add_requires("directxtex 32b2a8ef351ab08f822f6c0937fa37e07484714a")      -- jul2025, editor-only
 add_requires("dxc 1.9.2602")                                             -- release binaries
 add_requires("fastgltf b19b9b410bfe17be11cb64819b59ad1f6a9a18e2")        -- v1.0.2
+add_requires("shokado 093e7da55fbc9f4844364f56d727d88943683d44")         -- dev, my fork
 add_requires("spdlog 79524ddd08a4ec981b7fea76afd08ee05f83755d")          -- v1.17.0
 add_requires("stb 31c1ad37456438565541f4919958214b6e762fb4")
 add_requires("stduuid 3afe7193facd5d674de709fccc44d5055e144d7a")         -- v1.2.3
