@@ -11,10 +11,11 @@ target("ImGui")  -- Custom ImGui package
 
 	add_files("$(projectdir)/External/ImGui/**.cpp"            , { public = true })
 	add_headerfiles("$(projectdir)/External/ImGui/**.h"        , { public = true })
+	add_extrafiles("$(projectdir)/External/ImGui/misc/debuggers/imgui.natvis")
 
 	add_syslinks("imm32")
 
-	remove_files("$(projectdir)/External/ImGui/misc/fonts/binary_to_compressed_c.cpp")
+	remove_files("$(projectdir)/External/ImGui/backends/imgui_impl_vulkan.cpp")  -- needs the Vulkan headers
 target_end()
 
 target("ImGuizmo")
