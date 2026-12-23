@@ -68,9 +68,9 @@ namespace koi
 			RasterPipeline
 			{
 				.VertexShader = "engine://Content/Shaders/GBufferVS",
-				.PixelShader  = "engine://Content/Shaders/GBufferPS",
+				.PixelShader  = ShaderRef("engine://Content/Shaders/GBufferPS", "ALPHA_TEST=0"),
 			},
-			"engine://Content/Shaders/GBufferMaskedPS",
+			ShaderRef("engine://Content/Shaders/GBufferPS", "ALPHA_TEST=1"),
 			{   // std::vector<MaterialParams>
 				{ "base_color",         Float4,  offsetof(GPUMaterialData, BaseColorFactor)        },
 				{ "emissive",           Float3,  offsetof(GPUMaterialData, EmissiveFactor)         },

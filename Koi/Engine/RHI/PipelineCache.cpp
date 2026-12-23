@@ -6,6 +6,7 @@
 #include "Koi/Engine/Logging/Logger.h"
 #include <algorithm>
 #include <format>
+#include <ranges>
 
 namespace koi
 {
@@ -28,11 +29,29 @@ namespace koi
 			return slash == std::string_view::npos ? path : path.substr(slash + 1);
 		}
 
+		std::string DebugName(ShaderRef shader)
+		{
+			return shader.Defines.empty()
+				? std::string(Stem(shader.Path))
+				: std::format("{}[{}]", Stem(shader.Path), shader.Defines);
+		}
+
 		std::string DebugName(const RasterPipeline& pipeline)
 		{
 			return pipeline.PixelShader.IsValid()
-				? std::format("{}+{}", Stem(pipeline.VertexShader.Path), Stem(pipeline.PixelShader.Path))
-				: std::string(Stem(pipeline.VertexShader.Path));
+				? std::format("{}+{}", DebugName(pipeline.VertexShader), DebugName(pipeline.PixelShader))
+				: DebugName(pipeline.VertexShader);
+		}
+
+		std::vector<ShaderDefine> ParseDefines(ShaderRef shader)
+		{
+			std::vector<ShaderDefine> defines;
+			for (const auto part : std::views::split(shader.Defines, ' '))
+			{
+				if (const std::string_view text(part); !text.empty())
+					defines.push_back(ShaderDefine::Parse(text));
+			}
+			return defines;
 		}
 	}
 
@@ -54,6 +73,7 @@ namespace koi
 		m_raster.clear();
 		m_compute.clear();
 		m_paths.clear();
+		m_defines.clear();
 	}
 
 	std::expected<BoundPipeline, PipelineError> PipelineCache::Get(const RasterPipeline& pipeline, const TargetFormats& targets)
@@ -122,7 +142,7 @@ namespace koi
 	ShaderRef PipelineCache::Intern(ShaderRef shader)
 	{
 		if (!shader.IsValid()) return {};
-		return ShaderRef(*m_paths.emplace(shader.Path).first);
+		return ShaderRef(*m_paths.emplace(shader.Path).first, *m_defines.emplace(shader.Defines).first);
 	}
 
 	void PipelineCache::Build(const Key& key, Entry& entry)
@@ -134,8 +154,8 @@ namespace koi
 
 		PipelineDesc desc
 		{
-			.VertexShader      = shaders.GetShader(pipeline.VertexShader.Path),
-			.PixelShader       = pipeline.PixelShader.IsValid() ? shaders.GetShader(pipeline.PixelShader.Path) : std::span<const byte>(),
+			.VertexShader      = shaders.GetShader(pipeline.VertexShader.Path, ParseDefines(pipeline.VertexShader)),
+			.PixelShader       = pipeline.PixelShader.IsValid() ? shaders.GetShader(pipeline.PixelShader.Path, ParseDefines(pipeline.PixelShader)) : std::span<const byte>(),
 			.Rasterizer        = pipeline.Rasterizer,
 			.DepthStencil      = pipeline.DepthStencil,
 			.RenderTargetCount = key.Targets.ColorCount,
@@ -163,11 +183,12 @@ namespace koi
 	void PipelineCache::Build(const ComputePipeline& pipeline, Entry& entry)
 	{
 		ZoneScoped;
-		entry.Name = std::string(Stem(pipeline.ComputeShader.Path));
+		entry.Name = DebugName(pipeline.ComputeShader);
+		const std::vector<ShaderDefine> defines = ParseDefines(pipeline.ComputeShader);
 
 		const ComputePipelineDesc desc
 		{
-			.ComputeShader = m_shaders->GetShader(pipeline.ComputeShader.Path),
+			.ComputeShader = m_shaders->GetShader(pipeline.ComputeShader.Path, defines),
 			.DebugName     = entry.Name,
 		};
 
@@ -182,7 +203,7 @@ namespace koi
 		}
 		else
 		{
-			entry.Info = m_shaders->GetInfo(pipeline.ComputeShader.Path);
+			entry.Info = m_shaders->GetInfo(pipeline.ComputeShader.Path, defines);
 		}
 		Report(entry);
 	}

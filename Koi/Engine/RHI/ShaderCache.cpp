@@ -4,6 +4,7 @@
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include <algorithm>
+#include <format>
 #include <toml++/toml.hpp>
 
 #if KOI_WITH_EDITOR
@@ -104,6 +105,16 @@ namespace koi
 #endif
 	}
 
+	ShaderDefine ShaderDefine::Parse(std::string_view text)
+	{
+		const size_t equals = text.find('=');
+		return
+		{
+			.Name  = std::string(text.substr(0, equals)),
+			.Value = equals == std::string_view::npos ? std::string() : std::string(text.substr(equals + 1)),
+		};
+	}
+
 	size_t ShaderKey::Hash::operator()(const ShaderKey& key) const noexcept
 	{
 		u64 seed = utils::Fnv1a(key.Path);
@@ -186,7 +197,19 @@ namespace koi
 		if (built == m_built.end())
 		{
 			const std::string_view scheme = virtualPathNoExt.substr(0, virtualPathNoExt.find("://"));
-			KOI_LOG(Shaders, Error, "{} isn't built. List it in {}://Content/Shaders/Shaders.toml", virtualPathNoExt, scheme);
+			if (IsBuilt(virtualPathNoExt))
+			{
+				std::string wanted;
+				for (const ShaderDefine& define : defines)
+				{
+					wanted += std::format("{}{}={}", wanted.empty() ? "" : " ", define.Name, define.Value);
+				}
+				KOI_LOG(Shaders, Error, "{} has no permutation [{}]. Check its `permutations` in {}://Content/Shaders/Shaders.toml", virtualPathNoExt, wanted, scheme);
+			}
+			else
+			{
+				KOI_LOG(Shaders, Error, "{} isn't built. List it in {}://Content/Shaders/Shaders.toml", virtualPathNoExt, scheme);
+			}
 			return nullptr;
 		}
 
@@ -297,13 +320,7 @@ namespace koi
 				{
 					for (const toml::node& define : *list)
 					{
-						const std::string_view text = define.value_or(std::string_view());
-						const size_t equals = text.find('=');
-						defines.push_back(ShaderDefine
-						{
-							.Name  = std::string(text.substr(0, equals)),
-							.Value = equals == std::string_view::npos ? std::string() : std::string(text.substr(equals + 1)),
-						});
+						defines.push_back(ShaderDefine::Parse(define.value_or(std::string_view())));
 					}
 				}
 

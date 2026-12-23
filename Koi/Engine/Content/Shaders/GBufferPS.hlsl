@@ -34,7 +34,7 @@ PSOutput PSMain(PSInput input)
 	const float4 baseColor = baseColorTex.Sample(samp, input.UV) * mat.BaseColorFactor;
 	const float3 albedo    = baseColor.rgb;
 
-#ifdef ALPHA_TEST
+#if ALPHA_TEST
 	clip(baseColor.a - mat.AlphaCutoff);  // Discard current pixel if val < 0
 #endif
 

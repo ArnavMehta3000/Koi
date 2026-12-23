@@ -15,7 +15,7 @@ namespace koi
 		{
 			return
 			{
-				.VertexShader = masked ? ShaderRef("engine://Content/Shaders/ShadowMaskedVS") : ShaderRef("engine://Content/Shaders/ShadowVS"),
+				.VertexShader = ShaderRef("engine://Content/Shaders/ShadowVS", masked ? "ALPHA_TEST=1" : "ALPHA_TEST=0"),
 				.PixelShader  = masked ? ShaderRef("engine://Content/Shaders/ShadowMaskedPS") : ShaderRef(),
 				.Rasterizer   =
 				{

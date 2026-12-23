@@ -15,15 +15,22 @@ namespace koi
 	class GfxDevice;
 	class ShaderCache;
 
-	// A shader by virtual path (w/o ext)
+	// A shader by virtual path (w/o ext). Defines picks one of its permutations: "ALPHA_TEST=1 TAPS=9"
 	struct ShaderRef
 	{
 		std::string_view Path;
+		std::string_view Defines;
 		u64              Id = 0;
 
 		constexpr ShaderRef() = default;
-		constexpr ShaderRef(std::string_view path) : Path(path), Id(path.empty() ? 0 : utils::Fnv1a(path)) {}
-		constexpr ShaderRef(const char* path) : ShaderRef(std::string_view(path)) {}
+		constexpr ShaderRef(std::string_view path, std::string_view defines = {}) : Path(path), Defines(defines)
+		{
+			if (path.empty()) return;
+
+			Id = utils::Fnv1a(path);
+			if (!defines.empty()) utils::HashCombine(Id, utils::Fnv1a(defines));
+		}
+		constexpr ShaderRef(const char* path, std::string_view defines = {}) : ShaderRef(std::string_view(path), defines) {}
 
 		[[nodiscard]] constexpr bool IsValid() const noexcept { return Id != 0; }
 		[[nodiscard]] constexpr u64 GetHash() const noexcept { return Id; }
@@ -133,6 +140,7 @@ namespace koi
 		ShaderCache*                                                 m_shaders = nullptr;
 		std::unordered_map<Key, Entry, utils::FieldHash>             m_raster;
 		std::unordered_map<ComputePipeline, Entry, utils::FieldHash> m_compute;
-		std::set<std::string, std::less<>>                           m_paths;  // what the stored keys' ShaderRefs view
+		std::set<std::string, std::less<>>                           m_paths;    // what the stored keys' ShaderRefs view
+		std::set<std::string, std::less<>>                           m_defines;  // same, for their Defines
 	};
 }

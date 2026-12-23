@@ -10,6 +10,8 @@ namespace koi
 	{
 		std::string Name;
 		std::string Value;
+
+		[[nodiscard]] static ShaderDefine Parse(std::string_view text);
 	};
 
 	// Identifies one compiled variant of one shader source
