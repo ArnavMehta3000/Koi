@@ -902,7 +902,7 @@ namespace koi
 		constexpr auto kClamp = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
 
 		// Registers must match Shaders/Common.hlsli
-		std::array staticSamplers =
+		const std::array samplers =
 		{
 			staticSampler(0, D3D12_FILTER_MIN_MAG_MIP_POINT,  kClamp, kClamp),
 			staticSampler(1, D3D12_FILTER_MIN_MAG_MIP_LINEAR, kClamp, kClamp),
@@ -913,6 +913,15 @@ namespace koi
 				D3D12_TEXTURE_ADDRESS_MODE_BORDER, D3D12_TEXTURE_ADDRESS_MODE_BORDER, D3D12_TEXTURE_ADDRESS_MODE_BORDER,
 				0.0f, 16, D3D12_COMPARISON_FUNC_LESS_EQUAL, D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE),
 		};
+
+		// HLSL reads them from space0, Bento from space2
+		std::array<D3D12_STATIC_SAMPLER_DESC, samplers.size() * 2> staticSamplers{};
+		for (size_t i = 0; i < samplers.size(); ++i)
+		{
+			staticSamplers[i] = samplers[i];
+			staticSamplers[i + samplers.size()] = samplers[i];
+			staticSamplers[i + samplers.size()].RegisterSpace = 2;
+		}
 
 		auto desc = CD3DX12_VERSIONED_ROOT_SIGNATURE_DESC();
 		desc.Init_1_1(

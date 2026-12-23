@@ -14,8 +14,10 @@ namespace koi
 {
 	class GfxDevice;
 	class ShaderCache;
+	class ShaderLibrary;
 
-	// A shader by virtual path (w/o ext). Defines picks one of its permutations: "ALPHA_TEST=1 TAPS=9"
+	// An HLSL shader by virtual path (w/o ext), or a Bento one as "<path>.bento:<entry point>".
+	// Defines picks an HLSL permutation: "ALPHA_TEST=1 TAPS=9"
 	struct ShaderRef
 	{
 		std::string_view Path;
@@ -88,7 +90,7 @@ namespace koi
 	class PipelineCache : NonCopyable
 	{
 	public:
-		void Init(GfxDevice& device, ShaderCache& shaders);
+		void Init(GfxDevice& device, ShaderCache& shaders, ShaderLibrary& library);
 		void Shutdown();
 
 		// Builds on first use. A failure is remembered until a reload touches one of its shaders
@@ -122,6 +124,8 @@ namespace koi
 			std::optional<PipelineError> Error;
 		};
 
+		[[nodiscard]] std::span<const byte> GetBytecode(ShaderRef shader);
+		[[nodiscard]] ShaderInfo GetInfo(ShaderRef shader);
 		[[nodiscard]] ShaderRef Intern(ShaderRef shader);
 		[[nodiscard]] static std::expected<BoundPipeline, PipelineError> Result(const Entry& entry);
 		void Build(const Key& key, Entry& entry);
@@ -137,7 +141,8 @@ namespace koi
 
 	private:
 		GfxDevice*                                                   m_device  = nullptr;
-		ShaderCache*                                                 m_shaders = nullptr;
+		ShaderCache*                                                 m_shaders = nullptr;  // HLSL
+		ShaderLibrary*                                               m_library = nullptr;  // Bento
 		std::unordered_map<Key, Entry, utils::FieldHash>             m_raster;
 		std::unordered_map<ComputePipeline, Entry, utils::FieldHash> m_compute;
 		std::set<std::string, std::less<>>                           m_paths;    // what the stored keys' ShaderRefs view

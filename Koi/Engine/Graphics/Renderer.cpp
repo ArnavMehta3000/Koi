@@ -53,7 +53,7 @@ namespace koi
 
 		m_graphicsQueue = CommandQueue(m_device->GetGraphicsQueue());
 
-		m_pipelineCache.Init(*m_device, m_shaderCache);
+		m_pipelineCache.Init(*m_device, m_shaderCache, m_shaderLibrary);
 		m_capture.Init(*m_device);
 		RegisterMaterialTemplates();
 
@@ -316,7 +316,11 @@ namespace koi
 #if KOI_WITH_EDITOR
 	u32 Renderer::ReloadShaders(bool force)
 	{
-		const ShaderCache::RebuildResult result = m_shaderCache.Rebuild(force);
+		ShaderCache::RebuildResult         result = m_shaderCache.Rebuild(force);
+		const ShaderLibrary::RebuildResult bento  = m_shaderLibrary.Rebuild(force);
+		result.Changed.insert(result.Changed.end(), bento.Changed.begin(), bento.Changed.end());
+		result.Failed += bento.Failed;
+
 		if (!result.Changed.empty())
 		{
 			// Nothing recompiled means nothing to rebuild and no reason to stall

@@ -13,6 +13,12 @@ target("Koi.ShaderCompiler")
 	add_headerfiles("*.h", { public = true })
 	add_files("*.cpp|Main.cpp")
 	set_pcxxheader("../../Engine/CorePch.h")
+
+	-- What `import std` loads. Only the editor and ksc compile shaders, and neither leaves this machine
+	on_config(function(target)
+		local std = path.join(target:pkg("shokado"):installdir(), "bin", "std.sbc")
+		target:add("defines", 'KOI_BENTO_STD="' .. path.unix(std) .. '"')
+	end)
 target_end()
 
 target("ksc")

@@ -4,6 +4,7 @@
 #include "Koi/Engine/RHI/PipelineCache.h"
 #include "Koi/Engine/Graphics/Renderer.h"
 #include "Koi/Engine/RHI/ShaderCache.h"
+#include "Koi/Engine/RHI/ShaderLibrary.h"
 #include "Koi/Engine/IO/VirtualFileSystem.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include "Koi/Engine/Runtime/Engine.h"
@@ -24,7 +25,7 @@ namespace koi::editor
 		constexpr std::string_view kSourceFiles[] =
 		{
 			".gltf", ".glb", ".bin", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".gif", ".dds", ".hdr",
-			".hlsl", ".hlsli", "shaders.toml",
+			".hlsl", ".hlsli", "shaders.toml", ".bento",
 		};
 
 		std::string Lower(std::string text)
@@ -94,8 +95,9 @@ namespace koi::editor
 		{
 			ZoneScoped;
 
-			Renderer&    renderer = GEngine->GetSubsystem<Renderer>();
-			ShaderCache& cache    = renderer.GetShaderCache();
+			Renderer& renderer = GEngine->GetSubsystem<Renderer>();
+			ShaderCache&   cache   = renderer.GetShaderCache();
+			ShaderLibrary& library = renderer.GetShaderLibrary();
 			ShaderTally tally;
 
 			if (const u32 failed = renderer.ReloadShaders(false))
@@ -107,25 +109,31 @@ namespace koi::editor
 			for (const std::string& virtualPath : shaderPaths)
 			{
 				tally.Total++;
-				if (cache.IsBuilt(virtualPath))
+				if (ShaderLibrary::IsBento(virtualPath) ? library.IsBuilt(virtualPath) : cache.IsBuilt(virtualPath))
 				{
 					tally.Ok++;
 				}
 				else
 				{
-					KOI_LOG(Cook, Error, "Cook: {} isn't in any Shaders.toml, so the cooked game won't have it", virtualPath);
+					KOI_LOG(Cook, Error, "Cook: {} isn't built, so the cooked game won't have it", virtualPath);
 				}
 			}
 
 			for (const auto [scheme, folder] : { std::pair{ "engine", "Engine" }, std::pair{ "project", "Project" } })
 			{
-				const auto manifest = VirtualFileSystem::Get().TryResolveToDisk(std::string(scheme) + "://Shaders/Manifest.toml");
-				if (!manifest || !fs::exists(*manifest)) continue;
-
 				const fs::path dst = outRoot / folder / "Shaders";
 				std::error_code ec;
 				fs::remove_all(dst, ec);  // so variants dropped since the last cook don't linger
-				CopyDir(manifest->parent_path(), dst, { ".pdb", "build.toml" });
+
+				const auto manifest = VirtualFileSystem::Get().TryResolveToDisk(std::string(scheme) + "://Shaders/Manifest.toml");
+				if (manifest && fs::exists(*manifest))
+				{
+					CopyDir(manifest->parent_path(), dst, { ".pdb", "build.toml" });
+				}
+				if (!library.Cook(scheme, dst))
+				{
+					KOI_LOG(Cook, Error, "Cook: couldn't write the Bento shaders to {}", dst.string());
+				}
 			}
 
 			return tally;

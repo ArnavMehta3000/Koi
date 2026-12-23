@@ -77,6 +77,20 @@ Give every permutation a value: there is no default variant, and asking for one 
 
 See [Rendering](Rendering.md) for root constants, the shared Interop structs and binding.
 
+## Bento shaders
+
+Koi is moving from HLSL to [Bento](https://shokado.org), and both work side by side for now. Put a `.bento` file anywhere in `Content/Shaders`, with no `Shaders.toml` entry, and name one of its entry points after a colon:
+
+```cpp
+constexpr koi::ComputePipeline kBlur{ .ComputeShader = "project://Content/Shaders/Blur.bento:cs_main" };
+```
+
+- One file can hold several entry points, such as a vertex and a pixel shader. The stage comes from `[[stage(...)]]`, not the name.
+- A file with entry points must declare `[[immediate(...)]]` root constants and the view as `[[constant(0)]] view: View::Constants`, even if it doesn't use them. Buffer registers depend on what a file declares, so every file has to declare the same.
+- `import name;` looks for `name.bento` beside the file, then in the engine's `Content/Shaders`. `import std;` is Bento's standard library.
+- Static samplers have the same numbers as in `Common.hlsli`: `[[sampler(1)]]` is `s1`.
+- The editor compiles Bento itself, so xmake doesn't report its errors. The log does, on first use and on F5.
+
 ## F5 in the editor
 
 **F5** runs the same build as xmake, inside the editor and into the same folder, then rebuilds the pipelines of the shaders it recompiled. **Shift+F5** recompiles everything. The editor also runs it once at startup, which catches edits made since the last xmake build.

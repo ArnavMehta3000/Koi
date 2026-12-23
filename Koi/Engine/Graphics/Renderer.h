@@ -5,6 +5,7 @@
 #include "Koi/Engine/Graphics/MaterialTemplateLibrary.h"
 #include "Koi/Engine/RHI/PipelineCache.h"
 #include "Koi/Engine/RHI/ShaderCache.h"
+#include "Koi/Engine/RHI/ShaderLibrary.h"
 #include "Koi/Engine/Graphics/RendererOverlay.h"
 #include "Koi/Engine/Graphics/RendererResources.h"
 #include "Koi/Engine/Graphics/RenderFeature.h"
@@ -52,6 +53,7 @@ namespace koi
 		[[nodiscard]] MaterialTable&           GetMaterialTable() noexcept          { return m_materials;        }
 		[[nodiscard]] MaterialTemplateLibrary& GetMaterialTemplates() noexcept      { return m_materialTemplates;}
 		[[nodiscard]] ShaderCache&             GetShaderCache() noexcept            { return m_shaderCache;      }
+		[[nodiscard]] ShaderLibrary&           GetShaderLibrary() noexcept          { return m_shaderLibrary;    }
 		[[nodiscard]] PipelineCache&           GetPipelineCache() noexcept          { return m_pipelineCache;    }
 		[[nodiscard]] const PipelineCache&     GetPipelineCache() const noexcept    { return m_pipelineCache;    }
 		[[nodiscard]] DebugDrawQueue&          GetDebugDraw() noexcept              { return m_debugDraw;        }
@@ -89,7 +91,7 @@ namespace koi
 		[[nodiscard]] u32 GetShaderGeneration() const noexcept { return m_shaderGeneration; }
 
 #if KOI_WITH_EDITOR
-		// Returns how many variants failed
+		// Returns how many shaders failed
 		u32 ReloadShaders(bool force);
 #endif
 
@@ -124,7 +126,8 @@ namespace koi
 		CommandQueue                     m_graphicsQueue;
 		std::optional<RenderWindow>      m_renderWindow;
 		std::unique_ptr<FrameContext>    m_frameContext;
-		ShaderCache                      m_shaderCache;
+		ShaderCache                      m_shaderCache;    // HLSL
+		ShaderLibrary                    m_shaderLibrary;  // Bento (to eventually replace HLSL)
 		PipelineCache                    m_pipelineCache;
 		RendererResources                m_defaultResources;
 		MaterialTable                    m_materials;

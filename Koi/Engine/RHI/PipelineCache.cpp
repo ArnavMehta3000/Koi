@@ -3,6 +3,7 @@
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/RHI/ShaderCache.h"
+#include "Koi/Engine/RHI/ShaderLibrary.h"
 #include "Koi/Engine/Logging/Logger.h"
 #include <algorithm>
 #include <format>
@@ -44,10 +45,11 @@ namespace koi
 		}
 	}
 
-	void PipelineCache::Init(GfxDevice& device, ShaderCache& shaders)
+	void PipelineCache::Init(GfxDevice& device, ShaderCache& shaders, ShaderLibrary& library)
 	{
 		m_device  = &device;
 		m_shaders = &shaders;
+		m_library = &library;
 	}
 
 	void PipelineCache::Shutdown()
@@ -134,17 +136,30 @@ namespace koi
 		return ShaderRef(*m_paths.emplace(shader.Path).first, *m_defines.emplace(shader.Defines).first);
 	}
 
+	std::span<const byte> PipelineCache::GetBytecode(ShaderRef shader)
+	{
+		if (!shader.IsValid()) return {};
+		if (!ShaderLibrary::IsBento(shader.Path)) return m_shaders->GetShader(shader.Path, ParseDefines(shader));
+
+		KOI_ASSERT(shader.Defines.empty(), "{}: Bento shaders have no permutations yet", shader.Path);
+		return m_library->GetShader(shader.Path);
+	}
+
+	ShaderInfo PipelineCache::GetInfo(ShaderRef shader)
+	{
+		return ShaderLibrary::IsBento(shader.Path) ? m_library->GetInfo(shader.Path) : m_shaders->GetInfo(shader.Path, ParseDefines(shader));
+	}
+
 	void PipelineCache::Build(const Key& key, Entry& entry)
 	{
 		ZoneScoped;
 		const RasterPipeline& pipeline = key.Pipeline;
-		ShaderCache&          shaders  = *m_shaders;
 		entry.Name = DebugName(pipeline);
 
 		PipelineDesc desc
 		{
-			.VertexShader      = shaders.GetShader(pipeline.VertexShader.Path, ParseDefines(pipeline.VertexShader)),
-			.PixelShader       = pipeline.PixelShader.IsValid() ? shaders.GetShader(pipeline.PixelShader.Path, ParseDefines(pipeline.PixelShader)) : std::span<const byte>(),
+			.VertexShader      = GetBytecode(pipeline.VertexShader),
+			.PixelShader       = GetBytecode(pipeline.PixelShader),
 			.Rasterizer        = pipeline.Rasterizer,
 			.DepthStencil      = pipeline.DepthStencil,
 			.RenderTargetCount = key.Targets.ColorCount,
@@ -172,11 +187,10 @@ namespace koi
 	{
 		ZoneScoped;
 		entry.Name = DebugName(pipeline.ComputeShader);
-		const std::vector<ShaderDefine> defines = ParseDefines(pipeline.ComputeShader);
 
 		const ComputePipelineDesc desc
 		{
-			.ComputeShader = m_shaders->GetShader(pipeline.ComputeShader.Path, defines),
+			.ComputeShader = GetBytecode(pipeline.ComputeShader),
 			.DebugName     = entry.Name,
 		};
 
@@ -191,7 +205,7 @@ namespace koi
 		}
 		else
 		{
-			entry.Info = m_shaders->GetInfo(pipeline.ComputeShader.Path, defines);
+			entry.Info = GetInfo(pipeline.ComputeShader);
 		}
 		Report(entry);
 	}

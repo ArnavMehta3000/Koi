@@ -1,0 +1,25 @@
+module View;
+
+// Same bytes as koi::ViewConstants in Interop/View.hlsli
+//     [[constant(0)]] view: View::Constants,
+[[layout(.Scalar)]]
+export struct Constants
+{
+	view                : f32x4x4,
+	projection          : f32x4x4,
+	view_projection     : f32x4x4,
+	inv_view            : f32x4x4,
+	inv_projection      : f32x4x4,
+	inv_view_projection : f32x4x4,
+
+	camera_position     : f32x3,
+	time                : f32,
+	camera_forward      : f32x3,
+	delta_time          : f32,
+	target_size         : f32x2,
+	inv_target_size     : f32x2,
+
+	near_z              : f32,
+	far_z               : f32,
+	frame_index         : u32,
+}

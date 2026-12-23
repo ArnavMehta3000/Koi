@@ -15,7 +15,8 @@ rule("KoiGame")
 		target:add("extrafiles",
 			path.join(root, target:name() .. ".koi.toml"),
 			path.join(root, "Content/**.toml"),
-			path.join(root, "Content/**.hlsl"))
+			path.join(root, "Content/**.hlsl"),
+			path.join(root, "Content/**.bento"))
 
 		local shaders = path.join(root, "Content", "Shaders", "Shaders.toml")
 		if os.isfile(shaders) then

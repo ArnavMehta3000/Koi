@@ -142,6 +142,6 @@ target("Koi.Engine")
 		add_syslinks("ole32", "windowscodecs", { public = true })  -- screenshots are encoded with WIC
 	end
 
-	add_extrafiles("Content/Shaders/**.hlsl", "Content/Shaders/**.hlsli")
+	add_extrafiles("Content/Shaders/**.hlsl", "Content/Shaders/**.hlsli", "Content/Shaders/**.bento")
 	add_files("Content/Shaders/Shaders.toml", { rule = "KoiShaders", koi_scheme = "engine" })
 target_end()
