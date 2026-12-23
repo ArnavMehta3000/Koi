@@ -78,6 +78,7 @@ target("Koi.RHI")
 
 	add_deps("Koi.Core", { public = true })
 	add_packages("agility-sdk", "directx-headers", "winpixevent", { public = true })
+	add_packages("vma", "volk", "vulkan-headers")  -- private: only RHI/Vulkan includes them
 
 	if is_mode("editor-.*") then
 		add_deps("Koi.ShaderCompiler", { public = true })

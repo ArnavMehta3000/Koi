@@ -6,6 +6,7 @@ target("Koi.ShaderCompiler")
 
 	add_deps("Koi.Core", { public = true })
 	add_packages("dxc", { public = true })
+	add_packages("shokado")  -- Bento
 	add_syslinks("dxguid", "ole32", { public = true })
 
 	add_includedirs("$(projectdir)", { public = true })

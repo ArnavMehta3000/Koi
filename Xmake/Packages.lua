@@ -23,6 +23,9 @@ includes("Packages/STB.lua")
 includes("Packages/TomlPlusPlus.lua")
 includes("Packages/Tracy.lua")
 includes("Packages/TracyTools.lua")
+includes("Packages/VMA.lua")
+includes("Packages/Volk.lua")
+includes("Packages/VulkanHeaders.lua")
 includes("Packages/WinPixEvent.lua")
 
 local kTomlPlusPlus = "f22f035fe2d63e2be3d266d8f100e7812a9ab9bd"
@@ -40,6 +43,9 @@ add_requires("stb 31c1ad37456438565541f4919958214b6e762fb4")
 add_requires("stduuid 3afe7193facd5d674de709fccc44d5055e144d7a")         -- v1.2.3
 add_requires("toml++ " .. kTomlPlusPlus)
 add_requires("tracy-profiler 30997d5ca6bb632cc10807a1da8a6d3de0aeeb3c")  -- v0.14.1
+add_requires("vma 3aa921224c154a0d2c43912bc88e1c42ce1f7607")             -- v3.4.0
+add_requires("volk 776893306c5d3b22b6185b5d4a258b81d94572bf")            -- vulkan-sdk-1.4.357.0,
+add_requires("vulkan-headers e3b1eec08173d6b825cd3ac88c885a63b621504a")  -- vulkan-sdk-1.4.357.0
 add_requires("winpixevent 1.0.240308001")                                -- NuGet
 
 -- The viewer must speak the client's protocol, so bump both together. `xmake koi tracy` launches it
