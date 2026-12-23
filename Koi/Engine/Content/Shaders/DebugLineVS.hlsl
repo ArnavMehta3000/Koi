@@ -1,7 +1,7 @@
 #include "Common.hlsli"
 #include "Interop/DebugDraw.hlsli"
 
-ConstantBuffer<DebugDrawRootConstants> g_root : register(b0);
+RWStructuredBuffer<DebugVertex> g_vertices : register(u0);
 
 struct VSOutput
 {
@@ -11,8 +11,7 @@ struct VSOutput
 
 VSOutput VSMain(uint vertexId : SV_VertexID)
 {
-	StructuredBuffer<DebugVertex> vertices = ResourceDescriptorHeap[g_root.VertexBufferIndex];
-	DebugVertex v = vertices[vertexId];
+	DebugVertex v = g_vertices[vertexId];
 
 	VSOutput output;
 	output.Position = mul(float4(v.Position, 1.0f), g_view.ViewProjection);

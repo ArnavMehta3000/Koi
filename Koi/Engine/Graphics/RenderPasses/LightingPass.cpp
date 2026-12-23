@@ -66,22 +66,19 @@ namespace koi
 				const u32 frameSlot = device.GetFrameSlot();
 
 				GatherLights(scene, shadow.LightViewProjection, ctx.SRV(shadow.ShadowMap));
-				const DescriptorIndex shIndex = ctx.SRV(env.IrradianceSH);
-				if ((m_lights.empty() && shIndex == INVALID_DESCRIPTOR) || !ctx.SetPipeline(kLighting)) return;
+				if ((m_lights.empty() && !env.Specular) || !ctx.SetPipeline(kLighting)) return;
 
-				const DescriptorIndex lightBufferIndex = m_lightBuffer.Upload(frameSlot, std::span<const GPULight>(m_lights));
-
+				ctx.SetBuffer(0, m_lightBuffer.Upload(frameSlot, std::span<const GPULight>(m_lights)));
+				ctx.SetBuffer(1, env.IrradianceSH);
 				ctx.SetRootConstants(LightingRootConstants
 				{
 					.SkyRadiance       = env.Radiance,
-					.IrradianceSHIndex = shIndex,
 					.SpecularCubeIndex = ctx.SRV(env.Specular),
 					.SpecularMips      = specularMips,
 					.AlbedoIndex       = ctx.SRV(gbuffer.Albedo),
 					.NormalIndex       = ctx.SRV(gbuffer.Normals),
 					.MaterialIndex     = ctx.SRV(gbuffer.Material),
 					.DepthIndex        = ctx.SRV(depth),
-					.LightBufferIndex  = lightBufferIndex,
 					.LightCount        = static_cast<u32>(m_lights.size()),
 				});
 				ctx.Draw(3);

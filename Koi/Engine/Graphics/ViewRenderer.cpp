@@ -87,16 +87,14 @@ namespace koi
 		// Populate (view constants) what we can here, then aim the rest
 		ViewConstants c
 		{
-			.Time                = static_cast<f32>(stats.TotalTime),
-			.DeltaTime           = stats.DeltaTime,
-			.FrameIndex          = static_cast<u32>(device.GetCurrentFrameIndex()),
-			.MaterialBufferIndex = m_renderer->GetMaterialTable().Upload(slot),
+			.Time       = static_cast<f32>(stats.TotalTime),
+			.DeltaTime  = stats.DeltaTime,
+			.FrameIndex = static_cast<u32>(device.GetCurrentFrameIndex()),
 		};
 		ViewData::Aim(c, camera.View, camera.Projection, Vector2(width, height), camera.Near, camera.Far);
 
-		m_viewConstants.Upload(slot, c);
-		m_graph.SetViewConstants(m_viewConstants.GetGPUAddress(slot));
-		m_graph.GetBlackboard().Add(ViewData{ .Constants = c });
+		m_graph.SetViewConstants(m_viewConstants.Upload(slot, c));
+		m_graph.GetBlackboard().Add(ViewData{ .Constants = c, .Materials = m_renderer->GetMaterialTable().Upload(slot) });
 	}
 
 	void ViewRenderer::SetCapture(TargetCapture* capture)

@@ -18,7 +18,7 @@ struct TonemapRootConstants
 {
 	DescriptorIndex HDRTextureIndex;  // SRV
 	DescriptorIndex LDRTextureIndex;  // UAV
-	DescriptorIndex ExposureIndex;    // SRV, one float; INVALID_DESCRIPTOR = exposure 1
+	u32             HasExposure;      // 0 = exposure 1, nothing bound at u0
 	Tonemapper      Operator;
 };
 KOI_CHECK_SIZE(TonemapRootConstants, 16);
@@ -29,23 +29,20 @@ static const u32 HISTOGRAM_BIN_COUNT = 256;
 struct HistogramRootConstants
 {
 	DescriptorIndex HDRTextureIndex;  // SRV
-	DescriptorIndex HistogramIndex;   // UAV
 	f32             MinLogLuminance;
 	f32             InvLogLuminanceRange;
 };
-KOI_CHECK_SIZE(HistogramRootConstants, 16);
+KOI_CHECK_SIZE(HistogramRootConstants, 12);
 
 struct ExposureRootConstants
 {
-	DescriptorIndex HistogramIndex;  // SRV
-	DescriptorIndex ExposureIndex;   // UAV
-	f32             MinLogLuminance;
-	f32             LogLuminanceRange;
-	f32             PixelCount;
-	f32             KeyValue;
-	f32             ExposureCompensation;  // EV
+	f32 MinLogLuminance;
+	f32 LogLuminanceRange;
+	f32 PixelCount;
+	f32 KeyValue;
+	f32 ExposureCompensation;  // EV
 };
-KOI_CHECK_SIZE(ExposureRootConstants, 28);
+KOI_CHECK_SIZE(ExposureRootConstants, 20);
 
 struct BlitRootConstants
 {

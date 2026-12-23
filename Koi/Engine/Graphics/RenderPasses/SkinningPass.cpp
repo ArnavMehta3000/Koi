@@ -15,6 +15,8 @@ namespace koi
 		struct SkinJob
 		{
 			SkinningRootConstants Constants;
+			u64                   Vertices = 0;  // the bind pose
+			u64                   Skin     = 0;
 			RGBuffer              Output;
 		};
 	}
@@ -43,18 +45,18 @@ namespace koi
 			if (object.Bones.empty()) continue;
 
 			const GPUMesh* mesh = meshes.Get(object.Mesh);
-			if (!mesh || mesh->SkinBufferSRV == INVALID_DESCRIPTOR || object.Bones.size() != mesh->Bones.size()) continue;
+			if (!mesh || !mesh->SkinAddress || object.Bones.size() != mesh->Bones.size()) continue;
 
 			jobs.push_back(SkinJob
 			{
 				.Constants =
 				{
-					.VertexBufferIndex = mesh->VertexBufferSRV,
-					.SkinBufferIndex   = mesh->SkinBufferSRV,
-					.BoneOffset        = static_cast<u32>(m_boneData.size()),
-					.VertexCount       = mesh->VertexCount,
+					.BoneOffset  = static_cast<u32>(m_boneData.size()),
+					.VertexCount = mesh->VertexCount,
 				},
-				.Output = graph.CreateBuffer(BufferDesc{ .Size = u64(mesh->VertexCount) * sizeof(Vertex), .Stride = sizeof(Vertex) }, "SkinnedVertices"),
+				.Vertices = mesh->VertexAddress,
+				.Skin     = mesh->SkinAddress,
+				.Output   = graph.CreateBuffer(BufferDesc{ .Size = u64(mesh->VertexCount) * sizeof(Vertex), .Stride = sizeof(Vertex) }, "SkinnedVertices"),
 			});
 
 			for (const Matrix& bone : object.Bones)
@@ -69,7 +71,7 @@ namespace koi
 		FrameStats::Count("Skinned Objects", static_cast<i64>(jobs.size()));
 		if (jobs.empty()) return;
 
-		const DescriptorIndex boneBuffer = m_bones.Upload(m_config.Device->GetFrameSlot(), std::span<const BoneMatrix>(m_boneData));
+		const u64 bones = m_bones.Upload(m_config.Device->GetFrameSlot(), std::span<const BoneMatrix>(m_boneData));
 
 		graph.AddPass<ComputePass>("Skinning",
 			[&](RGBuilder& b)
@@ -79,18 +81,19 @@ namespace koi
 					job.Output = b.Write(job.Output);
 				}
 			},
-			[jobs, boneBuffer](ComputeContext& ctx)
+			[jobs, bones](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kSkinning)) return;
 
+				ctx.SetBuffer(2, bones);
 				const auto& group = ctx.GetThreadGroup();
 				for (const SkinJob& job : jobs)
 				{
-					SkinningRootConstants constants = job.Constants;
-					constants.BoneBufferIndex       = boneBuffer;
-					constants.OutputIndex           = ctx.UAV(job.Output);
-					ctx.SetRootConstants(constants);
-					ctx.Dispatch((constants.VertexCount + group[0] - 1) / group[0]);
+					ctx.SetBuffer(0, job.Vertices);
+					ctx.SetBuffer(1, job.Skin);
+					ctx.SetBuffer(3, job.Output);
+					ctx.SetRootConstants(job.Constants);
+					ctx.Dispatch((job.Constants.VertexCount + group[0] - 1) / group[0]);
 				}
 			});
 

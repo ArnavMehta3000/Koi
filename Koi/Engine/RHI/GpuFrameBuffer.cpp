@@ -18,7 +18,7 @@ namespace koi
 	{
 		KOI_ASSERT(!m_device, "GpuFrameBuffer is already initialized");
 		KOI_ASSERT(elementSize > 0, "GpuFrameBuffer element size must be non-zero");
-		KOI_ASSERT(EnumFlag(usage).HasAny(BufferUsage::Storage | BufferUsage::Constant), "GpuFrameBuffer supports Storage (StructuredBuffer) or Constant (ConstantBuffer) only");
+		KOI_ASSERT(EnumFlag(usage).HasAny(BufferUsage::Storage | BufferUsage::Constant), "GpuFrameBuffer supports Storage or Constant only");
 
 		m_device       = &device;
 		m_usage        = usage;
@@ -41,16 +41,6 @@ namespace koi
 		}
 
 		m_device = nullptr;
-	}
-
-	DescriptorIndex GpuFrameBufferBase::GetDescriptorIndex(u32 frameSlot) const
-	{
-		if (!m_device) return INVALID_DESCRIPTOR;
-
-		const Buffer* buf = m_device->Get(m_buffers[frameSlot]);
-		if (!buf) return INVALID_DESCRIPTOR;
-
-		return (EnumFlag(m_usage).Has(BufferUsage::Storage)) ? buf->SRVIndex : buf->CBVIndex;
 	}
 
 	u64 GpuFrameBufferBase::GetGPUAddress(u32 frameSlot) const
@@ -86,14 +76,14 @@ namespace koi
 		KOI_LOG(RHI, Trace, "GpuFrameBuffer '{}' slot {} grown to {} element(s)", m_debugName, frameSlot, newCapacity);
 	}
 
-	DescriptorIndex GpuFrameBufferBase::UploadBytes(u32 frameSlot, const void* data, u32 count)
+	u64 GpuFrameBufferBase::UploadBytes(u32 frameSlot, const void* data, u32 count)
 	{
 		ZoneScoped;
 		KOI_ASSERT(m_device, "GpuFrameBuffer used before Init()");
 		KOI_ASSERT(frameSlot < FRAMES_IN_FLIGHT, "Frame slot out of range");
 		KOI_ASSERT(!(EnumFlag(m_usage).Has(BufferUsage::Constant) && count > 1), "Constant buffers hold a single element");
 
-		if (count == 0) return INVALID_DESCRIPTOR;
+		if (count == 0) return 0;
 
 		Reserve(frameSlot, count);
 
@@ -102,6 +92,6 @@ namespace koi
 
 		std::memcpy(buf->MappedPtr, data, static_cast<size_t>(count) * m_elementSize);
 
-		return (EnumFlag(m_usage).Has(BufferUsage::Storage)) ? buf->SRVIndex : buf->CBVIndex;
+		return buf->GPUAddress;
 	}
 }

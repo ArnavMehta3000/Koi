@@ -23,8 +23,7 @@ namespace koi
 		[[nodiscard]] DescriptorIndex SRV(RGTexture texture) const;
 		[[nodiscard]] DescriptorIndex UAV(RGTexture texture, u32 mip = 0) const;
 		[[nodiscard]] BufferHandle Buffer(RGBuffer buffer) const;
-		[[nodiscard]] DescriptorIndex SRV(RGBuffer buffer) const;
-		[[nodiscard]] DescriptorIndex UAV(RGBuffer buffer) const;
+		[[nodiscard]] u64 Address(RGBuffer buffer) const;
 
 		// src must be declared with CopyFrom; dst is a buffer the graph does not track
 		void CopyBuffer(BufferHandle dst, u64 dstOffset, RGBuffer src, u64 size);
@@ -35,8 +34,12 @@ namespace koi
 			m_cmd.SetRootConstants(&constants, sizeof(T) / sizeof(u32));
 		}
 
+		// The shader's u<slot> | 0 or an empty RGBuffer binds nothing
+		void SetBuffer(u32 slot, u64 gpuAddress) { m_cmd.SetBuffer(slot, gpuAddress); }
+		void SetBuffer(u32 slot, RGBuffer buffer) { m_cmd.SetBuffer(slot, Address(buffer)); }
+
 		// Pass override for view constants
-		inline void SetViewConstants(u64 gpuAddress) { m_cmd.SetViewConstants(gpuAddress); }
+		void SetViewConstants(u64 gpuAddress) { m_cmd.SetViewConstants(gpuAddress); }
 
 	protected:
 		PassContext(CommandList& cmd, const RenderGraph& graph) : m_cmd(cmd), m_graph(graph) {}

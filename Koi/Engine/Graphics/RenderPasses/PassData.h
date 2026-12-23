@@ -8,10 +8,11 @@ namespace koi
 {
 	// Blackboard entries passes publish for each other
 
-	// the camera's b1, set by ViewRenderer
+	// set by ViewRenderer
 	struct ViewData
 	{
-		ViewConstants Constants;
+		ViewConstants Constants;      // the camera's b1
+		u64           Materials = 0;  // GPU address of this frame's material table
 
 		// Points c at another view, keeping its per-frame values
 		static void Aim(ViewConstants& c, const Matrix& view, const Matrix& proj, Vector2 targetSize, f32 nearZ, f32 farZ)

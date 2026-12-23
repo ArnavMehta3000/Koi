@@ -5,6 +5,9 @@
 
 ConstantBuffer<LightingRootConstants> g_root : register(b0);
 
+RWStructuredBuffer<GPULight> g_lights       : register(u0);
+RWStructuredBuffer<float4>   g_irradianceSH : register(u1);  // nothing bound without a sky
+
 static const float kMinRoughness = 0.089;  // Keeps the GGX peak in half-float range
 static const float kMaxRadiance  = 32000.0;
 
@@ -49,7 +52,7 @@ float SampleShadow(GPULight light, float3 worldPos, float3 N, float ndotl)
 }
 
 // The buffer already holds irradiance (cosine lobe applied); L2 can ring negative around a bright sun
-float3 EvaluateIrradianceSH(StructuredBuffer<float4> sh, float3 N)
+float3 EvaluateIrradianceSH(float3 N)
 {
 	float basis[SH9_COEFFICIENT_COUNT];
 	SH9Basis(N, basis);
@@ -58,7 +61,7 @@ float3 EvaluateIrradianceSH(StructuredBuffer<float4> sh, float3 N)
 	[unroll]
 	for (uint k = 0; k < SH9_COEFFICIENT_COUNT; ++k)
 	{
-		irradiance += sh[k].rgb * basis[k];
+		irradiance += g_irradianceSH[k].rgb * basis[k];
 	}
 	return max(irradiance, 0.0);
 }
@@ -108,13 +111,12 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	BRDF::ConvertBaseColorMetalnessToAlbedoRf0(albedo, metallic, diffuseAlbedo, F0);
 
 	float3 color = 0.0;
-	if (g_root.IrradianceSHIndex != INVALID_DESCRIPTOR)
+	if (g_root.SpecularCubeIndex != INVALID_DESCRIPTOR)
 	{
-		StructuredBuffer<float4> sh           = ResourceDescriptorHeap[g_root.IrradianceSHIndex];
-		TextureCube<float4>      specularCube = ResourceDescriptorHeap[g_root.SpecularCubeIndex];
+		TextureCube<float4> specularCube = ResourceDescriptorHeap[g_root.SpecularCubeIndex];
 
 		// Same Lambert 1/pi as the direct lights
-		float3 irradiance = EvaluateIrradianceSH(sh, N) * g_root.SkyRadiance;
+		float3 irradiance = EvaluateIrradianceSH(N) * g_root.SkyRadiance;
 		float3 diffuse    = diffuseAlbedo * irradiance / Math::Pi(1.0);
 
 		// Split sum: prefiltered radiance * the BRDF integrated over the hemisphere
@@ -126,10 +128,9 @@ float4 PSMain(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		color += (diffuse * (1.0 - envSpecular) + prefiltered * envSpecular) * ao;
 	}
 
-	StructuredBuffer<GPULight> lights = ResourceDescriptorHeap[g_root.LightBufferIndex];
 	for (uint i = 0; i < g_root.LightCount; ++i)
 	{
-		GPULight light = lights[i];
+		GPULight light = g_lights[i];
 
 		float3 L     = float3(0.0, 0.0, 0.0);
 		float  atten = 1.0;

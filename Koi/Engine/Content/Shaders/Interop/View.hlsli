@@ -21,12 +21,11 @@ struct ViewConstants
 	Vector2 TargetSize;
 	Vector2 InvTargetSize;
 
-	f32             NearZ;
-	f32             FarZ;
-	u32             FrameIndex;
-	DescriptorIndex MaterialBufferIndex;
+	f32 NearZ;
+	f32 FarZ;
+	u32 FrameIndex;
 };
-KOI_CHECK_SIZE(ViewConstants, 448);
+KOI_CHECK_SIZE(ViewConstants, 444);
 
 KOI_INTEROP_END
 

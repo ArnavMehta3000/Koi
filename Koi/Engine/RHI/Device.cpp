@@ -474,14 +474,21 @@ namespace koi
 			? math::AlignGPU256(desc.Size)
 			: desc.Size;
 
-		CD3DX12_HEAP_PROPERTIES heap(heapType);
-		CD3DX12_RESOURCE_DESC rd = CD3DX12_RESOURCE_DESC::Buffer(allocSize);
+		D3D12_HEAP_PROPERTIES heap = CD3DX12_HEAP_PROPERTIES(heapType);
+		CD3DX12_RESOURCE_DESC rd   = CD3DX12_RESOURCE_DESC::Buffer(allocSize);
 
-		// UPLOAD/READBACK heaps cannot host UAV (or RTV) resources - only add the UAV flag for
-		// GPU-local Storage buffers; CPU-mapped Storage buffers (e.g. per-frame upload buffers) still
-		// get their SRV below without it, since a UAV isn't needed for read-only structured-buffer access
-		if (desc.Usage.Has(BufferUsage::Storage) && desc.Memory == MemoryUsage::GpuOnly)
+		if (desc.Usage.Has(BufferUsage::Storage))
+		{
+			KOI_ASSERT(desc.Memory != MemoryUsage::GpuToCpu, "Readback buffers can't be bound as storage");
 			rd.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
+			// The UPLOAD heap type refuses UAVs, the same memory described as a custom heap takes them
+			if (desc.Memory == MemoryUsage::CpuToGpu)
+			{
+				heap         = m_device->GetCustomHeapProperties(0, D3D12_HEAP_TYPE_UPLOAD);
+				initialState = ResourceState::Common;
+			}
+		}
 
 		DX_CHECK(m_device->CreateCommittedResource(
 			&heap, D3D12_HEAP_FLAG_NONE, &rd,
@@ -498,58 +505,6 @@ namespace koi
 		else if (desc.Memory == MemoryUsage::GpuToCpu)
 		{
 			DX_CHECK(buf.Resource->Map(0, nullptr, &buf.MappedPtr));
-		}
-
-		// Bindless: structured-buffer SRV so the buffer is addressable via ResourceDescriptorHeap[]
-		if (desc.Usage.Has(BufferUsage::Storage) && desc.Stride > 0)
-		{
-			buf.SRVIndex = m_resourceHeap.Allocate();
-
-			D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc
-			{
-				.Format                  = DXGI_FORMAT_UNKNOWN,
-				.ViewDimension           = D3D12_SRV_DIMENSION_BUFFER,
-				.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-				.Buffer =
-				{
-					.FirstElement        = 0,
-					.NumElements         = static_cast<u32>(desc.Size / desc.Stride),
-					.StructureByteStride = desc.Stride,
-					.Flags               = D3D12_BUFFER_SRV_FLAG_NONE,
-				},
-			};
-			m_device->CreateShaderResourceView(buf.Resource.Get(), &srvDesc, m_resourceHeap.CpuHandle(buf.SRVIndex));
-
-			if (desc.Memory == MemoryUsage::GpuOnly)
-			{
-				buf.UAVIndex = m_resourceHeap.Allocate();
-
-				D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc
-				{
-					.Format        = DXGI_FORMAT_UNKNOWN,
-					.ViewDimension = D3D12_UAV_DIMENSION_BUFFER,
-					.Buffer =
-					{
-						.FirstElement        = 0,
-						.NumElements         = srvDesc.Buffer.NumElements,
-						.StructureByteStride = desc.Stride,
-					},
-				};
-				m_device->CreateUnorderedAccessView(buf.Resource.Get(), nullptr, &uavDesc, m_resourceHeap.CpuHandle(buf.UAVIndex));
-			}
-		}
-
-		// Bindless: CBV so the buffer is addressable via ResourceDescriptorHeap[] as ConstantBuffer<T>.
-		if (desc.Usage.Has(BufferUsage::Constant))
-		{
-			buf.CBVIndex = m_resourceHeap.Allocate();
-
-			D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc
-			{
-				.BufferLocation = buf.GPUAddress,
-				.SizeInBytes    = static_cast<u32>(allocSize),
-			};
-			m_device->CreateConstantBufferView(&cbvDesc, m_resourceHeap.CpuHandle(buf.CBVIndex));
 		}
 
 		if (!desc.DebugName.empty())
@@ -703,9 +658,6 @@ namespace koi
 
 		if (Buffer* b = m_buffers.Get(h))
 		{
-			m_resourceHeap.Free(b->CBVIndex);
-			m_resourceHeap.Free(b->SRVIndex);
-			m_resourceHeap.Free(b->UAVIndex);
 			if (b->MappedPtr && b->Resource)
 				b->Resource->Unmap(0, nullptr);
 		}
@@ -910,9 +862,13 @@ namespace koi
 			throw std::runtime_error("Bindless needs root signature version 1.1 or higher");
 		}
 
-		std::array<CD3DX12_ROOT_PARAMETER1, 2> rootParams;
+		std::array<CD3DX12_ROOT_PARAMETER1, ROOT_SLOT_BUFFERS + MAX_BOUND_BUFFERS> rootParams{};
 		rootParams[ROOT_SLOT_CONSTANTS].InitAsConstants(MAX_PUSH_CONSTANT_U32S, 0, 0, D3D12_SHADER_VISIBILITY_ALL);
 		rootParams[ROOT_SLOT_VIEW].InitAsConstantBufferView(1, 0, D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE, D3D12_SHADER_VISIBILITY_ALL);
+		for (u32 i = 0; i < MAX_BOUND_BUFFERS; ++i)
+		{
+			rootParams[ROOT_SLOT_BUFFERS + i].InitAsUnorderedAccessView(i);
+		}
 
 		const auto staticSampler = [](u32 reg, D3D12_FILTER filter, D3D12_TEXTURE_ADDRESS_MODE u, D3D12_TEXTURE_ADDRESS_MODE v)
 		{

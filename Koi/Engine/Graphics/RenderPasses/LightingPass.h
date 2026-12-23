@@ -25,7 +25,7 @@ namespace koi
 		void GatherLights(const RenderScene& scene, const Matrix& lightViewProjection, DescriptorIndex shadowMapIndex);
 
 		Config                   m_config;
-		GpuFrameBuffer<GPULight> m_lightBuffer;  // StructuredBuffer<GPULight>, grown on demand
+		GpuFrameBuffer<GPULight> m_lightBuffer;
 		std::vector<GPULight>    m_lights;
 	};
 }

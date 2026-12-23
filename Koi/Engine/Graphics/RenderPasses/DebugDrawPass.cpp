@@ -61,10 +61,10 @@ namespace koi
 					const std::span<const DebugVertex> vertices = queue ? queue->GetVertices() : std::span<const DebugVertex>();
 					if (vertices.empty()) return;
 
-					const DescriptorIndex vertexBufferIndex = buffer.Upload(frameSlot, vertices);
-					if (vertexBufferIndex == INVALID_DESCRIPTOR || !ctx.SetPipeline(pipeline)) return;
+					const u64 address = buffer.Upload(frameSlot, vertices);
+					if (!ctx.SetPipeline(pipeline)) return;
 
-					ctx.SetRootConstants(DebugDrawRootConstants{ .VertexBufferIndex = vertexBufferIndex });
+					ctx.SetBuffer(0, address);
 					ctx.Draw(static_cast<u32>(vertices.size()));
 				};
 

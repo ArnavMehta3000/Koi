@@ -3,6 +3,8 @@
 
 ConstantBuffer<TonemapRootConstants> g_root : register(b0);
 
+RWStructuredBuffer<float> g_exposure : register(u0);
+
 [numthreads(8, 8, 1)]
 void CSMain(uint3 id : SV_DispatchThreadID)
 {
@@ -15,10 +17,9 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 		return;
 
 	float exposure = 1.0;
-	if (g_root.ExposureIndex != INVALID_DESCRIPTOR)
+	if (g_root.HasExposure != 0)
 	{
-		StructuredBuffer<float> exposureBuf = ResourceDescriptorHeap[g_root.ExposureIndex];
-		exposure = exposureBuf[0];
+		exposure = g_exposure[0];
 	}
 
 	float3 hdr = hdrTex.Load(int3(id.xy, 0)).rgb * exposure;

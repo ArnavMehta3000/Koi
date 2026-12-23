@@ -50,7 +50,7 @@ namespace koi
 		KOI_LOG(Render, Trace, "Material row {} freed", slot);
 	}
 
-	DescriptorIndex MaterialTable::Upload(u32 frameSlot)
+	u64 MaterialTable::Upload(u32 frameSlot)
 	{
 		// Tiny enough that a wholesale copy costs less than tracking what changed
 		return m_buffer.Upload(frameSlot, std::span<const GPUMaterialData>(m_rows));

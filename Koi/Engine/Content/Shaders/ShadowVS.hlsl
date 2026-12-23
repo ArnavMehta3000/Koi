@@ -14,11 +14,8 @@ struct VSOutput
 
 VSOutput VSMain(uint vertexId : SV_VertexID)
 {
-	StructuredBuffer<Vertex>        vertices = ResourceDescriptorHeap[g_root.VertexBufferIndex];
-	StructuredBuffer<PerObjectData> objects  = ResourceDescriptorHeap[g_root.ObjectBufferIndex];
-
-	Vertex v        = vertices[vertexId + g_root.VertexOffset];
-	float4 worldPos = mul(float4(v.Position, 1.0f), objects[g_root.ObjectIndex].World);
+	Vertex v        = g_vertices[vertexId + g_root.VertexOffset];
+	float4 worldPos = mul(float4(v.Position, 1.0f), g_objects[g_root.ObjectIndex].World);
 
 	VSOutput output;
 	output.Position = mul(worldPos, g_view.ViewProjection);

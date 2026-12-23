@@ -10,7 +10,7 @@ enum class LightType : u32
 	Point,
 };
 
-// StructuredBuffer element, one per light. Rebuilt every frame
+// Buffer element, one per light. Rebuilt every frame
 struct GPULight
 {
 	Vector3   Position;   // world position (point lights)
@@ -30,17 +30,15 @@ KOI_CHECK_SIZE(GPULight, 120);
 struct LightingRootConstants
 {
 	Vector3         SkyRadiance;        // sky color * intensity, scales the SH
-	DescriptorIndex IrradianceSHIndex;  // StructuredBuffer<float4>, INVALID_DESCRIPTOR without a sky
-	DescriptorIndex SpecularCubeIndex;  // TextureCube, roughness = mip / (SpecularMips - 1)
+	DescriptorIndex SpecularCubeIndex;  // TextureCube, roughness = mip / (SpecularMips - 1). INVALID_DESCRIPTOR without a sky
 	u32             SpecularMips;
 	DescriptorIndex AlbedoIndex;        // G-buffer SRVs, in the global heap
 	DescriptorIndex NormalIndex;
 	DescriptorIndex MaterialIndex;
 	DescriptorIndex DepthIndex;
-	DescriptorIndex LightBufferIndex;   // StructuredBuffer<GPULight>
 	u32             LightCount;
 };
-KOI_CHECK_SIZE(LightingRootConstants, 48);
+KOI_CHECK_SIZE(LightingRootConstants, 40);
 
 KOI_INTEROP_END
 

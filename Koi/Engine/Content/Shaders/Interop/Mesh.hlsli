@@ -4,7 +4,7 @@
 
 KOI_INTEROP_BEGIN
 
-// StructuredBuffer element of every mesh's one interleaved vertex stream
+// Buffer element of every mesh's one interleaved vertex stream
 struct Vertex
 {
 	Vector3 Position;
@@ -23,7 +23,7 @@ struct SkinVertex
 };
 KOI_CHECK_SIZE(SkinVertex, 24);
 
-// StructuredBuffer element, one per drawn entity. Rebuilt every frame
+// Buffer element, one per drawn entity. Rebuilt every frame
 struct PerObjectData
 {
 	Matrix World;
@@ -31,7 +31,7 @@ struct PerObjectData
 };
 KOI_CHECK_SIZE(PerObjectData, 128);
 
-// StructuredBuffer element, one per material
+// Buffer element, one per material
 struct GPUMaterialData
 {
 	Vector4         BaseColorFactor;
@@ -52,15 +52,13 @@ KOI_CHECK_SIZE(GPUMaterialData, 68);
 // Root constants for every mesh draw (GBuffer, Shadow)
 struct DrawRootConstants
 {
-	DescriptorIndex ObjectBufferIndex;    // StructuredBuffer<PerObjectData>
-	u32             ObjectIndex;          // element inside that buffer
-	u32             MaterialIndex;        // slot in the material table
-	DescriptorIndex VertexBufferIndex;    // StructuredBuffer<Vertex>
-	u32             VertexOffset;         // added to SV_VertexID to index the shared vertex buffer
+	u32 ObjectIndex;
+	u32 MaterialIndex;  // slot in the material table
+	u32 VertexOffset;   // added to SV_VertexID to index the shared vertex buffer
 };
-KOI_CHECK_SIZE(DrawRootConstants, 20);
+KOI_CHECK_SIZE(DrawRootConstants, 12);
 
-// StructuredBuffer element: a bone's inverse bind times its joint's pose, in model space
+// Buffer element: a bone's inverse bind times its joint's pose, in model space
 struct BoneMatrix
 {
 	Matrix Transform;
@@ -70,14 +68,10 @@ KOI_CHECK_SIZE(BoneMatrix, 64);
 // Root constants for SkinningCS, one dispatch per skinned object
 struct SkinningRootConstants
 {
-	DescriptorIndex VertexBufferIndex;  // StructuredBuffer<Vertex>, the bind pose
-	DescriptorIndex SkinBufferIndex;    // StructuredBuffer<SkinVertex>
-	DescriptorIndex BoneBufferIndex;    // StructuredBuffer<BoneMatrix>, every skinned object's bones back to back
-	u32             BoneOffset;         // where this object's bones start
-	DescriptorIndex OutputIndex;        // RWStructuredBuffer<Vertex>
-	u32             VertexCount;
+	u32 BoneOffset;  // where this object's bones start
+	u32 VertexCount;
 };
-KOI_CHECK_SIZE(SkinningRootConstants, 24);
+KOI_CHECK_SIZE(SkinningRootConstants, 8);
 
 KOI_INTEROP_END
 

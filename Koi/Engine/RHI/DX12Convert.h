@@ -34,6 +34,11 @@ namespace koi::utils
 		std::unreachable();
 	}
 
+	[[nodiscard]] constexpr D3D12_RESOURCE_STATES ToD3D12Buffer(ResourceState state)
+	{
+		return ToD3D12(state == ResourceState::ShaderRead ? ResourceState::ShaderWrite : state);
+	}
+
 	[[nodiscard]] constexpr D3D12_FILL_MODE ToD3D12(FillMode mode)
 	{
 		return mode == FillMode::Wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;

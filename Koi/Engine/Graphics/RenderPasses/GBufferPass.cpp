@@ -56,7 +56,7 @@ namespace koi
 				hdr          = b.ColorTarget(hdr,          LoadOp::Clear);
 				depth        = b.DepthTarget(depth,        LoadOp::Clear);
 			},
-			[this, &scene, &camera](RasterContext& ctx) { Draw(ctx, scene, camera); });
+			[this, &scene, &camera, materials = graph.GetBlackboard().Get<ViewData>().Materials](RasterContext& ctx) { Draw(ctx, scene, camera, materials); });
 
 		RGBlackboard& bb = graph.GetBlackboard();
 		bb.Add(out);
@@ -64,7 +64,7 @@ namespace koi
 		bb.Add(SceneColor{ .Color = hdr });
 	}
 
-	void GBufferPass::Draw(RasterContext& ctx, const RenderScene& scene, const Camera& camera)
+	void GBufferPass::Draw(RasterContext& ctx, const RenderScene& scene, const Camera& camera, u64 materials)
 	{
 		ZoneScoped;
 		const u32 frameSlot = m_config.Device->GetFrameSlot();
@@ -75,7 +75,7 @@ namespace koi
 		FrameStats::Count("GBuffer Culled", i64(m_gather.Culled));
 		if (m_gather.Draws.empty()) return;
 
-		const DescriptorIndex objectBufferIndex = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
+		const u64 objects = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
 
 		// Draws arrive sorted by (pipeline, mesh), so both only rebind when they change.
 		// A draw with no pipeline of its own gets the standard G-buffer one
@@ -90,6 +90,11 @@ namespace koi
 			{
 				pipelineOk    = ctx.SetPipeline(*pipeline);
 				boundPipeline = pipeline;
+				if (pipelineOk)
+				{
+					ctx.SetBuffer(1, objects);
+					ctx.SetBuffer(2, materials);
+				}
 			}
 			if (!pipelineOk) continue;
 
@@ -101,13 +106,12 @@ namespace koi
 
 			const GPUMeshDraw& d     = *item.Draw;
 			const RGBuffer     posed = m_skinned.For(item.SceneObject);
+			ctx.SetBuffer(0, posed ? ctx.Address(posed) : item.Mesh->VertexAddress);
 			ctx.SetRootConstants(DrawRootConstants
 			{
-				.ObjectBufferIndex = objectBufferIndex,
-				.ObjectIndex       = item.ObjectIndex,
-				.MaterialIndex     = item.MaterialSlot,
-				.VertexBufferIndex = posed ? ctx.SRV(posed) : item.Mesh->VertexBufferSRV,
-				.VertexOffset      = static_cast<u32>(d.VertexOffset),
+				.ObjectIndex   = item.ObjectIndex,
+				.MaterialIndex = item.MaterialSlot,
+				.VertexOffset  = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);
 		}

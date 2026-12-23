@@ -79,7 +79,7 @@ namespace koi
 			[histogram](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kClear)) return;
-				ctx.SetRootConstants(HistogramRootConstants{ .HDRTextureIndex = INVALID_DESCRIPTOR, .HistogramIndex = ctx.UAV(histogram) });
+				ctx.SetBuffer(0, histogram);
 				ctx.Dispatch(1);
 			});
 
@@ -92,10 +92,10 @@ namespace koi
 			[hdr, histogram, minLog, range, width = desc.Width, height = desc.Height](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kBuild)) return;
+				ctx.SetBuffer(0, histogram);
 				ctx.SetRootConstants(HistogramRootConstants
 				{
 					.HDRTextureIndex      = ctx.SRV(hdr),
-					.HistogramIndex       = ctx.UAV(histogram),
 					.MinLogLuminance      = minLog,
 					.InvLogLuminanceRange = 1.0f / range,
 				});
@@ -113,10 +113,10 @@ namespace koi
 			[histogram, exposure, minLog, range, settings, pixels = static_cast<f32>(desc.Width * desc.Height)](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kReduce)) return;
+				ctx.SetBuffer(0, histogram);
+				ctx.SetBuffer(1, exposure);
 				ctx.SetRootConstants(ExposureRootConstants
 				{
-					.HistogramIndex       = ctx.SRV(histogram),
-					.ExposureIndex        = ctx.UAV(exposure),
 					.MinLogLuminance      = minLog,
 					.LogLuminanceRange    = range,
 					.PixelCount           = pixels,

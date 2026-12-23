@@ -11,13 +11,6 @@ struct DebugVertex
 };
 KOI_CHECK_SIZE(DebugVertex, 16);
 
-// Root constants for the debug line pass
-struct DebugDrawRootConstants
-{
-	DescriptorIndex VertexBufferIndex;  // StructuredBuffer<DebugVertex>
-};
-KOI_CHECK_SIZE(DebugDrawRootConstants, 4);
-
 KOI_INTEROP_END
 
 #endif

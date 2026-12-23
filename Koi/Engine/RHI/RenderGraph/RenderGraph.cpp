@@ -91,16 +91,10 @@ namespace koi
 		return m_graph.Resolve(buffer);
 	}
 
-	DescriptorIndex PassContext::SRV(RGBuffer buffer) const
+	u64 PassContext::Address(RGBuffer buffer) const
 	{
 		const koi::Buffer* buf = m_graph.GetDevice().Get(m_graph.Resolve(buffer));
-		return buf ? buf->SRVIndex : INVALID_DESCRIPTOR;
-	}
-
-	DescriptorIndex PassContext::UAV(RGBuffer buffer) const
-	{
-		const koi::Buffer* buf = m_graph.GetDevice().Get(m_graph.Resolve(buffer));
-		return buf ? buf->UAVIndex : INVALID_DESCRIPTOR;
+		return buf ? buf->GPUAddress : 0;
 	}
 
 	void PassContext::CopyBuffer(BufferHandle dst, u64 dstOffset, RGBuffer src, u64 size)
@@ -360,16 +354,6 @@ namespace koi
 			r.Buffer        = m_pool.Acquire(desc);
 		}
 
-		// Back-to-back UAV writes need a UAV barrier, a transition would be a no-op
-		const auto barrier = [&](auto handle, auto* resource, ResourceState state)
-		{
-			if (resource && state == ResourceState::ShaderWrite && resource->CurrentState == state)
-			{
-				cmd.UAVBarrier(handle);
-			}
-			cmd.TransitionBarrier(handle, state);
-		};
-
 		const auto sameGroup = [&](size_t a, size_t b) { return b < m_passes.size() && m_passes[a].Group && m_passes[a].Group == m_passes[b].Group; };
 
 		bool inGroup = false;
@@ -394,13 +378,11 @@ namespace koi
 												:                                     ResourceState::DepthWrite;
 					if (use.IsBuffer)
 					{
-						const BufferHandle buffer = m_buffers[use.Index].Buffer;
-						barrier(buffer, m_device->Get(buffer), state);
+						cmd.TransitionBarrier(m_buffers[use.Index].Buffer, state);
 					}
 					else
 					{
-						const TextureHandle texture = m_resources[use.Index].Texture;
-						barrier(texture, m_device->Get(texture), state);
+						cmd.TransitionBarrier(m_resources[use.Index].Texture, state);
 					}
 				}
 				cmd.FlushBarriers();

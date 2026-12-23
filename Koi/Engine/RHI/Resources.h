@@ -39,10 +39,6 @@ namespace koi
 		ResourceState CurrentState = ResourceState::Common;
 		u64 GPUAddress             = 0;
 		void* MappedPtr            = nullptr;   // Non-null for CpuToGpu / GpuToCpu
-
-		DescriptorIndex CBVIndex = INVALID_DESCRIPTOR;
-		DescriptorIndex SRVIndex = INVALID_DESCRIPTOR;
-		DescriptorIndex UAVIndex = INVALID_DESCRIPTOR;
 	};
 
 	struct Pipeline

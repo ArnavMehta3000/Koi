@@ -3,6 +3,8 @@
 
 ConstantBuffer<HistogramRootConstants> g_root : register(b0);
 
+RWStructuredBuffer<uint> g_histogram : register(u0);
+
 groupshared uint gs_bins[HISTOGRAM_BIN_COUNT];
 
 uint LuminanceToBin(float3 color)
@@ -19,8 +21,7 @@ uint LuminanceToBin(float3 color)
 [numthreads(16, 16, 1)]
 void CSMain(uint3 id : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex)
 {
-	Texture2D<float4>        hdrTex    = ResourceDescriptorHeap[g_root.HDRTextureIndex];
-	RWStructuredBuffer<uint> histogram = ResourceDescriptorHeap[g_root.HistogramIndex];
+	Texture2D<float4> hdrTex = ResourceDescriptorHeap[g_root.HDRTextureIndex];
 
 	gs_bins[groupIndex] = 0;
 	GroupMemoryBarrierWithGroupSync();
@@ -35,6 +36,6 @@ void CSMain(uint3 id : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex)
 
 	if (gs_bins[groupIndex] != 0)
 	{
-		InterlockedAdd(histogram[groupIndex], gs_bins[groupIndex]);
+		InterlockedAdd(g_histogram[groupIndex], gs_bins[groupIndex]);
 	}
 }

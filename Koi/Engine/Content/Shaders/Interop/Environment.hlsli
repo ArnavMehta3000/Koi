@@ -32,18 +32,17 @@ struct PrefilterCubeRootConstants
 };
 KOI_CHECK_SIZE(PrefilterCubeRootConstants, 24);
 
-// L2 spherical harmonics: StructuredBuffer<float4> of this many RGB coefficients, w unused
+// L2 spherical harmonics: a float4 buffer of this many RGB coefficients, w unused
 static const u32 SH9_COEFFICIENT_COUNT = 9;
 static const u32 SH_PROJECT_GROUP_SIZE = 16;  // one 16x16 group projects the whole cube
 
 struct SHProjectRootConstants
 {
-	DescriptorIndex CubeIndex;    // TextureCube, the baked environment
-	DescriptorIndex OutputIndex;  // RWStructuredBuffer<float4>
-	u32             SampleSize;   // samples per face edge
-	u32             SampleMip;    // the mip whose face is SampleSize wide, one texel per sample
+	DescriptorIndex CubeIndex;   // TextureCube, the baked environment
+	u32             SampleSize;  // samples per face edge
+	u32             SampleMip;   // the mip whose face is SampleSize wide, one texel per sample
 };
-KOI_CHECK_SIZE(SHProjectRootConstants, 16);
+KOI_CHECK_SIZE(SHProjectRootConstants, 12);
 
 KOI_INTEROP_END
 

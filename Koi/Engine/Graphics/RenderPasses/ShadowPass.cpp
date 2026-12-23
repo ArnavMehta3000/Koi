@@ -47,13 +47,12 @@ namespace koi
 	void ShadowPass::Record(RenderGraph& graph, const RenderView&, const RenderScene& scene)
 	{
 		ZoneScoped;
-		ViewConstants light = graph.GetBlackboard().Get<ViewData>().Constants;
+		const ViewData& camera = graph.GetBlackboard().Get<ViewData>();
+		ViewConstants   light  = camera.Constants;
 		m_hasShadow = ComputeLightMatrix(scene, light);
 		if (!m_hasShadow) return;
 
-		const u32 frameSlot = m_config.Device->GetFrameSlot();
-		m_lightView.Upload(frameSlot, light);
-		const u64 lightView = m_lightView.GetGPUAddress(frameSlot);
+		const u64 lightView = m_lightView.Upload(m_config.Device->GetFrameSlot(), light);
 
 		RGTexture shadowMap = graph.CreateTexture(TextureDesc
 		{
@@ -75,7 +74,7 @@ namespace koi
 					b.Read(posed);
 				}
 			},
-			[this, &scene, lightView](RasterContext& ctx) { Draw(ctx, scene, lightView); });
+			[this, &scene, lightView, materials = camera.Materials](RasterContext& ctx) { Draw(ctx, scene, lightView, materials); });
 
 		graph.GetBlackboard().Add(ShadowData{ .ShadowMap = shadowMap, .LightViewProjection = m_lightViewProjection });
 	}
@@ -141,7 +140,7 @@ namespace koi
 		return true;
 	}
 
-	void ShadowPass::Draw(RasterContext& ctx, const RenderScene& scene, u64 lightView)
+	void ShadowPass::Draw(RasterContext& ctx, const RenderScene& scene, u64 lightView, u64 materials)
 	{
 		ZoneScoped;
 		const u32 frameSlot = m_config.Device->GetFrameSlot();
@@ -153,7 +152,7 @@ namespace koi
 		FrameStats::Count("Shadow Culled", i64(m_gather.Culled));
 		if (m_gather.Draws.empty()) return;
 
-		const DescriptorIndex objectBufferIndex = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
+		const u64 objects = m_objects.Upload(frameSlot, std::span<const PerObjectData>(m_gather.Objects));
 
 		ctx.SetViewConstants(lightView);
 
@@ -170,6 +169,11 @@ namespace koi
 			{
 				pipelineOk    = ctx.SetPipeline(*pipeline);
 				boundPipeline = pipeline;
+				if (pipelineOk)
+				{
+					ctx.SetBuffer(1, objects);
+					ctx.SetBuffer(2, materials);
+				}
 			}
 			if (!pipelineOk) continue;
 
@@ -179,15 +183,19 @@ namespace koi
 				boundMesh = item.Mesh;
 			}
 
-			const GPUMeshDraw& d     = *item.Draw;
-			const RGBuffer     posed = m_skinned.For(item.SceneObject);
+			const GPUMeshDraw& d = *item.Draw;
+
+			if (item.Mesh)  [[likely]]
+			{
+				const RGBuffer posed = m_skinned.For(item.SceneObject);
+				ctx.SetBuffer(0, posed ? ctx.Address(posed) : item.Mesh->VertexAddress);
+			}
+
 			ctx.SetRootConstants(DrawRootConstants
 			{
-				.ObjectBufferIndex = objectBufferIndex,
-				.ObjectIndex       = item.ObjectIndex,
-				.MaterialIndex     = item.MaterialSlot,
-				.VertexBufferIndex = posed ? ctx.SRV(posed) : item.Mesh->VertexBufferSRV,
-				.VertexOffset      = static_cast<u32>(d.VertexOffset),
+				.ObjectIndex   = item.ObjectIndex,
+				.MaterialIndex = item.MaterialSlot,
+				.VertexOffset  = static_cast<u32>(d.VertexOffset),
 			});
 			ctx.DrawIndexed(d.IndexCount, 1, d.IndexOffset, 0);
 		}

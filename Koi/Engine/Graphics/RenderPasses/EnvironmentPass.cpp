@@ -163,12 +163,12 @@ namespace koi
 				[this, key, cube, sh, faceSize, samples = std::min(faceSize, kSHSamplesPerEdge)](ComputeContext& ctx)
 				{
 					if (m_baked != key || !ctx.SetPipeline(kSHProject)) return;
+					ctx.SetBuffer(0, sh);
 					ctx.SetRootConstants(SHProjectRootConstants
 					{
-						.CubeIndex   = ctx.SRV(cube),
-						.OutputIndex = ctx.UAV(sh),
-						.SampleSize  = samples,
-						.SampleMip   = u32(std::bit_width(faceSize) - std::bit_width(samples)),
+						.CubeIndex  = ctx.SRV(cube),
+						.SampleSize = samples,
+						.SampleMip  = u32(std::bit_width(faceSize) - std::bit_width(samples)),
 					});
 					ctx.Dispatch(1);
 					m_projected = key;

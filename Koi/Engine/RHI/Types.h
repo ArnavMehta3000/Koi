@@ -15,6 +15,9 @@ namespace koi
 
 	static constexpr u32 ROOT_SLOT_CONSTANTS = 0;  // b0
 	static constexpr u32 ROOT_SLOT_VIEW      = 1;  // b1
+	static constexpr u32 ROOT_SLOT_BUFFERS   = 2;  // u0 and up, one slot each
+
+	static constexpr u32 MAX_BOUND_BUFFERS = 4;
 
 	template <typename T>
 	using FrameArray = std::array<T, FRAMES_IN_FLIGHT>;

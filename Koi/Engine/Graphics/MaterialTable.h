@@ -19,8 +19,8 @@ namespace koi
 		void Set(u32 slot, const GPUMaterialData& row);
 		void Free(u32 slot);
 
-		// Copies the table into this frame's buffer and returns its bindless index
-		DescriptorIndex Upload(u32 frameSlot);
+		// Copies the table into this frame's buffer and returns its GPU address
+		u64 Upload(u32 frameSlot);
 
 		[[nodiscard]] u32 Count() const { return static_cast<u32>(m_rows.size() - m_free.size()); }
 

@@ -50,6 +50,9 @@ namespace koi
 
 		void SetViewConstants(u64 gpuAddress);
 
+		// Binds a storage buffer to u<slot> for the current pipeline. 0 binds nothing: the shader must not touch it
+		void SetBuffer(u32 slot, u64 gpuAddress);
+
 		// Draw
 		void Draw(u32 vertexCount, u32 instanceCount = 1, u32 startVertex = 0, u32 startInstance = 0);
 		void DrawIndexed(u32 indexCount, u32 instanceCount = 1, u32 startIndex = 0, i32 vertexOffset = 0, u32 startInstance = 0);
@@ -60,7 +63,7 @@ namespace koi
 
 	private:
 		void BindViewConstants();
-		void Transition(ID3D12Resource* resource, ResourceState& current, ResourceState newState);
+		void Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after, bool writes);
 
 	private:
 		GfxDevice*                          m_device    = nullptr;

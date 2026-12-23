@@ -24,7 +24,7 @@ namespace koi
 		void Record(RenderGraph& graph, const RenderView& view, const RenderScene& scene);
 
 	private:
-		void Draw(RasterContext& ctx, const RenderScene& scene, const Camera& camera);
+		void Draw(RasterContext& ctx, const RenderScene& scene, const Camera& camera, u64 materials);
 
 	private:
 		Config m_config;

@@ -31,12 +31,12 @@ namespace koi
 
 		BufferHandle VertexBuffer;
 		BufferHandle IndexBuffer;
-		DescriptorIndex VertexBufferSRV = INVALID_DESCRIPTOR;
-		u32             VertexCount     = 0;
+		u64 VertexAddress = 0;
+		u32 VertexCount   = 0;
 
 		// Skinned meshes only
 		BufferHandle          SkinBuffer;
-		DescriptorIndex       SkinBufferSRV = INVALID_DESCRIPTOR;
+		u64                   SkinAddress = 0;
 		std::vector<MeshBone> Bones;
 
 		std::vector<MaterialHandle> Materials;  // GPUMeshDraw::MaterialSlot -> material, one past the end is the fallback

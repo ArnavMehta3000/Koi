@@ -7,6 +7,8 @@
 
 ConstantBuffer<SHProjectRootConstants> g_root : register(b0);
 
+RWStructuredBuffer<float4> g_output : register(u0);
+
 static const uint kThreads = SH_PROJECT_GROUP_SIZE * SH_PROJECT_GROUP_SIZE;
 
 groupshared float3 gs_sh[kThreads][SH9_COEFFICIENT_COUNT];
@@ -101,10 +103,9 @@ void CSMain(uint thread : SV_GroupIndex)
 	}
 	FinalizeSH(sh, gs_weight[0]);
 
-	RWStructuredBuffer<float4> output = ResourceDescriptorHeap[g_root.OutputIndex];
 	[unroll]
 	for (uint k = 0; k < SH9_COEFFICIENT_COUNT; ++k)
 	{
-		output[k] = float4(sh[k], 0.0);
+		g_output[k] = float4(sh[k], 0.0);
 	}
 }

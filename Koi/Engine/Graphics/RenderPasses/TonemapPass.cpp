@@ -42,11 +42,12 @@ namespace koi
 			[hdr, exposure, op, ldr = output, width = desc.Width, height = desc.Height](ComputeContext& ctx)
 			{
 				if (!ctx.SetPipeline(kTonemap)) return;
+				ctx.SetBuffer(0, exposure);
 				ctx.SetRootConstants(TonemapRootConstants
 				{
 					.HDRTextureIndex = ctx.SRV(hdr),
 					.LDRTextureIndex = ctx.UAV(ldr),
-					.ExposureIndex   = exposure ? ctx.SRV(exposure) : INVALID_DESCRIPTOR,
+					.HasExposure     = exposure ? 1u : 0u,
 					.Operator        = op,
 				});
 

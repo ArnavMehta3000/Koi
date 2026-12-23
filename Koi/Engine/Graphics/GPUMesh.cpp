@@ -51,8 +51,7 @@ namespace koi
 			upload.UploadBuffer(mesh.IndexBuffer,  indices.data(),  ibSize);
 			upload.End();
 
-			mesh.VertexBufferSRV = device.Get(mesh.VertexBuffer)->SRVIndex;
-			KOI_ASSERT(mesh.VertexBufferSRV != INVALID_DESCRIPTOR, "Vertex buffer has no bindless SRV");
+			mesh.VertexAddress = device.Get(mesh.VertexBuffer)->GPUAddress;
 		}
 
 		// A .kmesh is already one flat vertex and index buffer, so it goes up without any copying
@@ -94,7 +93,7 @@ namespace koi
 				upload.UploadBuffer(mesh.SkinBuffer, prepared.Skin.data(), prepared.Skin.size_bytes());
 				upload.End();
 
-				mesh.SkinBufferSRV = device.Get(mesh.SkinBuffer)->SRVIndex;
+				mesh.SkinAddress = device.Get(mesh.SkinBuffer)->GPUAddress;
 				mesh.Bones.assign(prepared.Bones.begin(), prepared.Bones.end());
 			}
 			KOI_LOG(Render, Trace, "GPUMesh uploaded from {}: {} draws, {} verts, {} indices",
@@ -142,6 +141,7 @@ namespace koi
 
 		Materials.clear();
 		DrawItems.clear();
-		VertexBufferSRV = INVALID_DESCRIPTOR;
+		VertexAddress = 0;
+		SkinAddress   = 0;
 	}
 }

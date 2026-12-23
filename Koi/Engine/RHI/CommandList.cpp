@@ -7,6 +7,7 @@
 #include "Koi/Engine/RHI/DX12Convert.h"
 #include "Koi/Engine/RHI/Resources.h"
 #include <ranges>
+#include <utility>
 
 #pragma warning(push)
 #pragma warning(disable: 6011)  // warning C6011: Dereferencing NULL pointer (I handle this with asserts instead)
@@ -78,7 +79,9 @@ namespace koi
 		Texture* tex = m_device->Get(h);
 		if (!tex || !tex->Resource) return;
 
-		Transition(tex->Resource.Get(), tex->CurrentState, newState);
+		const ResourceState oldState = std::exchange(tex->CurrentState, newState);
+		const bool writes            = oldState == ResourceState::ShaderWrite || newState == ResourceState::ShaderWrite;
+		Transition(tex->Resource.Get(), utils::ToD3D12(oldState), utils::ToD3D12(newState), writes);
 	}
 
 	void CommandList::TransitionBarrier(BufferHandle h, ResourceState newState)
@@ -86,19 +89,21 @@ namespace koi
 		Buffer* buf = m_device->Get(h);
 		if (!buf || !buf->Resource) return;
 
-		Transition(buf->Resource.Get(), buf->CurrentState, newState);
+		const ResourceState oldState = std::exchange(buf->CurrentState, newState);
+		const bool writes            = oldState == ResourceState::ShaderWrite || newState == ResourceState::ShaderWrite;
+		Transition(buf->Resource.Get(), utils::ToD3D12Buffer(oldState), utils::ToD3D12Buffer(newState), writes);
 	}
 
-	void CommandList::Transition(ID3D12Resource* resource, ResourceState& current, ResourceState newState)
+	void CommandList::Transition(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after, bool writes)
 	{
-		const D3D12_RESOURCE_STATES before = utils::ToD3D12(current);
-		const D3D12_RESOURCE_STATES after  = utils::ToD3D12(newState);
-		current = newState;
-
-		// Two of our states can be one D3D12 state, and it rejects a barrier between equal ones
+		// Two of our states can be one D3D12 state, and it rejects a transition between equal ones
 		if (before != after)
 		{
 			m_pendingBarriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(resource, before, after));
+		}
+		else if (writes)
+		{
+			m_pendingBarriers.push_back(CD3DX12_RESOURCE_BARRIER::UAV(resource));  // the state stays, the order still matters
 		}
 	}
 
@@ -280,6 +285,21 @@ namespace koi
 		else
 		{
 			m_cmdList->SetGraphicsRootConstantBufferView(ROOT_SLOT_VIEW, m_viewConstants);
+		}
+	}
+
+	void CommandList::SetBuffer(u32 slot, u64 gpuAddress)
+	{
+		KOI_ASSERT(m_pipelineBound, "SetBuffer needs a pipeline bound");
+		KOI_ASSERT(slot < MAX_BOUND_BUFFERS, "SetBuffer: slot out of range");
+
+		if (m_computeBound)
+		{
+			m_cmdList->SetComputeRootUnorderedAccessView(ROOT_SLOT_BUFFERS + slot, gpuAddress);
+		}
+		else
+		{
+			m_cmdList->SetGraphicsRootUnorderedAccessView(ROOT_SLOT_BUFFERS + slot, gpuAddress);
 		}
 	}
 

@@ -24,8 +24,7 @@ struct PSOutput
 
 PSOutput PSMain(PSInput input)
 {
-	StructuredBuffer<GPUMaterialData> materials = ResourceDescriptorHeap[g_view.MaterialBufferIndex];
-	GPUMaterialData mat = materials[g_root.MaterialIndex];
+	GPUMaterialData mat = g_materials[g_root.MaterialIndex];
 
 	Texture2D    baseColorTex = ResourceDescriptorHeap[mat.BaseColorIndex];
 	SamplerState samp         = g_anisoWrap;
