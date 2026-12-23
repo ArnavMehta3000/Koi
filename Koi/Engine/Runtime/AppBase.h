@@ -4,6 +4,7 @@
 #include "Koi/Engine/Logging/LoggerConfig.h"
 #include "Koi/Engine/Platform/InputActions.h"
 #include "Koi/Engine/Platform/Window.h"
+#include "Koi/Engine/RHI/Types.h"
 #include "Koi/Engine/Runtime/AppHost.h"
 #include <flat_map>
 #include <memory>
@@ -25,6 +26,7 @@ namespace koi
 		WindowDesc   WindowDesc{};
 		LoggerConfig LogConfig{};
 		InputConfig  Input{};
+		GraphicsApi  Api            = GraphicsApi::D3D12;
 		std::string  AppName        = "Koi Application";
 		SceneMap     Scenes;                         // name -> virtual path, from [scenes.list]
 		std::string  StartupScene;                   // name in Scenes, empty = none

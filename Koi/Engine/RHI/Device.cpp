@@ -1,6 +1,7 @@
 #include "Koi/Engine/RHI/Device.h"
 #include "Koi/Engine/RHI/DX12Convert.h"
 #include "Koi/Engine/Core/Assert.h"
+#include "Koi/Engine/Core/Exception.h"
 #include "Koi/Engine/Core/Patterns/Match.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/Resources.h"
@@ -207,6 +208,11 @@ namespace koi
 		: m_desc(desc)
 	{
 		ZoneScoped;
+
+		if (desc.Api != GraphicsApi::D3D12)
+		{
+			throw Exception(std::format("The '{}' graphics API is not available yet; use --rhi d3d12 or [renderer] api = \"d3d12\"", utils::ToString(desc.Api)));
+		}
 
 		CreateFactory(desc.EnableDebugLayer);
 		PickAdapter();

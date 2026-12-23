@@ -10,6 +10,9 @@ width  = 1280
 height = 720
 vsync  = false
 
+[renderer]
+api = "d3d12"  # d3d12 | vulkan; --rhi overrides for one run
+
 [logging]
 file       = "Logs/Koi.log"  # relative to <project>/.koi (editor) or the exe (runtime); empty disables
 level      = "Debug"         # the Log panel hides Debug until asked; --log overrides for one run

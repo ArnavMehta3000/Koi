@@ -7,6 +7,7 @@ No Koi exe needs arguments. The editor has its engine and project paths baked in
 | Flag | |
 |---|---|
 | `-p, --project <file>` | Use a different project TOML |
+| `--rhi <d3d12\|vulkan>` | Pick the graphics API, over `[renderer] api` in the project file. `vulkan` isn't available yet |
 | `--d3ddebug` | Turn on the D3D12 debug layer |
 | `--gpuvalidation` | Turn on GPU-based validation (implies `--d3ddebug`) |
 | `--log <Cat=Level,...>` | Override log levels for this run |

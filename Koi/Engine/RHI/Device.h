@@ -17,6 +17,7 @@ namespace koi
 	public:
 		struct Desc
 		{
+			GraphicsApi Api = GraphicsApi::D3D12;
 			bool EnableDebugLayer = false;
 			bool EnableGPUValidation = false;
 		};

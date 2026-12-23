@@ -38,6 +38,14 @@ namespace koi::internal
 		return WindowMode::Windowed;
 	}
 
+	static GraphicsApi ParseGraphicsApi(std::string_view name)
+	{
+		if (const std::optional<GraphicsApi> api = utils::GraphicsApiFromString(name)) return *api;
+
+		KOI_LOG(Engine, Warn, "[renderer] api = '{}' is not d3d12 or vulkan - using d3d12", name);
+		return GraphicsApi::D3D12;
+	}
+
 	static AppCreateDesc LoadProjectDesc(const fs::path& projectFile)
 	{
 		ZoneScoped;
@@ -101,6 +109,7 @@ namespace koi::internal
 				.CategoryLevels  = std::move(categoryLevels),
 			},
 			.Input          = input ? InputConfig::Load(*input) : InputConfig{},
+			.Api            = ParseGraphicsApi(project["renderer"]["api"].value_or("d3d12")),
 			.AppName        = project["project"]["name"].value_or("Koi Application"),
 			.Scenes         = std::move(scenes),
 			.StartupScene   = project["scenes"]["startup"].value_or(""),
@@ -232,6 +241,7 @@ namespace koi::internal
 
 			// The project's [logging] table configures the logger before anything else logs
 			AppCreateDesc appDesc = LoadProjectDesc(cmd->GetProjectFile());
+			appDesc.Api = cmd->GetGraphicsApi().value_or(appDesc.Api);
 			ResolveLogPath(appDesc.LogConfig, savedDir);
 			ApplyLogOverrides(appDesc.LogConfig, cmd->GetLogLevels());
 			Logger::Configure(appDesc.LogConfig);
@@ -249,6 +259,7 @@ namespace koi::internal
 
 			Engine engine(Engine::Desc
 			{
+				.Api           = appDesc.Api,
 				.D3DDebug      = cmd->IsD3DDebugEnabled(),
 				.GpuValidation = cmd->IsGpuValidationEnabled(),
 				.Timeout       = cmd->GetTimeout(),

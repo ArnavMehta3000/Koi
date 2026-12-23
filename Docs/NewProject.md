@@ -42,6 +42,7 @@ The first build adds `.koi/` (logs, crash dumps, editor layout, cooked output). 
 |---|---|
 | `[project]` | `name`, `version`, `author` |
 | `[window]` | `title`, `mode` (`windowed` / `borderless` / `fullscreen`; standalone only, the editor stays windowed), `width`, `height`, `vsync` |
+| `[renderer]` | `api`: `d3d12` (default) or `vulkan` (not available yet). `--rhi` overrides it, and changing it needs a restart |
 | `[logging]` | `file`, `level`, `history`, `console`, `debug_sink` (see [Logging](Logging.md)) |
 | `[logging.categories]` | Per-category levels, e.g. `RHI = "Info"` |
 | `[scenes]` | `startup` scene name, plus `[scenes.list]` mapping names to `project://...scene.toml` |

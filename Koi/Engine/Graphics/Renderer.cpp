@@ -46,6 +46,7 @@ namespace koi
 		const Engine::Desc& engineDesc = GEngine->GetDesc();
 		m_device = std::make_unique<GfxDevice>(GfxDevice::Desc
 		{
+			.Api                 = engineDesc.Api,
 			.EnableDebugLayer    = engineDesc.D3DDebug,
 			.EnableGPUValidation = engineDesc.GpuValidation,
 		});

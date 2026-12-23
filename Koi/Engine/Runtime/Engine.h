@@ -1,5 +1,6 @@
 #pragma once
 #include "Koi/Engine/Core/Types.h"
+#include "Koi/Engine/RHI/Types.h"
 #include "Koi/Engine/Runtime/Timer.h"
 #include <filesystem>
 #include <functional>
@@ -41,6 +42,7 @@ namespace koi
 
 		struct Desc
 		{
+			GraphicsApi Api    = GraphicsApi::D3D12;
 			bool D3DDebug      = false;
 			bool GpuValidation = false;
 			f64  Timeout       = 0.0;  // seconds until RequestExit, 0 = never

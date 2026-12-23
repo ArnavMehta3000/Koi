@@ -4,6 +4,7 @@
 #include "Koi/Engine/Core/Macros.h"
 #include "Koi/Engine/RHI/Format.h"
 #include <array>
+#include <optional>
 #include <string_view>
 
 namespace koi
@@ -18,6 +19,30 @@ namespace koi
 	static constexpr u32 ROOT_SLOT_BUFFERS   = 2;  // u0 and up, one slot each
 
 	static constexpr u32 MAX_BOUND_BUFFERS = 4;
+
+	enum class GraphicsApi : u8 { D3D12, Vulkan };
+
+	namespace utils
+	{
+		[[nodiscard]] constexpr std::string_view ToString(GraphicsApi api)
+		{
+			switch (api)
+			{
+			case GraphicsApi::D3D12:  return "d3d12";
+			case GraphicsApi::Vulkan: return "vulkan";
+			default:                  return "<?>";
+			}
+		}
+
+		[[nodiscard]] constexpr std::optional<GraphicsApi> GraphicsApiFromString(std::string_view name)
+		{
+			for (const GraphicsApi api : { GraphicsApi::D3D12, GraphicsApi::Vulkan })
+			{
+				if (ToString(api) == name) return api;
+			}
+			return std::nullopt;
+		}
+	}
 
 	template <typename T>
 	using FrameArray = std::array<T, FRAMES_IN_FLIGHT>;
