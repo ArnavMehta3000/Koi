@@ -67,7 +67,13 @@ Refer to a shader by its virtual path without the extension:
 constexpr koi::ComputePipeline kBlur{ .ComputeShader = "project://Content/Shaders/BlurCS" };
 ```
 
-**Pipelines can't pick a permutation yet.** `RasterPipeline` / `ComputePipeline` only know the path, so a shader used through them must have no `permutations`. Variants are only reachable through `ShaderCache::Get().GetShader(path, defines)` for now.
+A shader with `permutations` also needs the variant to use, as `NAME=value` pairs separated by spaces:
+
+```cpp
+constexpr koi::ComputePipeline kBlur{ .ComputeShader = koi::ShaderRef("project://Content/Shaders/BlurCS", "HORIZONTAL=1 TAPS=9") };
+```
+
+Give every permutation a value: there is no default variant, and asking for one that isn't built is an error in the log. In HLSL, test booleans with `#if`, not `#ifdef`, since `false` is defined as `0`.
 
 See [Rendering](Rendering.md) for root constants, the shared Interop structs and binding.
 
