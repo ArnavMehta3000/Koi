@@ -15,7 +15,7 @@ namespace koi
 		const auto withDoubleSided = [](const RasterPipeline& single)
 		{
 			RasterPipeline both = single;
-			both.Rasterizer.CullMode = D3D12_CULL_MODE_NONE;
+			both.Rasterizer.CullMode = CullMode::None;
 			return std::array{ single, both };
 		};
 

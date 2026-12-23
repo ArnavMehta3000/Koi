@@ -19,7 +19,7 @@ namespace koi
 				.PixelShader  = masked ? ShaderRef("engine://Content/Shaders/ShadowMaskedPS") : ShaderRef(),
 				.Rasterizer   =
 				{
-					.CullMode             = doubleSided ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK,
+					.CullMode             = doubleSided ? CullMode::None : CullMode::Back,
 					.DepthBias            = 100,
 					.SlopeScaledDepthBias = 2.0f,
 				},

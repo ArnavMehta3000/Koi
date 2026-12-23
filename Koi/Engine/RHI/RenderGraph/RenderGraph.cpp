@@ -9,11 +9,6 @@
 
 namespace koi
 {
-	namespace
-	{
-		constexpr D3D12_RESOURCE_STATES kShaderRead = D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE;
-	}
-
 	void RGBuilder::Read(RGTexture texture)
 	{
 		if (texture)
@@ -250,9 +245,9 @@ namespace koi
 
 		// Shader read or depth/render target
 		const TextureUsage needed = access == Access::ShaderRead  ? TextureUsage::ShaderRead
-		                          : access == Access::ShaderWrite ? TextureUsage::ShaderWrite
-		                          : access == Access::ColorTarget ? TextureUsage::RenderTarget
-		                          :                                 TextureUsage::DepthStencil;
+								  : access == Access::ShaderWrite ? TextureUsage::ShaderWrite
+								  : access == Access::ColorTarget ? TextureUsage::RenderTarget
+								  :                                 TextureUsage::DepthStencil;
 		if (r.Imported)
 		{
 			KOI_ASSERT(r.Desc.Usage.Has(needed), "Imported texture was not created for this use");
@@ -366,9 +361,9 @@ namespace koi
 		}
 
 		// Back-to-back UAV writes need a UAV barrier, a transition would be a no-op
-		const auto barrier = [&](auto handle, auto* resource, D3D12_RESOURCE_STATES state)
+		const auto barrier = [&](auto handle, auto* resource, ResourceState state)
 		{
-			if (resource && state == D3D12_RESOURCE_STATE_UNORDERED_ACCESS && resource->CurrentState == state)
+			if (resource && state == ResourceState::ShaderWrite && resource->CurrentState == state)
 			{
 				cmd.UAVBarrier(handle);
 			}
@@ -392,11 +387,11 @@ namespace koi
 
 				for (const Use& use : UsesOf(pass))
 				{
-					const D3D12_RESOURCE_STATES state = use.Access == Access::ShaderRead  ? kShaderRead
-					                                  : use.Access == Access::ShaderWrite ? D3D12_RESOURCE_STATE_UNORDERED_ACCESS
-					                                  : use.Access == Access::ColorTarget ? D3D12_RESOURCE_STATE_RENDER_TARGET
-					                                  : use.Access == Access::CopySource  ? D3D12_RESOURCE_STATE_COPY_SOURCE
-					                                  :                                     D3D12_RESOURCE_STATE_DEPTH_WRITE;
+					const ResourceState state = use.Access == Access::ShaderRead  ? ResourceState::ShaderRead
+												: use.Access == Access::ShaderWrite ? ResourceState::ShaderWrite
+												: use.Access == Access::ColorTarget ? ResourceState::RenderTarget
+												: use.Access == Access::CopySource  ? ResourceState::CopySource
+												:                                     ResourceState::DepthWrite;
 					if (use.IsBuffer)
 					{
 						const BufferHandle buffer = m_buffers[use.Index].Buffer;

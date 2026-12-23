@@ -12,17 +12,6 @@ namespace koi
 {
 	namespace
 	{
-		constexpr D3D12_PRIMITIVE_TOPOLOGY_TYPE TopologyTypeOf(D3D_PRIMITIVE_TOPOLOGY topology)
-		{
-			switch (topology)
-			{
-				case D3D_PRIMITIVE_TOPOLOGY_POINTLIST: return D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT;
-				case D3D_PRIMITIVE_TOPOLOGY_LINELIST:
-				case D3D_PRIMITIVE_TOPOLOGY_LINESTRIP: return D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
-				default:                               return D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-			}
-		}
-
 		std::string_view Stem(std::string_view path)
 		{
 			const size_t slash = path.find_last_of('/');
@@ -160,7 +149,6 @@ namespace koi
 			.DepthStencil      = pipeline.DepthStencil,
 			.RenderTargetCount = key.Targets.ColorCount,
 			.DepthFormat       = key.Targets.Depth,
-			.TopologyType      = TopologyTypeOf(pipeline.Topology),
 			.Topology          = pipeline.Topology,
 			.DebugName         = entry.Name,
 		};

@@ -1,4 +1,5 @@
 #include "Koi/Engine/RHI/Device.h"
+#include "Koi/Engine/RHI/DX12Convert.h"
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Core/Patterns/Match.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
@@ -295,7 +296,7 @@ namespace koi
 		{
 			.Resource         = std::move(resource),
 			.Desc             = desc,
-			.CurrentState     = D3D12_RESOURCE_STATE_PRESENT,
+			.CurrentState     = ResourceState::Present,
 			.IsSwapChainImage = true
 		};
 		return m_textures.Emplace(tex);
@@ -330,7 +331,7 @@ namespace koi
 		);
 
 		CD3DX12_HEAP_PROPERTIES heap(D3D12_HEAP_TYPE_DEFAULT);
-		D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;
+		ResourceState initialState = ResourceState::Common;
 
 		// Debug layer will warn if I pass a different clear value
 		D3D12_CLEAR_VALUE clearValue{};
@@ -355,7 +356,7 @@ namespace koi
 
 		DX_CHECK(m_device->CreateCommittedResource(
 			&heap, D3D12_HEAP_FLAG_NONE, &rd,
-			initialState, pClearValue, IID_PPV_ARGS(&tex.Resource)));
+			utils::ToD3D12(initialState), pClearValue, IID_PPV_ARGS(&tex.Resource)));
 
 		tex.CurrentState = initialState;
 		if (!desc.DebugName.empty())
@@ -453,17 +454,17 @@ namespace koi
 		Buffer buf{ .Desc = desc };
 
 		D3D12_HEAP_TYPE heapType = D3D12_HEAP_TYPE_DEFAULT;
-		D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;
+		ResourceState initialState = ResourceState::Common;
 
 		switch (desc.Memory)
 		{
 		case MemoryUsage::CpuToGpu:
 			heapType     = D3D12_HEAP_TYPE_UPLOAD;
-			initialState = D3D12_RESOURCE_STATE_GENERIC_READ;
+			initialState = ResourceState::GenericRead;
 			break;
 		case MemoryUsage::GpuToCpu:
 			heapType     = D3D12_HEAP_TYPE_READBACK;
-			initialState = D3D12_RESOURCE_STATE_COPY_DEST;
+			initialState = ResourceState::CopyDest;
 			break;
 		default: break;
 		}
@@ -484,7 +485,7 @@ namespace koi
 
 		DX_CHECK(m_device->CreateCommittedResource(
 			&heap, D3D12_HEAP_FLAG_NONE, &rd,
-			initialState, nullptr, IID_PPV_ARGS(&buf.Resource)));
+			utils::ToD3D12(initialState), nullptr, IID_PPV_ARGS(&buf.Resource)));
 
 		buf.CurrentState = initialState;
 		buf.GPUAddress   = buf.Resource->GetGPUVirtualAddress();
@@ -721,8 +722,8 @@ namespace koi
 
 		// Rasterizer
 		auto rasterDesc = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-		rasterDesc.FillMode              = desc.Rasterizer.FillMode;
-		rasterDesc.CullMode              = desc.Rasterizer.CullMode;
+		rasterDesc.FillMode              = utils::ToD3D12(desc.Rasterizer.FillMode);
+		rasterDesc.CullMode              = utils::ToD3D12(desc.Rasterizer.CullMode);
 		rasterDesc.FrontCounterClockwise = desc.Rasterizer.FrontCounterClockwise;
 		rasterDesc.DepthClipEnable       = desc.Rasterizer.DepthClipEnable;
 		rasterDesc.ConservativeRaster    = desc.Rasterizer.ConservativeRaster
@@ -739,12 +740,12 @@ namespace koi
 			const BlendTargetDesc& src    = desc.BlendTargets[i];
 			auto& dst                     = blendDesc.RenderTarget[i];
 			dst.BlendEnable               = src.BlendEnable;
-			dst.SrcBlend                  = src.SrcBlend;
-			dst.DestBlend                 = src.DstBlend;
-			dst.BlendOp                   = src.BlendOp;
-			dst.SrcBlendAlpha             = src.SrcBlendAlpha;
-			dst.DestBlendAlpha            = src.DstBlendAlpha;
-			dst.BlendOpAlpha              = src.BlendOpAlpha;
+			dst.SrcBlend                  = utils::ToD3D12(src.SrcBlend);
+			dst.DestBlend                 = utils::ToD3D12(src.DstBlend);
+			dst.BlendOp                   = utils::ToD3D12(src.BlendOp);
+			dst.SrcBlendAlpha             = utils::ToD3D12(src.SrcBlendAlpha);
+			dst.DestBlendAlpha            = utils::ToD3D12(src.DstBlendAlpha);
+			dst.BlendOpAlpha              = utils::ToD3D12(src.BlendOpAlpha);
 			dst.RenderTargetWriteMask     = src.WriteMask;
 		}
 
@@ -754,7 +755,7 @@ namespace koi
 		depthDesc.DepthWriteMask           = desc.DepthStencil.DepthWrite
 			? D3D12_DEPTH_WRITE_MASK_ALL
 			: D3D12_DEPTH_WRITE_MASK_ZERO;
-		depthDesc.DepthFunc                = desc.DepthStencil.DepthFunc;
+		depthDesc.DepthFunc                = utils::ToD3D12(desc.DepthStencil.DepthFunc);
 		depthDesc.StencilEnable            = desc.DepthStencil.StencilEnable;
 
 		// Vertices are pulled bindlessly, so no input layout
@@ -783,7 +784,7 @@ namespace koi
 		GraphicsStream stream
 		{
 			.RootSignature       = m_rootSignature.Get(),
-			.TopologyType        = desc.TopologyType,
+			.TopologyType        = utils::ToD3D12Type(desc.Topology),
 			.VS                  = bytecode(desc.VertexShader),
 			.PS                  = bytecode(desc.PixelShader),
 			.Rasterizer          = rasterDesc,

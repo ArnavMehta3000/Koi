@@ -64,6 +64,75 @@ namespace koi
 
 	enum class CommandQueueType : u8 { Graphics, Compute, Copy };
 
+	enum class ResourceState : u8
+	{
+		Common,
+		Present,
+		RenderTarget,
+		DepthWrite,
+		ShaderRead,   // any stage
+		ShaderWrite,
+		CopySource,
+		CopyDest,
+		GenericRead,  // CpuToGpu buffers stay in this one
+	};
+
+	enum class FillMode : u8
+	{
+		Solid,
+		Wireframe
+	};
+	enum class CullMode : u8
+	{
+		None,
+		Front,
+		Back
+	};
+
+	enum class CompareOp : u8
+	{
+		Never,
+		Less,
+		Equal,
+		LessEqual,
+		Greater,
+		NotEqual,
+		GreaterEqual,
+		Always
+	};
+
+	enum class BlendOperation : u8
+	{
+		Add,
+		Subtract,
+		ReverseSubtract,
+		Min,
+		Max
+	};
+
+	enum class PrimitiveTopology : u8
+	{
+		PointList,
+		LineList,
+		LineStrip,
+		TriangleList,
+		TriangleStrip
+	};
+
+	enum class BlendFactor : u8
+	{
+		Zero,
+		One,
+		SrcColor,
+		InvSrcColor,
+		SrcAlpha,
+		InvSrcAlpha,
+		DstColor,
+		InvDstColor,
+		DstAlpha,
+		InvDstAlpha,
+	};
+
 	enum class ShaderType
 	{
 		Unknown = -1,

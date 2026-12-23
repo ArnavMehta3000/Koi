@@ -40,12 +40,12 @@ namespace koi
 	// Shaders and fixed-function state. The formats come from whichever pass binds it
 	struct RasterPipeline
 	{
-		ShaderRef              VertexShader;
-		ShaderRef              PixelShader;  // none for depth-only
-		RasterizerDesc         Rasterizer   = RasterizerDesc::CullBack();
-		BlendTargetDesc        Blend        = BlendTargetDesc::Opaque();  // applied to every target
-		DepthStencilDesc       DepthStencil = DepthStencilDesc::Default();
-		D3D_PRIMITIVE_TOPOLOGY Topology     = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+		ShaderRef         VertexShader;
+		ShaderRef         PixelShader;  // none for depth-only
+		RasterizerDesc    Rasterizer   = RasterizerDesc::CullBack();
+		BlendTargetDesc   Blend        = BlendTargetDesc::Opaque();  // applied to every target
+		DepthStencilDesc  DepthStencil = DepthStencilDesc::Default();
+		PrimitiveTopology Topology     = PrimitiveTopology::TriangleList;
 
 		bool operator==(const RasterPipeline&) const = default;
 

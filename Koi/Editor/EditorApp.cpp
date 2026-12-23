@@ -322,7 +322,7 @@ namespace koi::editor
 		if (RenderWindow* rw = engine.GetSubsystem<Renderer>().GetMainRenderWindow())
 		{
 			static constexpr std::array kClearColor = { 0.05f, 0.05f, 0.05f, 1.0f };
-			cmd.TransitionBarrier(rw->CurrentBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET);
+			cmd.TransitionBarrier(rw->CurrentBackBuffer(), ResourceState::RenderTarget);
 			cmd.SetRenderTarget(rw->CurrentBackBuffer());
 			cmd.ClearRenderTarget(rw->CurrentBackBuffer(), kClearColor.data());
 			cmd.SetViewportAndScissor(rw->GetWidth(), rw->GetHeight());

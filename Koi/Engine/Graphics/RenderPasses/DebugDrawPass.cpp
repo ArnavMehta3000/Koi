@@ -13,7 +13,7 @@ namespace koi
 			.PixelShader  = "engine://Content/Shaders/DebugLinePS",
 			.Rasterizer   = RasterizerDesc::CullNone(),
 			.DepthStencil = DepthStencilDesc::Read(),
-			.Topology     = D3D_PRIMITIVE_TOPOLOGY_LINELIST,
+			.Topology     = PrimitiveTopology::LineList,
 		};
 
 		constexpr RasterPipeline kDebugOverlay
@@ -22,7 +22,7 @@ namespace koi
 			.PixelShader  = "engine://Content/Shaders/DebugLinePS",
 			.Rasterizer   = RasterizerDesc::CullNone(),
 			.DepthStencil = DepthStencilDesc::None(),
-			.Topology     = D3D_PRIMITIVE_TOPOLOGY_LINELIST,
+			.Topology     = PrimitiveTopology::LineList,
 		};
 	}
 

@@ -2,18 +2,19 @@
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/Device.h"
+#include "Koi/Engine/RHI/DX12Convert.h"
 #include <spdlog/fmt/xchar.h>
 
 namespace koi
 {
-	void CommandAllocator::Init(GfxDevice& device, D3D12_COMMAND_LIST_TYPE type, std::wstring_view debugName)
+	void CommandAllocator::Init(GfxDevice& device, CommandQueueType type, std::wstring_view debugName)
 	{
 		ZoneScoped;
 
 		for (u32 i = 0; i < FRAMES_IN_FLIGHT; ++i)
 		{
 			DX_CHECK(device.GetNative()->CreateCommandAllocator(
-				type, IID_PPV_ARGS(&m_allocators[i])));
+				utils::ToD3D12(type), IID_PPV_ARGS(&m_allocators[i])));
 
 			if (!debugName.empty())
 			{

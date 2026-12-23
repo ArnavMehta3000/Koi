@@ -120,8 +120,8 @@ namespace koi
 		KOI_LOG(Render, Debug, "Renderer: main render window initialized ({}x{}, vsync {})", window.GetWidth(), window.GetHeight(), vsync);
 
 		m_frameContext = std::make_unique<FrameContext>();
-		m_frameContext->Allocator.Init(*m_device, D3D12_COMMAND_LIST_TYPE_DIRECT, L"Renderer Allocator");
-		m_frameContext->List.Init(*m_device, m_frameContext->Allocator, D3D12_COMMAND_LIST_TYPE_DIRECT, L"Renderer CmdList");
+		m_frameContext->Allocator.Init(*m_device, CommandQueueType::Graphics, L"Renderer Allocator");
+		m_frameContext->List.Init(*m_device, m_frameContext->Allocator, CommandQueueType::Graphics, L"Renderer CmdList");
 
 		// This init below cannot be part of the constructor due to subsystem init-order (asset registry is created after renderer)
 		m_materials.Init(*m_device, FallbackMaterialRow(INVALID_DESCRIPTOR));
@@ -172,7 +172,7 @@ namespace koi
 	void Renderer::FlushShaderReadRequests(CommandList& cmd)
 	{
 		ZoneScoped;
-		cmd.TransitionBarriers(m_shaderReadRequests, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		cmd.TransitionBarriers(m_shaderReadRequests, ResourceState::ShaderRead);
 		cmd.FlushBarriers();
 		m_shaderReadRequests.clear();
 	}
@@ -210,7 +210,7 @@ namespace koi
 		{
 			KOI_SCOPE("Submit");
 			m_device->GetGpuTimers().Resolve(cmd.GetNative());
-			cmd.TransitionBarrier(m_renderWindow->CurrentBackBuffer(), D3D12_RESOURCE_STATE_PRESENT);
+			cmd.TransitionBarrier(m_renderWindow->CurrentBackBuffer(), ResourceState::Present);
 			cmd.End();
 			m_graphicsQueue.Submit(cmd);
 		}

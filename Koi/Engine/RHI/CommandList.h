@@ -20,14 +20,14 @@ namespace koi
 		[[nodiscard]] TracyD3D12Ctx GetProfilerCtx() const noexcept;
 		[[nodiscard]] GpuTimers& GetGpuTimers() const noexcept;
 
-		void Init(GfxDevice& device, CommandAllocator& allocator, D3D12_COMMAND_LIST_TYPE type, std::wstring_view debugName = L"");
+		void Init(GfxDevice& device, CommandAllocator& allocator, CommandQueueType type, std::wstring_view debugName = L"");
 
 		void Begin(u32 frameSlot);
 		void End();
 
-		void TransitionBarrier(TextureHandle h, D3D12_RESOURCE_STATES newState);
-		void TransitionBarrier(BufferHandle  h, D3D12_RESOURCE_STATES newState);
-		void TransitionBarriers(std::span<const TextureHandle> handles, D3D12_RESOURCE_STATES newState);
+		void TransitionBarrier(TextureHandle h, ResourceState newState);
+		void TransitionBarrier(BufferHandle  h, ResourceState newState);
+		void TransitionBarriers(std::span<const TextureHandle> handles, ResourceState newState);
 
 		void UAVBarrier(TextureHandle h);
 		void UAVBarrier(BufferHandle  h);
@@ -60,11 +60,11 @@ namespace koi
 
 	private:
 		void BindViewConstants();
+		void Transition(ID3D12Resource* resource, ResourceState& current, ResourceState newState);
 
 	private:
 		GfxDevice*                          m_device    = nullptr;
 		CommandAllocator*                   m_allocator = nullptr;
-		D3D12_COMMAND_LIST_TYPE             m_type      = D3D12_COMMAND_LIST_TYPE_DIRECT;
 		bool                                m_recording = false;
 		bool                                m_computeBound = false;  // picks the root signature SetRootConstants writes to
 		bool                                m_pipelineBound = false;

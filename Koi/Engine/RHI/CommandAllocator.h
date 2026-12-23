@@ -12,7 +12,7 @@ namespace koi
 		CommandAllocator() = default;
 		~CommandAllocator() = default;
 
-		void Init(GfxDevice& device, D3D12_COMMAND_LIST_TYPE type, std::wstring_view debugName = L"");
+		void Init(GfxDevice& device, CommandQueueType type, std::wstring_view debugName = L"");
 
 		// Reset the allocator for the given frame slot. GPU must be idle on that slot.
 		void Reset(u32 frameSlot);

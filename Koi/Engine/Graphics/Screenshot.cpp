@@ -1,6 +1,7 @@
 #include "Koi/Engine/Graphics/Screenshot.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/Device.h"
+#include "Koi/Engine/RHI/DX12Convert.h"
 #include <ScreenGrab12.h>
 #include <wincodec.h>
 #include <format>
@@ -41,8 +42,9 @@ namespace koi::utils
 		EnsureCom();
 
 		// The target is UNORM but the tonemapper already sRGB-encoded it, so the PNG must be tagged sRGB
+		const D3D12_RESOURCE_STATES state = utils::ToD3D12(tex->CurrentState);
 		const HRESULT hr = DirectX::SaveWICTextureToFile(device.GetGraphicsQueue(), tex->Resource.Get(),
-			GUID_ContainerFormatPng, path.c_str(), tex->CurrentState, tex->CurrentState, nullptr, nullptr, true);
+			GUID_ContainerFormatPng, path.c_str(), state, state, nullptr, nullptr, true);
 		if (FAILED(hr))
 		{
 			return Error::Make("HRESULT 0x{:08X}", static_cast<u32>(hr));

@@ -1,7 +1,6 @@
 #pragma once
 #include "Koi/Engine/Core/Reflect.h"
 #include "Koi/Engine/RHI/Types.h"
-#include "Koi/Engine/RHI/DX12Common.h"
 #include <span>
 
 namespace koi
@@ -10,18 +9,18 @@ namespace koi
 
 	struct RasterizerDesc
 	{
-		D3D12_FILL_MODE FillMode              = D3D12_FILL_MODE_SOLID;
-		D3D12_CULL_MODE CullMode              = D3D12_CULL_MODE_BACK;
-		bool            FrontCounterClockwise = true;  // SimpleMath is right-handed
-		bool            DepthClipEnable       = true;
-		bool            ConservativeRaster    = false;
-		i32             DepthBias             = 0;
-		f32             DepthBiasClamp        = 0.0f;
-		f32             SlopeScaledDepthBias  = 0.0f;
+		FillMode FillMode              = FillMode::Solid;
+		CullMode CullMode              = CullMode::Back;
+		bool     FrontCounterClockwise = true;  // SimpleMath is right-handed
+		bool     DepthClipEnable       = true;
+		bool     ConservativeRaster    = false;
+		i32      DepthBias             = 0;
+		f32      DepthBiasClamp        = 0.0f;
+		f32      SlopeScaledDepthBias  = 0.0f;
 
 		[[nodiscard]] static constexpr RasterizerDesc CullBack()  { return {}; }
-		[[nodiscard]] static constexpr RasterizerDesc CullNone()  { return { .CullMode = D3D12_CULL_MODE_NONE }; }
-		[[nodiscard]] static constexpr RasterizerDesc Wireframe() { return { .FillMode = D3D12_FILL_MODE_WIREFRAME, .CullMode = D3D12_CULL_MODE_NONE }; }
+		[[nodiscard]] static constexpr RasterizerDesc CullNone()  { return { .CullMode = CullMode::None }; }
+		[[nodiscard]] static constexpr RasterizerDesc Wireframe() { return { .FillMode = FillMode::Wireframe, .CullMode = CullMode::None }; }
 
 		bool operator==(const RasterizerDesc&) const = default;
 
@@ -30,18 +29,18 @@ namespace koi
 
 	struct BlendTargetDesc
 	{
-		bool            BlendEnable   = false;
-		D3D12_BLEND     SrcBlend      = D3D12_BLEND_ONE;
-		D3D12_BLEND     DstBlend      = D3D12_BLEND_ZERO;
-		D3D12_BLEND_OP  BlendOp       = D3D12_BLEND_OP_ADD;
-		D3D12_BLEND     SrcBlendAlpha = D3D12_BLEND_ONE;
-		D3D12_BLEND     DstBlendAlpha = D3D12_BLEND_ZERO;
-		D3D12_BLEND_OP  BlendOpAlpha  = D3D12_BLEND_OP_ADD;
-		u8              WriteMask     = D3D12_COLOR_WRITE_ENABLE_ALL;
+		bool           BlendEnable   = false;
+		BlendFactor    SrcBlend      = BlendFactor::One;
+		BlendFactor    DstBlend      = BlendFactor::Zero;
+		BlendOperation BlendOp       = BlendOperation::Add;
+		BlendFactor    SrcBlendAlpha = BlendFactor::One;
+		BlendFactor    DstBlendAlpha = BlendFactor::Zero;
+		BlendOperation BlendOpAlpha  = BlendOperation::Add;
+		u8             WriteMask     = 0xF;  // one bit per channel, red first
 
 		[[nodiscard]] static constexpr BlendTargetDesc Opaque()     { return {}; }
-		[[nodiscard]] static constexpr BlendTargetDesc AlphaBlend() { return { .BlendEnable = true, .SrcBlend = D3D12_BLEND_SRC_ALPHA, .DstBlend = D3D12_BLEND_INV_SRC_ALPHA, .DstBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA }; }
-		[[nodiscard]] static constexpr BlendTargetDesc Additive()   { return { .BlendEnable = true, .SrcBlend = D3D12_BLEND_ONE, .DstBlend = D3D12_BLEND_ONE }; }
+		[[nodiscard]] static constexpr BlendTargetDesc AlphaBlend() { return { .BlendEnable = true, .SrcBlend = BlendFactor::SrcAlpha, .DstBlend = BlendFactor::InvSrcAlpha, .DstBlendAlpha = BlendFactor::InvSrcAlpha }; }
+		[[nodiscard]] static constexpr BlendTargetDesc Additive()   { return { .BlendEnable = true, .SrcBlend = BlendFactor::One, .DstBlend = BlendFactor::One }; }
 
 		bool operator==(const BlendTargetDesc&) const = default;
 
@@ -50,13 +49,13 @@ namespace koi
 
 	struct DepthStencilDesc
 	{
-		bool                  DepthEnable   = true;
-		bool                  DepthWrite    = true;
-		D3D12_COMPARISON_FUNC DepthFunc     = D3D12_COMPARISON_FUNC_LESS;
-		bool                  StencilEnable = false;
+		bool      DepthEnable   = true;
+		bool      DepthWrite    = true;
+		CompareOp DepthFunc     = CompareOp::Less;
+		bool      StencilEnable = false;
 
 		[[nodiscard]] static constexpr DepthStencilDesc Default() { return {}; }
-		[[nodiscard]] static constexpr DepthStencilDesc Read()    { return { .DepthWrite = false, .DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL }; }
+		[[nodiscard]] static constexpr DepthStencilDesc Read()    { return { .DepthWrite = false, .DepthFunc = CompareOp::LessEqual }; }
 		[[nodiscard]] static constexpr DepthStencilDesc None()    { return { .DepthEnable = false, .DepthWrite = false }; }
 
 		bool operator==(const DepthStencilDesc&) const = default;
@@ -77,12 +76,9 @@ namespace koi
 		u32    RenderTargetCount = 0;
 		Format DepthFormat       = Format::UNKNOWN;
 
-		// TopologyType feeds the PSO; Topology is set on the command list at draw time.
-		D3D12_PRIMITIVE_TOPOLOGY_TYPE TopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-		D3D_PRIMITIVE_TOPOLOGY        Topology     = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
-
-		u32              SampleCount = 1;
-		std::string_view DebugName;
+		PrimitiveTopology Topology    = PrimitiveTopology::TriangleList;
+		u32               SampleCount = 1;
+		std::string_view  DebugName;
 	};
 
 	struct ComputePipelineDesc

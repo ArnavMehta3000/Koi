@@ -4,6 +4,7 @@
 #include "Koi/Engine/RHI/CommandAllocator.h"
 #include "Koi/Engine/RHI/DescriptorHeap.h"
 #include "Koi/Engine/RHI/Device.h"
+#include "Koi/Engine/RHI/DX12Convert.h"
 #include "Koi/Engine/RHI/Resources.h"
 #include <ranges>
 
@@ -12,14 +13,13 @@
 
 namespace koi
 {
-	void CommandList::Init(GfxDevice& device, CommandAllocator& allocator, D3D12_COMMAND_LIST_TYPE type, std::wstring_view debugName)
+	void CommandList::Init(GfxDevice& device, CommandAllocator& allocator, CommandQueueType type, std::wstring_view debugName)
 	{
 		m_device = &device;
 		m_allocator = &allocator;
-		m_type = type;
 
 		DX_CHECK(device.GetNative()->CreateCommandList(
-			0, type, allocator.Get(0), nullptr, IID_PPV_ARGS(&m_cmdList)));
+			0, utils::ToD3D12(type), allocator.Get(0), nullptr, IID_PPV_ARGS(&m_cmdList)));
 
 		// Created in the recording state; close it so Begin() can reopen uniformly.
 		DX_CHECK(m_cmdList->Close());
@@ -73,44 +73,36 @@ namespace koi
 		m_recording = false;
 	}
 
-	void CommandList::TransitionBarrier(TextureHandle h, D3D12_RESOURCE_STATES newState)
+	void CommandList::TransitionBarrier(TextureHandle h, ResourceState newState)
 	{
 		Texture* tex = m_device->Get(h);
-
 		if (!tex || !tex->Resource) return;
-		if (tex->CurrentState == newState) return;
 
-		m_pendingBarriers.push_back(
-			CD3DX12_RESOURCE_BARRIER::Transition(
-				tex->Resource.Get(),
-				tex->CurrentState,
-				newState,
-				D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-				D3D12_RESOURCE_BARRIER_FLAG_NONE));
-
-
-		tex->CurrentState = newState;
+		Transition(tex->Resource.Get(), tex->CurrentState, newState);
 	}
 
-	void CommandList::TransitionBarrier(BufferHandle h, D3D12_RESOURCE_STATES newState)
+	void CommandList::TransitionBarrier(BufferHandle h, ResourceState newState)
 	{
 		Buffer* buf = m_device->Get(h);
-
 		if (!buf || !buf->Resource) return;
-		if (buf->CurrentState == newState) return;
 
-		m_pendingBarriers.push_back(
-			CD3DX12_RESOURCE_BARRIER::Transition(
-				buf->Resource.Get(),
-				buf->CurrentState,
-				newState,
-				D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-				D3D12_RESOURCE_BARRIER_FLAG_NONE));
-
-		buf->CurrentState = newState;
+		Transition(buf->Resource.Get(), buf->CurrentState, newState);
 	}
 
-	void CommandList::TransitionBarriers(std::span<const TextureHandle> handles, D3D12_RESOURCE_STATES newState)
+	void CommandList::Transition(ID3D12Resource* resource, ResourceState& current, ResourceState newState)
+	{
+		const D3D12_RESOURCE_STATES before = utils::ToD3D12(current);
+		const D3D12_RESOURCE_STATES after  = utils::ToD3D12(newState);
+		current = newState;
+
+		// Two of our states can be one D3D12 state, and it rejects a barrier between equal ones
+		if (before != after)
+		{
+			m_pendingBarriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(resource, before, after));
+		}
+	}
+
+	void CommandList::TransitionBarriers(std::span<const TextureHandle> handles, ResourceState newState)
 	{
 		for (TextureHandle h : handles)
 			TransitionBarrier(h, newState);
@@ -147,7 +139,7 @@ namespace koi
 		KOI_ASSERT(tex && tex->Resource, "Trying to clear an invalid texture");
 		KOI_ASSERT(tex->RTVIndex != INVALID_DESCRIPTOR, "Texture had no attached RTV");
 
-		TransitionBarrier(rt, D3D12_RESOURCE_STATE_RENDER_TARGET);
+		TransitionBarrier(rt, ResourceState::RenderTarget);
 		FlushBarriers();
 
 		const auto cpuHandle = m_device->RTVHeap().CpuHandle(tex->RTVIndex);
@@ -161,7 +153,7 @@ namespace koi
 		KOI_ASSERT(tex && tex->Resource, "Trying to clear an invalid depth texture");
 		KOI_ASSERT(tex->DSVIndex != INVALID_DESCRIPTOR, "Texture had no attached DSV");
 
-		TransitionBarrier(ds, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+		TransitionBarrier(ds, ResourceState::DepthWrite);
 		FlushBarriers();
 
 		const auto cpuHandle = m_device->DSVHeap().CpuHandle(tex->DSVIndex);
@@ -260,7 +252,7 @@ namespace koi
 		else
 		{
 			m_cmdList->SetGraphicsRootSignature(m_device->GetRootSignature());
-			m_cmdList->IASetPrimitiveTopology(pipeline->Topology);
+			m_cmdList->IASetPrimitiveTopology(utils::ToD3D12(pipeline->Topology));
 		}
 
 		m_pipelineBound = true;
