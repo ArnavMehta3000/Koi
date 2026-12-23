@@ -23,12 +23,13 @@ xmake f -m game-release
 xmake install MyGame
 ```
 
-This copies the exe, its PDB and everything in `.koi/Cooked` into `<project>/Packaged/`:
+This copies the exe, its PDB, the D3D12 runtime and everything in `.koi/Cooked` into `<project>/Packaged/`:
 
 ```
 Packaged/
   MyGame.exe
   MyGame.pdb
+  D3D12/     D3D12Core.dll, the D3D12 version Koi is built against
   Engine/
   Project/
 ```

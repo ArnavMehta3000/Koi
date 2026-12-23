@@ -23,6 +23,7 @@ rule("KoiGame")
 			target:add("files", shaders, { rule = "KoiShaders", koi_scheme = "project" })
 		end
 
+		target:add("files", path.join(launcher, "AgilitySDK.cpp"))
 		if with_editor then
 			target:set("basename", target:name() .. "-Editor")
 			target:add("deps", "Koi.Editor")
@@ -51,16 +52,18 @@ rule("KoiGame")
 			'KOI_PROJECT_BUILD_DIR="' .. path.unix(path.absolute(path.join(target:autogendir(), "Built"), os.projectdir())) .. '"')
 	end)
 
-	-- WinPixEventRuntime.dll must sit beside the exe; game-release compiles PIX out, so never imports it
+	-- Agility SDK is loaded from `D3D12/`, WinPixEventRuntime.dll from exe dir | game-release does not ship PIX or debug layer
 	after_build(function(target)
-		if is_mode("game-release") then return end
+		local rhi = assert(target:dep("Koi.RHI"), "%s doesn't depend on Koi.RHI", target:name())
+		local function copy(package, dll, dir)
+			os.vcp(path.join(rhi:pkg(package):installdir(), "bin", dll), path.join(dir, dll), { copy_if_different = true })
+		end
 
-		for _, dep in ipairs(target:orderdeps()) do
-			local pix = dep:pkg("winpixevent")
-			if pix then
-				os.vcp(path.join(pix:installdir(), "bin", "WinPixEventRuntime.dll"), target:targetdir())
-				return
-			end
+		local agility_dir = path.join(target:targetdir(), "D3D12")
+		copy("agility-sdk", "D3D12Core.dll", agility_dir)
+		if not is_mode("game-release") then
+			copy("agility-sdk", "d3d12SDKLayers.dll", agility_dir)
+			copy("winpixevent", "WinPixEventRuntime.dll", target:targetdir())
 		end
 	end)
 
@@ -78,8 +81,10 @@ rule("KoiGame")
 		local dst = target:installdir()
 		os.tryrm(path.join(dst, "Engine"))
 		os.tryrm(path.join(dst, "Project"))
+		os.tryrm(path.join(dst, "D3D12"))
 		os.mkdir(dst)
 		os.cp(target:targetfile(), dst)
+		os.cp(path.join(target:targetdir(), "D3D12"), dst)
 		os.trycp(path.join(target:targetdir(), "WinPixEventRuntime.dll"), dst)
 		if os.isfile(target:symbolfile()) then
 			os.cp(target:symbolfile(), dst)

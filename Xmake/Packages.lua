@@ -6,7 +6,8 @@ includes("Packages/KoiProfiler.lua")
 includes("Packages/MikkTSpace.lua")
 includes("Packages/ScreenGrab.lua")
 
--- Package recipes, adapted from xmake-repo. All but dxc and winpixevent are git-only
+-- Package recipes, adapted from xmake-repo. All but agility-sdk, dxc and winpixevent are git-only
+includes("Packages/AgilitySDK.lua")
 includes("Packages/Box3D.lua")
 includes("Packages/CLI11.lua")
 includes("Packages/DirectXHeaders.lua")
@@ -26,6 +27,7 @@ includes("Packages/WinPixEvent.lua")
 
 local kTomlPlusPlus = "f22f035fe2d63e2be3d266d8f100e7812a9ab9bd"
 
+add_requires("agility-sdk 1.619.5")                                      -- NuGet, bump with directx-headers
 add_requires("box3d 336263320469e5e9febfe18697ab562488f7e97a")           -- main
 add_requires("cli11 cbd58a3696887b34c70949aef21a71735a0c2ad5")           -- v2.7.2
 add_requires("directx-headers ee479f0bd5f7b884f202bcf0c3f076cc050dd256") -- v1.619.5

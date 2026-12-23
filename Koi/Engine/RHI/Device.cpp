@@ -145,6 +145,23 @@ namespace koi
 			}
 		}
 
+		void LogDeviceInfo(dxgi::Adapter& adapter, dx12::Device& device)
+		{
+			DXGI_ADAPTER_DESC1 desc{};
+			DX_CHECK(adapter.GetDesc1(&desc));
+
+			u32 sdkVersion = 0;
+			ComPtr<ID3D12DeviceConfiguration> config;
+			if (SUCCEEDED(device.QueryInterface(IID_PPV_ARGS(&config))))
+			{
+				sdkVersion = config->GetDesc().SDKVersion;
+			}
+
+			const u32 model = static_cast<u32>(g_featureSupport.HighestShaderModel());
+			KOI_LOG(RHI, Info, "D3D12 on {}: SDK {}, shader model {}.{}",
+				utils::FromWide(desc.Description), sdkVersion, model >> 4, model & 0xF);
+		}
+
 		void ReportLiveObjects()
 		{
 			ZoneScoped;
@@ -943,7 +960,7 @@ namespace koi
 			}
 			else
 			{
-				KOI_LOG(RHI, Warn, "D3D12 debug layer not available (install the Graphics Tools optional feature)");
+				KOI_LOG(RHI, Warn, "D3D12 debug layer not available (is D3D12/d3d12SDKLayers.dll beside the exe?)");
 			}
 
 			ComPtr<IDXGIInfoQueue> dxgiInfoQueue;
@@ -1001,8 +1018,12 @@ namespace koi
 
 			if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
 
-			if (SUCCEEDED(::D3D12CreateDevice(adapter.Get(), MIN_FEATURE_LEVEL,
-				__uuidof(ID3D12Device), nullptr)))
+			const HRESULT hr = ::D3D12CreateDevice(adapter.Get(), MIN_FEATURE_LEVEL, __uuidof(ID3D12Device), nullptr);
+			if (hr == D3D12_ERROR_INVALID_REDIST)
+			{
+				throw std::runtime_error("The Agility SDK failed to load: D3D12/D3D12Core.dll is missing beside the exe or is the wrong version");
+			}
+			if (SUCCEEDED(hr))
 			{
 				const std::string name = utils::FromWide(desc.Description);
 				KOI_LOG(RHI, Debug, "D3D12 Adapter selected: VID:{:04X} PID:{:04X} - {}",
@@ -1079,6 +1100,7 @@ namespace koi
 		}
 
 		g_featureSupport.Init(m_device.Get());
+		LogDeviceInfo(*m_adapter.Get(), *m_device.Get());
 	}
 
 	void GfxDevice::CreateQueues()

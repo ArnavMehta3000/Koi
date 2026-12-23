@@ -77,7 +77,7 @@ target("Koi.RHI")
 	add_options("LogLevel")
 
 	add_deps("Koi.Core", { public = true })
-	add_packages("directx-headers", "winpixevent", { public = true })
+	add_packages("agility-sdk", "directx-headers", "winpixevent", { public = true })
 
 	if is_mode("editor-.*") then
 		add_deps("Koi.ShaderCompiler", { public = true })

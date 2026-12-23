@@ -1,6 +1,6 @@
 # Architecture
 
-Koi is split into the engine, the editor, optional modules, and your game. Everything links statically; there are no DLLs or plugins. The one firm rule is that **the engine never knows the editor exists**, and the game never asks whether it's running in the editor.
+Koi is split into the engine, the editor, optional modules, and your game. Everything links statically; there are no plugins, and the only DLLs are Microsoft's D3D12 and PIX runtimes. The one firm rule is that **the engine never knows the editor exists**, and the game never asks whether it's running in the editor.
 
 ```
 <Game>.exe          = RuntimeMain + your game + modules + Koi.Engine
