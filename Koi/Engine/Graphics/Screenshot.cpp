@@ -1,7 +1,7 @@
 #include "Koi/Engine/Graphics/Screenshot.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/Device.h"
-#include "Koi/Engine/RHI/DX12Convert.h"
+#include "Koi/Engine/RHI/D3D12/Convert.h"
 #include <ScreenGrab12.h>
 #include <wincodec.h>
 #include <format>

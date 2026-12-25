@@ -1,4 +1,4 @@
-#include "Koi/Engine/RHI/CommandQueue.h"
+#include "Koi/Engine/RHI/D3D12/CommandQueue.h"
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/RHI/CommandList.h"

@@ -11,9 +11,9 @@
 #include "Koi/Engine/Graphics/RenderFeature.h"
 #include "Koi/Engine/Graphics/ViewRenderer.h"
 #include "Koi/Engine/Graphics/RenderWindow.h"
-#include "Koi/Engine/RHI/CommandAllocator.h"
+#include "Koi/Engine/RHI/D3D12/CommandAllocator.h"
 #include "Koi/Engine/RHI/CommandList.h"
-#include "Koi/Engine/RHI/CommandQueue.h"
+#include "Koi/Engine/RHI/D3D12/CommandQueue.h"
 #include "Koi/Engine/Graphics/TargetCapture.h"
 #include <filesystem>
 #include <memory>

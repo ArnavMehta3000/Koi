@@ -1,4 +1,4 @@
-#include "Koi/Engine/RHI/DescriptorHeap.h"
+#include "Koi/Engine/RHI/D3D12/DescriptorHeap.h"
 #include "Koi/Engine/Core/Assert.h"
 #include "Koi/Engine/Diagnostics/Profiling.h"
 #include "Koi/Engine/Logging/Logger.h"

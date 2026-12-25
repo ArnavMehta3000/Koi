@@ -1,6 +1,6 @@
 #pragma once
 #include "Koi/Engine/RHI/Types.h"
-#include "Koi/Engine/RHI/DX12Common.h"
+#include "Koi/Engine/RHI/D3D12/Common.h"
 #include "Koi/Engine/RHI/GpuProfiling.h"
 #include <span>
 
