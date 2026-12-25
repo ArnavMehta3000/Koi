@@ -134,12 +134,13 @@ namespace koi
 		::WaitForSingleObject(m_fenceEvent, INFINITE);
 
 		KOI_LOG(RHI, Trace, "Upload batch finished: {} staging buffer(s)", m_activeStagingBuffers.size());
+
+		// Only the copy queue used these and it's done with them, so they skip the deletion queue
 		for (BufferHandle h : m_activeStagingBuffers)
 		{
-			m_device->Destroy(h);
+			m_device->FreeResource(h);
+			m_device->m_buffers.Erase(h);
 		}
-
-		m_device->FlushPendingDeletions();
 		m_activeStagingBuffers.clear();
 	}
 
