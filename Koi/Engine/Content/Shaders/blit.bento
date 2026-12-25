@@ -40,8 +40,8 @@ struct PSOutput
 fn ps_main(input: PSInput) -> PSOutput
 with (f: std::Fragment)
 {
-	let source : [texture; 2]f32 = input.root.source as [texture; 2]f32;
-	let pixel  : i32x2           = f.coord.xy as i32x2;
+	let source = input.root.source as [texture; 2]f32;
+	let pixel  = f.coord.xy as i32x2;
 
 	return { source[...pixel] };
 }
