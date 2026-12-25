@@ -174,7 +174,7 @@ namespace koi
 		{
 			if (!path.starts_with(prefix)) continue;
 
-			// Blit.bento:ps_main -> Blit.ps_main.dxil
+			// blit.bento:ps_main -> blit.ps_main.dxil
 			std::string file = path.substr(prefix.size());
 			file.replace(file.rfind(".bento:"), 7, ".");
 			file += ".dxil";

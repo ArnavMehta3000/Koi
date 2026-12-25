@@ -12,7 +12,7 @@ namespace koi
 {
 	namespace fs = std::filesystem;
 
-	// Every Bento shader, named by file and entry point: "engine://Content/Shaders/Blit.bento:ps_main".
+	// Every Bento shader, named by file and entry point: "engine://Content/Shaders/blit.bento:ps_main".
 	class ShaderLibrary : public NonCopyable
 	{
 	public:

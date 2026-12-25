@@ -8,8 +8,8 @@ namespace koi
 	{
 		constexpr RasterPipeline kBlit
 		{
-			.VertexShader = "engine://Content/Shaders/FullscreenVS",
-			.PixelShader  = "engine://Content/Shaders/BlitPS",
+			.VertexShader = "engine://Content/Shaders/blit.bento:vs_main",
+			.PixelShader  = "engine://Content/Shaders/blit.bento:ps_main",
 			.Rasterizer   = RasterizerDesc::CullNone(),
 			.DepthStencil = DepthStencilDesc::None(),
 		};

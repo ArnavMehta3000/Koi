@@ -1,0 +1,47 @@
+import std;
+import view;
+
+struct VSOutput
+{
+	[[position]] position: f32x4,
+}
+
+// Generate an oversized triangle
+//  id=0  (-1,  1) top-left
+//  id=1  ( 3,  1) far right  (off-screen)
+//  id=2  (-1, -3) far bottom (off-screen)
+[[stage(.Vertex)]]
+fn vs_main() -> VSOutput
+	with (v: std::Vertex)
+{
+	let x: f32 = (v.index & 1) != 0 ? 3.0 : -1.0;
+	let y: f32 = (v.index & 2) != 0 ? -3.0 : 1.0;
+	return { f32x4 { x, y, 0.0, 1.0 } };
+}
+
+[[layout(.Scalar)]]
+struct RootConstants
+{
+	source: u32,
+}
+
+struct PSInput
+{
+	[[immediate(0)]] root: RootConstants,
+	[[constant(0)]]  view: view::Constants,
+}
+
+struct PSOutput
+{
+	[[color(0)]] color: f32x4,
+}
+
+[[stage(.Fragment)]]
+fn ps_main(input: PSInput) -> PSOutput
+with (f: std::Fragment)
+{
+	let source : [texture; 2]f32 = input.root.source as [texture; 2]f32;
+	let pixel  : i32x2           = f.coord.xy as i32x2;
+
+	return { source[...pixel] };
+}

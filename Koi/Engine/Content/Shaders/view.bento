@@ -1,7 +1,7 @@
-module View;
+module view;
 
 // Same bytes as koi::ViewConstants in Interop/View.hlsli
-//     [[constant(0)]] view: View::Constants,
+//     [[constant(0)]] view: view::Constants,
 [[layout(.Scalar)]]
 export struct Constants
 {
