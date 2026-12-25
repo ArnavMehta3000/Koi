@@ -1,0 +1,172 @@
+import std;
+import view;
+
+enum Tonemapper :  u32
+{
+	ACES,
+	AgX,
+	PBRNeutral,
+	Hable,
+	Reinhard,
+	None,  // clamped, for checking exposure on its own
+}
+
+[[layout(.Scalar)]]
+struct RootConstants
+{
+	hdr_texture  : u32,
+	ldr_texture  : u32,
+	has_exposure : u32,
+	operator     : Tonemapper,
+}
+
+struct CSInput
+{
+	[[immediate(0)]] root   : RootConstants,
+	[[constant(0)]] view    : view::Constants,
+	[[storage(0)]] exposure : [array; _]f32,
+}
+
+// Bento only function to mimic HLSL's unpacking of float into float3
+fn splat3(x: f32) -> f32x3
+{
+	return { x, x, x };
+}
+
+fn linear_to_srgb(c: f32x3) -> f32x3
+{
+	let low  : f32x3 = c * 12.92;
+	let high : f32x3 = 1.055 * std::pow(c, splat3(1.0 / 2.4)) - 0.055;
+
+	return std::select(c <= splat3(0.0031308), low, high);
+}
+
+fn aces(color: f32x3) -> f32x3
+{
+	return std::saturate((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14));
+}
+
+fn agx(color: f32x3) -> f32x3
+{
+	const INSET : f32x3x3 = f32x3x3
+	{
+		0.842479062253094,  0.0423282422610123, 0.0423756549057051,
+		0.0784335999999992, 0.878468636469772,  0.0784336,
+		0.0792237451477643, 0.0791661274605434, 0.879142973793104
+	};
+	const OUTSET : f32x3x3 = f32x3x3
+	{
+		 1.19687900512017,   -0.0528968517574562, -0.0529716355144438,
+		-0.0980208811401368,  1.15190312990417,   -0.0980434501171241,
+		-0.0990297440797205, -0.0989611768448433,  1.15107367264116
+	};
+
+	const MIN_EV : f32 = -12.47393;
+	const MAX_EV : f32 = 4.026069;
+
+	let x : f32x3 = INSET * std::max(color, splat3(1e-10));
+	x = (std::clamp(std::log2(x), splat3(MIN_EV), splat3(MAX_EV)) - MIN_EV) / (MAX_EV - MIN_EV);
+
+	let x2 : f32x3 = x * x;
+	let x4 : f32x3 = x2 * x2;
+	x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+
+	return std::pow(std::saturate(OUTSET * x), splat3(2.2));
+}
+
+fn pbr_neutral(color: f32x3) -> f32x3
+{
+	const START_COMPRESSION : f32 = 0.8 - 0.04;
+	const DESATURATION      : f32 = 0.15;
+
+	let x : f32 = std::min(color.r, std::min(color.g, color.b));
+	color -= x < 0.08 ? x - 6.25 * x * x : 0.04;
+
+	let peak : f32 = std::max(color.r, std::max(color.g, color.b));
+	if peak < START_COMPRESSION
+	{
+		return color;
+	}
+
+	let d : f32 = 1.0 - START_COMPRESSION;
+	let new_peak : f32 = 1.0 - d * d / (peak + d - START_COMPRESSION);
+	color *= new_peak / peak;
+
+	let g : f32 = 1.0 - 1.0 / (DESATURATION * (peak - new_peak) + 1.0);
+	return std::mix(color, splat3(new_peak), splat3(g));
+}
+
+// John Hable's Uncharted 2 filmic curve, white point 11.2
+fn hable_curve(x: f32x3) -> f32x3
+{
+	let A : f32 = 0.15;
+	let B : f32 = 0.50;
+	let C : f32 = 0.10;
+	let D : f32 = 0.20;
+	let E : f32 = 0.02;
+	let F : f32 = 0.30;
+
+	return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
+}
+
+fn hable(color: f32x3) -> f32x3
+{
+	return std::saturate(hable_curve(color * 2.0) / hable_curve(splat3(11.2)));
+}
+
+// On luminance, so saturated highlights keep their hue
+fn reinhard(color: f32x3) -> f32x3
+{
+	let lum : f32 = std::dot(color, f32x3 { 0.2126, 0.7152, 0.0722 });   // From Nvidia's ml.hlsli (Color::Luminance)
+	return std::saturate(color / (1.0 + lum));
+}
+
+fn tonemap(color: f32x3, operator: Tonemapper) -> f32x3
+{
+	if operator == .None
+	{
+		return std::saturate(color);
+	}
+	if operator == .AgX
+	{
+		return agx(color);
+	}
+	if operator == .PBRNeutral
+	{
+		return std::saturate(pbr_neutral(color));
+	}
+	if operator == .Hable
+	{
+		return hable(color);
+	}
+	if operator == .Reinhard
+	{
+		return reinhard(color);
+	}
+	return aces(color);
+}
+
+[[stage(.Compute), workgroup_size(8, 8, 1)]]
+fn cs_main(input: CSInput)
+	with (t: std::Dispatch)
+{
+	let hdr = input.root.hdr_texture as [texture; 2]f32;
+	let ldr = input.root.ldr_texture as [image; 2]f32;  // image instead of texture since we write into it
+
+	let pixel : u32x2 = t.thread.id.xy;
+	let size  : u32x2 = std::dimensions(ldr);
+
+	if pixel.x >= size.x || pixel.y >= size.y
+	{
+		return;
+	}
+
+	let exposure: f32 = 1.0;
+	if input.root.has_exposure != 0
+	{
+		exposure = input.exposure[0];
+	}
+
+	let color: f32x3 = tonemap(hdr[...pixel].rgb * exposure, input.root.operator);
+	ldr[...pixel]    = f32x4 { linear_to_srgb(color), 1.0 };  // Write to the image
+}

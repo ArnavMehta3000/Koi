@@ -10,7 +10,7 @@ namespace koi
 	{
 		constexpr ComputePipeline kTonemap
 		{
-			.ComputeShader = "engine://Content/Shaders/TonemapCS",
+			.ComputeShader = "engine://Content/Shaders/tonemap.bento:cs_main",
 		};
 	}
 

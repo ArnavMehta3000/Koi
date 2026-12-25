@@ -95,12 +95,12 @@ Names follow Bento's own style, layout follows Koi's C++:
 
 - `snake_case` for files, modules, functions, fields and variables, `PascalCase` for structs and enums, `UPPER_CASE` for constants.
 - Braces go on their own line. `with (...)` goes on its own line too, indented under the function.
-- Write the type of every variable, though Bento can work it out.
+- Write a variable's type, unless the right side already names it: `let source = input.root.source as [texture; 2]f32;`.
 - In a group of fields or variables, line up the `:` and the `=`:
 
 ```
-let source : [texture; 2]f32 = input.root.source as [texture; 2]f32;
-let pixel  : i32x2           = f.coord.xy as i32x2;
+let low  : f32x3 = c * 12.92;
+let high : f32x3 = 1.055 * std::pow(c, splat3(1.0 / 2.4)) - 0.055;
 ```
 
 - With a single line, or names of the same length, it's just `let x: f32 = 1.0;`.

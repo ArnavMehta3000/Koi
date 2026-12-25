@@ -22,7 +22,7 @@ debug_sink = true
 
 # Exceptions to `level`, e.g. RHI = "Trace". Override per run with --log RHI=Trace or --log all=Trace
 [logging.categories]
-Render = "Trace"
+Shaders = "Trace"
 
 [scenes]
 startup = "Hierarchy"

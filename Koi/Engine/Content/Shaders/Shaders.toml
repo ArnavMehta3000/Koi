@@ -31,7 +31,6 @@ shaders = [
 	"DownsampleCubeCS.hlsl",
 	"SHProjectCS.hlsl",
 	"PrefilterCubeCS.hlsl",
-	"TonemapCS.hlsl",
 	"HistogramClearCS.hlsl",
 	"SkinningCS.hlsl",
 	"HistogramBuildCS.hlsl",
