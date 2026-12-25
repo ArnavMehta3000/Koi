@@ -82,14 +82,28 @@ See [Rendering](Rendering.md) for root constants, the shared Interop structs and
 Koi is moving from HLSL to [Bento](https://shokado.org), and both work side by side for now. Put a `.bento` file anywhere in `Content/Shaders`, with no `Shaders.toml` entry, and name one of its entry points after a colon:
 
 ```cpp
-constexpr koi::ComputePipeline kBlur{ .ComputeShader = "project://Content/Shaders/Blur.bento:cs_main" };
+constexpr koi::ComputePipeline kBlur{ .ComputeShader = "project://Content/Shaders/blur.bento:cs_main" };
 ```
 
 - One file can hold several entry points, such as a vertex and a pixel shader. The stage comes from `[[stage(...)]]`, not the name.
-- A file with entry points must declare `[[immediate(...)]]` root constants and the view as `[[constant(0)]] view: View::Constants`, even if it doesn't use them. Buffer registers depend on what a file declares, so every file has to declare the same.
+- A file with entry points must declare `[[immediate(...)]]` root constants and the view as `[[constant(0)]] view: view::Constants`, even if it doesn't use them. Buffer registers depend on what a file declares, so every file has to declare the same.
 - `import name;` looks for `name.bento` beside the file, then in the engine's `Content/Shaders`. `import std;` is Bento's standard library.
 - Static samplers have the same numbers as in `Common.hlsli`: `[[sampler(1)]]` is `s1`.
 - The editor compiles Bento itself, so xmake doesn't report its errors. The log does, on first use and on F5.
+
+Names follow Bento's own style, layout follows Koi's C++:
+
+- `snake_case` for files, modules, functions, fields and variables, `PascalCase` for structs and enums, `UPPER_CASE` for constants.
+- Braces go on their own line. `with (...)` goes on its own line too, indented under the function.
+- Write the type of every variable, though Bento can work it out.
+- In a group of fields or variables, line up the `:` and the `=`:
+
+```
+let source : [texture; 2]f32 = input.root.source as [texture; 2]f32;
+let pixel  : i32x2           = f.coord.xy as i32x2;
+```
+
+- With a single line, or names of the same length, it's just `let x: f32 = 1.0;`.
 
 ## F5 in the editor
 
