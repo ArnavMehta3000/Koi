@@ -100,7 +100,7 @@ Names follow Bento's own style, layout follows Koi's C++:
 
 ```
 let low  : f32x3 = c * 12.92;
-let high : f32x3 = 1.055 * std::pow(c, splat3(1.0 / 2.4)) - 0.055;
+let high : f32x3 = 1.055 * std::pow(c, (1.0 / 2.4).xxx) - 0.055;
 ```
 
 - With a single line, or names of the same length, it's just `let x: f32 = 1.0;`.
