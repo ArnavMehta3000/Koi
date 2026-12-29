@@ -27,18 +27,12 @@ struct CSInput
 	[[storage(0)]] exposure : [array; _]f32,
 }
 
-// Bento only function to mimic HLSL's unpacking of float into float3
-fn splat3(x: f32) -> f32x3
-{
-	return { x, x, x };
-}
-
 fn linear_to_srgb(c: f32x3) -> f32x3
 {
 	let low  : f32x3 = c * 12.92;
-	let high : f32x3 = 1.055 * std::pow(c, splat3(1.0 / 2.4)) - 0.055;
+	let high : f32x3 = 1.055 * std::pow(c, (1.0 / 2.4).xxx) - 0.055;
 
-	return std::select(c <= splat3(0.0031308), low, high);
+	return std::select(c <= 0.0031308.xxx, low, high);
 }
 
 fn aces(color: f32x3) -> f32x3
@@ -64,14 +58,14 @@ fn agx(color: f32x3) -> f32x3
 	const MIN_EV : f32 = -12.47393;
 	const MAX_EV : f32 = 4.026069;
 
-	let x : f32x3 = INSET * std::max(color, splat3(1e-10));
-	x = (std::clamp(std::log2(x), splat3(MIN_EV), splat3(MAX_EV)) - MIN_EV) / (MAX_EV - MIN_EV);
+	let x : f32x3 = INSET * std::max(color, 1e-10.xxx);
+	x = (std::clamp(std::log2(x), MIN_EV.xxx, MAX_EV.xxx) - MIN_EV) / (MAX_EV - MIN_EV);
 
 	let x2 : f32x3 = x * x;
 	let x4 : f32x3 = x2 * x2;
 	x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
 
-	return std::pow(std::saturate(OUTSET * x), splat3(2.2));
+	return std::pow(std::saturate(OUTSET * x), 2.2.xxx);
 }
 
 fn pbr_neutral(color: f32x3) -> f32x3
@@ -93,7 +87,7 @@ fn pbr_neutral(color: f32x3) -> f32x3
 	color *= new_peak / peak;
 
 	let g : f32 = 1.0 - 1.0 / (DESATURATION * (peak - new_peak) + 1.0);
-	return std::mix(color, splat3(new_peak), splat3(g));
+	return std::mix(color, new_peak.xxx, g.xxx);
 }
 
 // John Hable's Uncharted 2 filmic curve, white point 11.2
@@ -111,7 +105,7 @@ fn hable_curve(x: f32x3) -> f32x3
 
 fn hable(color: f32x3) -> f32x3
 {
-	return std::saturate(hable_curve(color * 2.0) / hable_curve(splat3(11.2)));
+	return std::saturate(hable_curve(color * 2.0) / hable_curve(11.2.xxx));
 }
 
 // On luminance, so saturated highlights keep their hue
