@@ -50,14 +50,9 @@ namespace koi
 		m_allocator->Reset(frameSlot);
 		DX_CHECK(m_cmdList->Reset(m_allocator->Get(frameSlot), nullptr));
 
-		// Bind shader-visible heaps so SRV/UAV/CBV and sampler descriptors are usable.
-		const std::array heaps =
-		{
-			m_device->ResourceHeap().GetHeap(),
-			m_device->SamplerHeap().GetHeap(),
-			// Other heaps are not marked as shader visible
-		};
-		m_cmdList->SetDescriptorHeaps(static_cast<u32>(heaps.size()), heaps.data());
+		// Descriptor table only since samplers are static in the root sig
+		dx12::DescriptorHeap* heap = m_device->ResourceHeap().GetHeap();
+		m_cmdList->SetDescriptorHeaps(1, &heap);
 
 		m_recording     = true;
 		m_computeBound  = false;
@@ -301,21 +296,6 @@ namespace koi
 		{
 			m_cmdList->SetGraphicsRootUnorderedAccessView(ROOT_SLOT_BUFFERS + slot, gpuAddress);
 		}
-	}
-
-	void CommandList::SetVertexBuffer(u32 slot, BufferHandle h)
-	{
-		Buffer* buf = m_device->Get(h);
-		KOI_ASSERT(buf && buf->Resource, "SetVertexBuffer: invalid buffer");
-		KOI_ASSERT(buf->Desc.Stride > 0, "SetVertexBuffer: buffer has no stride");
-
-		D3D12_VERTEX_BUFFER_VIEW view
-		{
-			.BufferLocation = buf->GPUAddress,
-			.SizeInBytes    = static_cast<u32>(buf->Desc.Size),
-			.StrideInBytes  = buf->Desc.Stride,
-		};
-		m_cmdList->IASetVertexBuffers(slot, 1, &view);
 	}
 
 	void CommandList::SetIndexBuffer(BufferHandle h)

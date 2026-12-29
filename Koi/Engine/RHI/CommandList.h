@@ -44,7 +44,6 @@ namespace koi
 		void SetScissor(u32 x, u32 y, u32 width, u32 height);
 		void SetViewportAndScissor(u32 width, u32 height);
 		void SetPipeline(PipelineHandle h);
-		void SetVertexBuffer(u32 slot, BufferHandle h);
 		void SetIndexBuffer(BufferHandle h);
 		void SetRootConstants(const void* data, u32 count32BitValues, u32 destOffsetIn32BitValues = 0);
 

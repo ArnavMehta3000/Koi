@@ -267,7 +267,6 @@ namespace koi
 		m_rtvHeap.Reset();
 		m_dsvHeap.Reset();
 		m_resourceHeap.Reset();
-		m_samplerHeap.Reset();
 
 		if (m_desc.EnableDebugLayer)
 		{
@@ -864,15 +863,6 @@ namespace koi
 		return true;
 	}
 
-	DescriptorIndex GfxDevice::CreateSampler(const D3D12_SAMPLER_DESC& desc)
-	{
-		ZoneScoped;
-
-		const DescriptorIndex index = m_samplerHeap.Allocate();
-		m_device->CreateSampler(&desc, m_samplerHeap.CpuHandle(index));
-		return index;
-	}
-
 	void GfxDevice::CreateRootSignature()
 	{
 		ZoneScoped;
@@ -927,9 +917,7 @@ namespace koi
 		desc.Init_1_1(
 			static_cast<u32>(rootParams.size()), rootParams.data(),
 			static_cast<u32>(staticSamplers.size()), staticSamplers.data(),
-			D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT |
-			D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED  |  // For bindless
-			D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED			// For bindless
+			D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED  // For bindless
 		);
 
 		ComPtr<ID3DBlob> blob, error;
@@ -1163,17 +1151,15 @@ namespace koi
 		constexpr u32 rtvHeapSize      = 256;
 		constexpr u32 dsvHeapSize      = 64;
 		constexpr u32 resourceHeapSize = 16384;
-		constexpr u32 samplerHeapSize  = 128;
 
 		auto dev = m_device.Get();
 
 		m_rtvHeap.Init(dev, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, rtvHeapSize, false);
 		m_dsvHeap.Init(dev, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, dsvHeapSize, false);
 		m_resourceHeap.Init(dev, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, resourceHeapSize, true);
-		m_samplerHeap.Init(dev, D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, samplerHeapSize, true);
 
-		KOI_LOG(RHI, Debug, "Descriptor heaps: RTV={} DSV={} CBV/SRV/UAV={} Sampler={}",
-			rtvHeapSize, dsvHeapSize, resourceHeapSize, samplerHeapSize);
+		KOI_LOG(RHI, Debug, "Descriptor heaps: RTV={} DSV={} CBV/SRV/UAV={}",
+			rtvHeapSize, dsvHeapSize, resourceHeapSize);
 	}
 
 	void GfxDevice::FlushDeferredDeletions(u64 completedFence)

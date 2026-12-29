@@ -61,7 +61,6 @@ namespace koi
 		[[nodiscard]] inline dx12::Device*        GetNative()            const noexcept { return m_device.Get ();       }
 		[[nodiscard]] inline dxgi::Factory*       GetDXGIFactory()       const noexcept { return m_dxgiFactory.Get ();  }
 		[[nodiscard]] inline dx12::CommandQueue*  GetGraphicsQueue()     const noexcept { return m_graphicsQueue.Get(); }
-		[[nodiscard]] inline dx12::Fence*         GetFrameFence()        const noexcept { return m_frameFence.Get ();   }
 		[[nodiscard]] inline dx12::RootSignature* GetRootSignature()     const noexcept { return m_rootSignature.Get(); }
 		[[nodiscard]] inline bool                 SupportsTearing()      const noexcept { return m_supportsTearing;     }
 		[[nodiscard]] inline u64                  GetCurrentFrameIndex() const noexcept { return m_frameIndex;          }
@@ -69,7 +68,6 @@ namespace koi
 		[[nodiscard]] inline DescriptorHeap&      RTVHeap()              noexcept       { return m_rtvHeap;             }
 		[[nodiscard]] inline DescriptorHeap&      DSVHeap()              noexcept       { return m_dsvHeap;             }
 		[[nodiscard]] inline DescriptorHeap&      ResourceHeap()         noexcept       { return m_resourceHeap;        }
-		[[nodiscard]] inline DescriptorHeap&      SamplerHeap()          noexcept       { return m_samplerHeap;         }
 		[[nodiscard]] inline UploadContext&       GetUploadContext()     noexcept       { return m_uploadContext;       }
 		[[nodiscard]] inline TracyD3D12Ctx        GetProfilerCtx()       const noexcept { return m_gpuProfilerCtx;      }
 		[[nodiscard]] inline GpuTimers&           GetGpuTimers()         noexcept       { return m_gpuTimers;           }
@@ -94,9 +92,6 @@ namespace koi
 		// so no command list may still be recording draws against it
 		bool RecreatePipeline(PipelineHandle h, const PipelineDesc& desc);
 		bool RecreatePipeline(PipelineHandle h, const ComputePipelineDesc& desc);
-
-		// Creates a sampler in the shader-visible sampler heap; returns its bindless index.
-		[[nodiscard]] DescriptorIndex CreateSampler(const D3D12_SAMPLER_DESC& desc);
 
 		// Mark resource to be defer deleted
 		void Destroy(TextureHandle h);
@@ -150,7 +145,6 @@ namespace koi
 		DescriptorHeap              m_rtvHeap;
 		DescriptorHeap              m_dsvHeap;
 		DescriptorHeap              m_resourceHeap;   // CBV/SRV/UAV shader-visible bindless table
-		DescriptorHeap              m_samplerHeap;
 
 		HandlePool<Texture>         m_textures;
 		HandlePool<Buffer>          m_buffers;
